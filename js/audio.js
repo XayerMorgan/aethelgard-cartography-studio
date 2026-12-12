@@ -10,6 +10,16 @@ const VOICE_FILES = {
   blank_slate: "./audio/charlie_blank_slate.mp3",
   export: "./audio/charlie_export.mp3",
   names: "./audio/charlie_names.mp3",
+  tut_01: "./audio/tut_01.mp3",
+  tut_02: "./audio/tut_02.mp3",
+  tut_03: "./audio/tut_03.mp3",
+  tut_04: "./audio/tut_04.mp3",
+  tut_05: "./audio/tut_05.mp3",
+  tut_06: "./audio/tut_06.mp3",
+  tut_07: "./audio/tut_07.mp3",
+  tut_08: "./audio/tut_08.mp3",
+  tut_09: "./audio/tut_09.mp3",
+  tut_10: "./audio/tut_10.mp3",
 };
 
 const SFX_FILES = {
@@ -24,16 +34,15 @@ export class AtelierAudio {
   constructor() {
     this.voiceEnabled = true;
     this.sfxEnabled = true;
-    this.musicEnabled = false; // User-toggled cozy background lute/harp bed
+    this.musicEnabled = false;
     this.masterVolume = 0.85;
 
     this.currentVoice = null;
     this.musicAudio = null;
     this.lastSfxTime = {};
-    this.unlocked = false;
+    this.onSpeakingChange = null;
 
     const unlock = () => {
-      this.unlocked = true;
       if (this.musicEnabled && this.musicAudio && this.musicAudio.paused) {
         this.musicAudio.play().catch(() => {});
       }
@@ -42,21 +51,34 @@ export class AtelierAudio {
     window.addEventListener("keydown", unlock, { once: true });
   }
 
+  _emitSpeaking(active) {
+    if (typeof this.onSpeakingChange === "function") this.onSpeakingChange(active);
+  }
+
+  stopVoice() {
+    if (this.currentVoice) {
+      this.currentVoice.pause();
+      this.currentVoice.currentTime = 0;
+      this.currentVoice = null;
+    }
+    this._emitSpeaking(false);
+  }
+
   playVoice(key) {
     if (!this.voiceEnabled) return;
     const src = VOICE_FILES[key];
     if (!src) return;
     try {
-      if (this.currentVoice) {
-        this.currentVoice.pause();
-        this.currentVoice.currentTime = 0;
-      }
+      this.stopVoice();
       const a = new Audio(src);
       a.volume = Math.min(1, this.masterVolume);
+      a.onended = () => this._emitSpeaking(false);
+      a.onerror = () => this._emitSpeaking(false);
       this.currentVoice = a;
-      a.play().catch(() => {});
+      this._emitSpeaking(true);
+      a.play().catch(() => this._emitSpeaking(false));
     } catch {
-      // Ignore autoplay blocks gracefully
+      this._emitSpeaking(false);
     }
   }
 
@@ -74,6 +96,11 @@ export class AtelierAudio {
     } catch {
       // Ignore autoplay blocks gracefully
     }
+  }
+
+  setVoiceEnabled(enabled) {
+    this.voiceEnabled = Boolean(enabled);
+    if (!this.voiceEnabled) this.stopVoice();
   }
 
   setMusicEnabled(enabled) {

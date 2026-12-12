@@ -37,6 +37,8 @@ const uiState = {
   wizStep: 1,
   wizOrigin: "procedural",
   wizGazetteer: null,
+  tutorialActive: false,
+  tutorialStep: 1,
 };
 
 const el = (id) => document.getElementById(id);
@@ -1346,14 +1348,26 @@ function initControls() {
     renderTxLog();
   };
 
-  // Professor Charlie & Atelier Audio Controls
-  const syncMusicUi = () => {
+  // Professor Charlie & Atelier Audio Controls (Top Bar + Startup Modal + Layers Panel all synced!)
+  const syncAudioUi = () => {
+    if (el("chkAudioVoice")) el("chkAudioVoice").checked = atelierAudio.voiceEnabled;
+    if (el("btnTopVoice")) el("btnTopVoice").classList.toggle("active", atelierAudio.voiceEnabled);
     if (el("chkAudioMusic")) el("chkAudioMusic").checked = atelierAudio.musicEnabled;
+    if (el("btnTopMusic")) el("btnTopMusic").classList.toggle("active", atelierAudio.musicEnabled);
     if (el("btnWizMusic")) el("btnWizMusic").classList.toggle("active", atelierAudio.musicEnabled);
+    if (el("btnTopTutorial")) el("btnTopTutorial").classList.toggle("active", uiState.tutorialActive);
   };
-  if (el("chkAudioVoice")) el("chkAudioVoice").onchange = (e) => { atelierAudio.voiceEnabled = e.target.checked; };
+
+  atelierAudio.onSpeakingChange = (speaking) => {
+    if (el("charliePortraitWrap")) el("charliePortraitWrap").classList.toggle("speaking", speaking);
+  };
+
+  if (el("chkAudioVoice")) el("chkAudioVoice").onchange = (e) => { atelierAudio.setVoiceEnabled(e.target.checked); syncAudioUi(); };
+  if (el("btnTopVoice")) el("btnTopVoice").onclick = () => { atelierAudio.setVoiceEnabled(!atelierAudio.voiceEnabled); syncAudioUi(); };
   if (el("chkAudioSfx")) el("chkAudioSfx").onchange = (e) => { atelierAudio.sfxEnabled = e.target.checked; };
-  if (el("chkAudioMusic")) el("chkAudioMusic").onchange = (e) => { atelierAudio.setMusicEnabled(e.target.checked); syncMusicUi(); };
+  if (el("chkAudioMusic")) el("chkAudioMusic").onchange = (e) => { atelierAudio.setMusicEnabled(e.target.checked); syncAudioUi(); };
+  if (el("btnTopMusic")) el("btnTopMusic").onclick = () => { atelierAudio.setMusicEnabled(!atelierAudio.musicEnabled); syncAudioUi(); };
+  if (el("btnWizMusic")) el("btnWizMusic").onclick = () => { atelierAudio.setMusicEnabled(!atelierAudio.musicEnabled); syncAudioUi(); };
   if (el("rngAudioVol")) {
     el("rngAudioVol").oninput = (e) => {
       const v = parseFloat(e.target.value);
@@ -1363,7 +1377,181 @@ function initControls() {
   }
   if (el("btnCharlieGreet")) el("btnCharlieGreet").onclick = () => atelierAudio.playVoice("welcome");
   if (el("btnWizCharlie")) el("btnWizCharlie").onclick = () => atelierAudio.playVoice("welcome");
-  if (el("btnWizMusic")) el("btnWizMusic").onclick = () => { atelierAudio.setMusicEnabled(!atelierAudio.musicEnabled); syncMusicUi(); };
+
+  // 10-Step Professor Charlie Interactive Wizard Tutorial
+  const TUTORIAL_STEPS = [
+    {
+      step: 1,
+      voice: "tut_01",
+      title: "1. Welcome & Top Command Bar",
+      desc: "Welcome to Aethelgard! Use the top bar anytime to toggle my Voice, cozy Study Music, or this Wizard Tutorial on or off.",
+      targetId: "btnTopTutorial",
+      action: () => {},
+    },
+    {
+      step: 2,
+      voice: "tut_02",
+      title: "2. Choose Your Style Model",
+      desc: "Pick from 6 illuminated styles up top — try World of Wonder for painted twin continents, or Iron Crown for dramatic dark seas and pale gold!",
+      targetId: "themeSelect",
+      action: () => { engine.setTheme("world_of_wonder"); syncUiFromEngine(); },
+    },
+    {
+      step: 3,
+      voice: "tut_03",
+      title: "3. Sculpt Continents & Seas",
+      desc: "Use Land+ (L) and Sea- (O) on the left rail to sculpt coastlines, archipelagos, and inland seas directly onto the parchment.",
+      targetSelector: '[data-tool="land_raise"]',
+      action: () => setTool("land_raise"),
+    },
+    {
+      step: 4,
+      voice: "tut_04",
+      title: "4. Paint Watercolor Biomes",
+      desc: "Switch to the Biome tool (B) and wash your realm with emerald plains, snowy tundra, golden deserts, or shadowed marshes.",
+      targetSelector: '[data-tool="biome_paint"]',
+      action: () => { setTool("biome_paint"); document.querySelector('[data-left-tab="terrain"]')?.click(); },
+    },
+    {
+      step: 5,
+      voice: "tut_05",
+      title: "5. Stamp Mountains, Cities & Ships",
+      desc: "Browse 318 hand-inked stencils on the left — mountains, citadels, forests, and Northern Longships — and click or drag to stamp them.",
+      targetSelector: '[data-tool="stamp"]',
+      action: () => { setTool("stamp"); document.querySelector('[data-left-tab="stamps"]')?.click(); },
+    },
+    {
+      step: 6,
+      voice: "tut_06",
+      title: "6. Trace Rivers, Roads & Borders",
+      desc: "Grab River (R), Road (P), or Border (K) to draw tapered rivers from mountain peaks down to the sea and link your cities.",
+      targetSelector: '[data-tool="river"]',
+      action: () => setTool("river"),
+    },
+    {
+      step: 7,
+      voice: "tut_07",
+      title: "7. Edit Calligraphic Text Live",
+      desc: "Double-click any inscription on the map — or pick Text (T) — to rewrite realm names and arch your calligraphy live!",
+      targetSelector: '[data-tool="label"]',
+      action: () => setTool("label"),
+    },
+    {
+      step: 8,
+      voice: "tut_08",
+      title: "8. Live Inspector & Full Undo",
+      desc: "Use Select (V) to click any stamp, label, or river and tweak it in the Inspector on the right. Press Ctrl+Z anytime to undo.",
+      targetSelector: '[data-tool="select"]',
+      action: () => { setTool("select"); document.querySelector('[data-right-tab="inspector"]')?.click(); },
+    },
+    {
+      step: 9,
+      voice: "tut_09",
+      title: "9. Local AI Cartographer & Chaos",
+      desc: "Open the AI Hook tab or New Folio console to summon entire worlds from LM Studio with Chaos Injection and live tok/s telemetry!",
+      targetSelector: '[data-right-tab="ai"]',
+      action: () => document.querySelector('[data-right-tab="ai"]')?.click(),
+    },
+    {
+      step: 10,
+      voice: "tut_10",
+      title: "10. Copy, Save & Export Print",
+      desc: "Click Copy on the top bar to paste a crisp PNG to your clipboard, or Export for a 3200x2000 high-resolution atlas print!",
+      targetId: "btnExportPng",
+      action: () => {},
+    },
+  ];
+
+  let lastHighlightEl = null;
+  const clearTutHighlight = () => {
+    if (lastHighlightEl) {
+      lastHighlightEl.classList.remove("tut-highlight-pulse");
+      lastHighlightEl = null;
+    }
+  };
+
+  const renderTutorialStep = (stepNum, speak = true) => {
+    const idx = Math.max(1, Math.min(10, stepNum));
+    uiState.tutorialStep = idx;
+    const item = TUTORIAL_STEPS[idx - 1];
+
+    el("tutStepCounter").textContent = `STEP ${idx} OF 10`;
+    el("tutTitle").textContent = item.title;
+    el("tutDesc").textContent = item.desc;
+    el("btnTutPrev").disabled = idx === 1;
+    el("btnTutNext").textContent = idx === 10 ? "Finish ✓" : "Next ▸";
+
+    const dotsBox = el("tutStepDots");
+    dotsBox.innerHTML = "";
+    for (let i = 1; i <= 10; i++) {
+      const b = document.createElement("button");
+      b.className = `tut-dot ${i === idx ? "active" : ""}`;
+      b.textContent = String(i);
+      b.title = `Jump to Step ${i}`;
+      b.onclick = () => renderTutorialStep(i, true);
+      dotsBox.appendChild(b);
+    }
+
+    clearTutHighlight();
+    const target = item.targetId ? el(item.targetId) : item.targetSelector ? document.querySelector(item.targetSelector) : null;
+    if (target) {
+      target.classList.add("tut-highlight-pulse");
+      lastHighlightEl = target;
+    }
+
+    if (speak) atelierAudio.playVoice(item.voice);
+  };
+
+  const setTutorialActive = (active, startStep = uiState.tutorialStep) => {
+    uiState.tutorialActive = Boolean(active);
+    el("charlieTutorialCard").classList.toggle("hidden", !uiState.tutorialActive);
+    syncAudioUi();
+    if (uiState.tutorialActive) {
+      el("startupModal").classList.add("hidden");
+      renderTutorialStep(startStep, true);
+    } else {
+      clearTutHighlight();
+      atelierAudio.stopVoice();
+    }
+  };
+
+  if (el("btnTopTutorial")) el("btnTopTutorial").onclick = () => setTutorialActive(!uiState.tutorialActive, uiState.tutorialActive ? uiState.tutorialStep : 1);
+  if (el("btnTutClose")) el("btnTutClose").onclick = () => setTutorialActive(false);
+  if (el("btnTutPrev")) el("btnTutPrev").onclick = () => renderTutorialStep(uiState.tutorialStep - 1, true);
+  if (el("btnTutNext")) el("btnTutNext").onclick = () => {
+    if (uiState.tutorialStep >= 10) setTutorialActive(false);
+    else renderTutorialStep(uiState.tutorialStep + 1, true);
+  };
+  if (el("btnTutReplay")) el("btnTutReplay").onclick = () => {
+    const item = TUTORIAL_STEPS[uiState.tutorialStep - 1];
+    if (item) atelierAudio.playVoice(item.voice);
+  };
+  if (el("btnTutAction")) el("btnTutAction").onclick = () => {
+    const item = TUTORIAL_STEPS[uiState.tutorialStep - 1];
+    if (item?.action) item.action();
+    atelierAudio.playSfx("chime", 200);
+  };
+
+  // Context-aware cues when pressing left rail tools while Tutorial Mode is ON
+  const TOOL_TO_TUT_STEP = {
+    land_raise: 3, land_lower: 3,
+    biome_paint: 4,
+    stamp: 5,
+    river: 6, road: 6, border: 6,
+    label: 7,
+    select: 8,
+  };
+  document.querySelectorAll("[data-tool]").forEach((b) => {
+    b.addEventListener("click", () => {
+      atelierAudio.playSfx("chime", 180);
+      const step = TOOL_TO_TUT_STEP[b.dataset.tool];
+      if (uiState.tutorialActive && step && step !== uiState.tutorialStep) {
+        renderTutorialStep(step, true);
+      }
+    });
+  });
+
+  syncAudioUi();
 }
 
 function populateLmModelsUI(ok, models = [], selectedModel = "") {
