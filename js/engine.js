@@ -231,6 +231,7 @@ export class CartographyEngine {
     this.seaLevel = 0.46;
     this.mapTitle = "UNCHARTED REALM";
     this.mapSubtitle = "Blank Cartographer's Folio";
+    this.globalObjectScale = 1.0;
     this.compass = { x: this.mapW - 124, y: this.mapH - 124, scale: 1.0, rotation: 0 };
 
     // Atmosphere & Layer toggles
@@ -582,81 +583,78 @@ export class CartographyEngine {
       return ent;
     };
 
-    // 1. Place Mountain Ranges along high-elevation spines (Nano-Banana Painted LEGO + Hand-Inked mix!)
-    const nbMtn = STAMP_BY_ID["nb_mountain_alpine"];
+    // 1. Place Climate-Coherent Mountain Ranges along high-elevation spines (never mixing red mesas & glaciers!)
+    const nbAlpine = STAMP_BY_ID["nb_mountain_alpine"];
+    const nbGlacier = STAMP_BY_ID["nb_mountain_glacier"];
+    const nbCrag = STAMP_BY_ID["nb_mountain_crag"];
+    const nbMisty = STAMP_BY_ID["nb_mountain_misty"];
+    const nbMesa = STAMP_BY_ID["nb_mountain_mesa"];
     const nbForest = STAMP_BY_ID["nb_forest_pine"];
+    const nbTaiga = STAMP_BY_ID["nb_forest_taiga"];
+    const nbSwamp = STAMP_BY_ID["nb_forest_swamp"];
+    const nbOasis = STAMP_BY_ID["nb_forest_oasis"];
+    const nbHills = STAMP_BY_ID["nb_hills_rolling"];
+    const nbBarrows = STAMP_BY_ID["nb_hills_barrows"];
+    const nbDunes = STAMP_BY_ID["nb_hills_dunes"];
     const nbCitadel = STAMP_BY_ID["nb_citadel_capital"];
+    const nbFortress = STAMP_BY_ID["nb_settlement_fortress"];
+    const nbTown = STAMP_BY_ID["nb_settlement_town"];
     const nbLongship = STAMP_BY_ID["nb_longship"];
+    const nbGalleon = STAMP_BY_ID["nb_nautical_galleon"];
+    const nbCaravel = STAMP_BY_ID["nb_nautical_caravel"];
+    const nbSerpent = STAMP_BY_ID["nb_nautical_serpent"];
 
     const peakStarts = [];
-    for (let i = 0; i < 750; i++) {
+    for (let i = 0; i < 820; i++) {
       const x = rng.range(110, this.mapW - 110);
       const y = rng.range(110, this.mapH - 110);
       const h = this.sampleHeight(x, y);
-      if (h > this.seaLevel + 0.21 && !tooClose(x, y, 48)) {
-        const usePainted = nbMtn && this.culture !== "desert" && rng.next() < 0.72;
-        const s = usePainted ? nbMtn : rng.pick(mtnPool);
-        addStamp(s, x, y, usePainted ? rng.range(0.50, 0.72) : rng.range(0.50, 0.72));
-        if (peakStarts.length < 6) peakStarts.push({ x, y });
+      if (h > this.seaLevel + 0.20 && !tooClose(x, y, 42)) {
+        const yNorm = y / this.mapH;
+        let mDef = nbAlpine || rng.pick(mtnPool);
+        if (this.culture === "desert" && nbMesa) mDef = nbMesa;
+        else if ((this.culture === "nordic" || yNorm < 0.24) && nbGlacier) mDef = rng.next() < 0.55 ? nbGlacier : nbAlpine;
+        else if (this.culture === "gothic" && nbCrag) mDef = rng.next() < 0.6 ? nbCrag : nbMisty;
+        else if (nbMisty && nbCrag && yNorm > 0.65) mDef = rng.next() < 0.55 ? nbMisty : nbCrag;
+        addStamp(mDef, x, y, rng.range(0.42, 0.56));
+        if (peakStarts.length < 12) peakStarts.push({ x, y, h });
       }
     }
 
-    // 2. Place Foothills / Dunes along mid-high slopes
-    for (let i = 0; i < 450; i++) {
+    // 2. Place Climate-Coherent Foothills / Dunes / Barrows along mid-high slopes
+    for (let i = 0; i < 420; i++) {
       const x = rng.range(100, this.mapW - 100);
       const y = rng.range(100, this.mapH - 100);
       const h = this.sampleHeight(x, y);
-      if (h > this.seaLevel + 0.14 && h <= this.seaLevel + 0.21 && !tooClose(x, y, 44)) {
-        addStamp(rng.pick(hillPool), x, y, rng.range(0.55, 0.75));
+      if (h > this.seaLevel + 0.14 && h <= this.seaLevel + 0.20 && !tooClose(x, y, 42)) {
+        const hDef = this.culture === "desert" && nbDunes
+          ? nbDunes
+          : this.culture === "gothic" && nbBarrows
+            ? nbBarrows
+            : nbHills || rng.pick(hillPool);
+        addStamp(hDef, x, y, rng.range(0.34, 0.46));
       }
     }
 
-    // 3. Carve Downhill Rivers from mountain peaks to the sea
-    for (const pk of peakStarts) {
-      const pts = [{ x: pk.x, y: pk.y + 12 }];
-      let cx = pk.x;
-      let cy = pk.y + 12;
-      for (let step = 0; step < 36; step++) {
-        let bestX = cx, bestY = cy, bestH = this.sampleHeight(cx, cy);
-        for (let a = 0; a < 8; a++) {
-          const ang = (a / 8) * Math.PI * 2 + rng.range(-0.2, 0.2);
-          const nx = cx + Math.cos(ang) * 26;
-          const ny = cy + Math.sin(ang) * 26;
-          if (nx < 60 || nx > this.mapW - 60 || ny < 60 || ny > this.mapH - 60) continue;
-          const nh = this.sampleHeight(nx, ny);
-          if (nh < bestH) {
-            bestH = nh;
-            bestX = nx;
-            bestY = ny;
-          }
-        }
-        if (bestX === cx && bestY === cy) break;
-        cx = bestX;
-        cy = bestY;
-        pts.push({ x: cx, y: cy });
-        if (bestH < this.seaLevel - 0.01) break;
-      }
-      if (pts.length >= 4) {
-        this.splines.push({ id: `rv_${Math.random().toString(36).slice(2, 7)}`, type: "river", points: pts, width: 5.5 });
-      }
-    }
+    // 3. Generate Hydrologically Sound, Smoothed Source-to-Sea Rivers!
+    this.generateHydrologicalRivers(seed, peakStarts);
 
-    // 4. Place Forests / Oases / Deadwood in lowlands
+    // 4. Place Climate-Coherent Forests / Taiga / Oasis / Swamp in lowlands
     const forestSpots = [];
-    for (let i = 0; i < 850; i++) {
+    for (let i = 0; i < 900; i++) {
       const x = rng.range(100, this.mapW - 100);
       const y = rng.range(100, this.mapH - 100);
       const h = this.sampleHeight(x, y);
-      if (h > this.seaLevel + 0.04 && h < this.seaLevel + 0.16 && !tooClose(x, y, 40)) {
-        const usePaintedForest = nbForest && this.culture !== "desert" && this.culture !== "gothic" && rng.next() < 0.65;
-        const pool = this.culture === "desert"
-          ? palmStamps
-          : this.culture === "gothic"
-            ? deadStamps
-            : this.culture === "nordic" || y < this.mapH * 0.45
-              ? pineStamps
-              : oakStamps;
-        addStamp(usePaintedForest ? nbForest : rng.pick(pool), x, y, usePaintedForest ? rng.range(0.46, 0.64) : rng.range(0.46, 0.64));
+      if (h > this.seaLevel + 0.04 && h < this.seaLevel + 0.15 && !tooClose(x, y, 36)) {
+        const yNorm = y / this.mapH;
+        const fDef = this.culture === "desert" && nbOasis
+          ? nbOasis
+          : this.culture === "gothic" && nbSwamp
+            ? nbSwamp
+            : (this.culture === "nordic" || yNorm < 0.34) && nbTaiga
+              ? nbTaiga
+              : nbForest || rng.pick(oakStamps);
+        addStamp(fDef, x, y, rng.range(0.32, 0.44));
         if (forestSpots.length < 4) forestSpots.push({ x, y });
       }
     }
@@ -714,34 +712,50 @@ export class CartographyEngine {
       }
     }
 
-    // 6. Place Nautical Ships, Sea Monsters & Central Maelstrom (for World of Wonder)
+    // 6. Place Delicate, Proportionate Nautical Ships, Sea Monsters & Central Maelstrom
     if (this.archetype === "sundered_continents") {
-      const maelstrom = STAMP_CATALOG.find((s) => s.category === "nautical" && s.props.kind === "whirlpool");
+      const maelstrom = STAMP_BY_ID["nb_nautical_maelstrom"] || STAMP_CATALOG.find((s) => s.category === "nautical" && s.props.kind === "whirlpool");
       if (maelstrom) {
-        addStamp(maelstrom, this.mapW * 0.50, this.mapH * 0.50, 1.15);
+        addStamp(maelstrom, this.mapW * 0.50, this.mapH * 0.50, 0.82);
       }
     }
+    const seaVariety = [nbLongship, nbGalleon, nbCaravel, nbSerpent].filter(Boolean);
     let seaPlaced = 0;
-    for (let i = 0; i < 200 && seaPlaced < 5; i++) {
+    for (let i = 0; i < 220 && seaPlaced < 4; i++) {
       const x = rng.range(140, this.mapW - 140);
       const y = rng.range(140, this.mapH - 140);
-      if (this.sampleHeight(x, y) < this.seaLevel - 0.14 && !tooClose(x, y, 220)) {
-        const usePaintedShip = nbLongship && seaPlaced < 2;
-        addStamp(usePaintedShip ? nbLongship : rng.pick(seaStamps), x, y, usePaintedShip ? 0.78 : rng.range(0.65, 0.85), 0.84);
+      if (this.sampleHeight(x, y) < this.seaLevel - 0.14 && !tooClose(x, y, 250)) {
+        const sDef = seaVariety.length ? seaVariety[seaPlaced % seaVariety.length] : rng.pick(seaStamps);
+        addStamp(sDef, x, y, rng.range(0.36, 0.45), 0.80);
         seaPlaced++;
       }
     }
 
-    // 7. Dynamically Place Unique Ocean, Kingdom, Mountain & Forest Labels!
+    // 7. Dynamically Place Unique Ocean, Kingdom (ALWAYS on landmass centroid!), Mountain & Forest Labels!
+    const computeLandCentroid = () => {
+      let sx = 0, sy = 0, cnt = 0;
+      for (let gy = 8; gy < this.gridH - 8; gy += 2) {
+        for (let gx = 8; gx < this.gridW - 8; gx += 2) {
+          if (this.heightmap[gy * this.gridW + gx] > this.seaLevel + 0.05) {
+            sx += (gx / this.gridW) * this.mapW;
+            sy += (gy / this.gridH) * this.mapH;
+            cnt++;
+          }
+        }
+      }
+      if (cnt > 10) return { x: sx / cnt, y: sy / cnt };
+      return { x: this.mapW * 0.50, y: this.mapH * 0.45 };
+    };
+
     const findSpot = (isOcean) => {
-      for (let t = 0; t < 160; t++) {
+      for (let t = 0; t < 200; t++) {
         const x = rng.range(240, this.mapW - 220);
         const y = rng.range(160, this.mapH - 160);
         const h = this.sampleHeight(x, y);
-        const ok = isOcean ? h < this.seaLevel - 0.12 : h > this.seaLevel + 0.05;
-        if (ok && !this.labels.some((l) => Math.hypot(l.x - x, l.y - y) < 170)) return { x, y };
+        const ok = isOcean ? h < this.seaLevel - 0.12 : h > this.seaLevel + 0.06;
+        if (ok && !this.labels.some((l) => Math.hypot(l.x - x, l.y - y) < 160)) return { x, y };
       }
-      return isOcean ? { x: this.mapW * 0.74, y: this.mapH * 0.30 } : { x: this.mapW * 0.42, y: this.mapH * 0.28 };
+      return isOcean ? { x: this.mapW * 0.26, y: this.mapH * 0.54 } : computeLandCentroid();
     };
 
     const seaSpot = findSpot(true);
@@ -1221,53 +1235,199 @@ export class CartographyEngine {
   }
 
   // ==========================================================================
-  // 3. Terrain & Coastline Renderer (Bathymetry + Concentric Ripples + Ink Edge)
+  // 2D. Hydrologically Sound Automated River Watershed Generator
+  // ==========================================================================
+  generateHydrologicalRivers(seed = cryptoSeed(), candidatePeaks = null) {
+    const rng = new SeededRNG(seed + 733);
+    // Keep non-river splines (roads, borders), replace rivers
+    this.splines = this.splines.filter((s) => s.type !== "river");
+
+    // Collect well-spaced high-elevation headwaters if not provided
+    const sources = [];
+    if (Array.isArray(candidatePeaks) && candidatePeaks.length) {
+      for (const pk of candidatePeaks) {
+        if (!sources.some((s) => Math.hypot(s.x - pk.x, s.y - pk.y) < 170)) sources.push(pk);
+      }
+    }
+    for (let i = 0; i < 400 && sources.length < 7; i++) {
+      const x = rng.range(130, this.mapW - 130);
+      const y = rng.range(130, this.mapH - 130);
+      const h = this.sampleHeight(x, y);
+      if (h > this.seaLevel + 0.17 && !sources.some((s) => Math.hypot(s.x - x, s.y - y) < 175)) {
+        sources.push({ x, y, h });
+      }
+    }
+
+    // Find nearest ocean direction for pit-escape (guarantees rivers reach the sea!)
+    const findSeaAngle = (x, y) => {
+      let bestAng = 0;
+      let bestDist = 1e9;
+      for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        for (let r = 30; r <= 600; r += 30) {
+          const tx = x + Math.cos(ang) * r;
+          const ty = y + Math.sin(ang) * r;
+          if (tx < 30 || tx > this.mapW - 30 || ty < 30 || ty > this.mapH - 30) break;
+          if (this.sampleHeight(tx, ty) < this.seaLevel - 0.01) {
+            if (r < bestDist) { bestDist = r; bestAng = ang; }
+            break;
+          }
+        }
+      }
+      return bestAng;
+    };
+
+    // 2-pass Chaikin corner-cutting smoother for organic river meanders
+    const smoothChaikin = (pts) => {
+      let cur = pts;
+      for (let pass = 0; pass < 2; pass++) {
+        if (cur.length < 3) break;
+        const next = [cur[0]];
+        for (let i = 0; i < cur.length - 1; i++) {
+          const a = cur[i], b = cur[i + 1];
+          next.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 });
+          next.push({ x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
+        }
+        next.push(cur[cur.length - 1]);
+        cur = next;
+      }
+      return cur;
+    };
+
+    let riversMade = 0;
+    for (const src of sources) {
+      if (riversMade >= 5) break;
+      const pts = [{ x: src.x, y: src.y }];
+      let cx = src.x, cy = src.y;
+      let prevAng = findSeaAngle(cx, cy);
+      let reachedSea = false;
+
+      for (let step = 0; step < 58; step++) {
+        const curH = this.sampleHeight(cx, cy);
+        const seaAng = findSeaAngle(cx, cy);
+        let bestX = cx, bestY = cy, bestScore = 1e9, bestAng = prevAng;
+
+        for (let a = 0; a < 12; a++) {
+          const ang = (a / 12) * Math.PI * 2 + rng.range(-0.12, 0.12);
+          const nx = cx + Math.cos(ang) * 20;
+          const ny = cy + Math.sin(ang) * 20;
+          if (nx < 48 || nx > this.mapW - 48 || ny < 48 || ny > this.mapH - 48) continue;
+          // Prevent sharp U-turns
+          const turn = Math.abs(Math.atan2(Math.sin(ang - prevAng), Math.cos(ang - prevAng)));
+          if (turn > 1.75) continue;
+          const nh = this.sampleHeight(nx, ny);
+          const seaAlign = Math.abs(Math.atan2(Math.sin(ang - seaAng), Math.cos(ang - seaAng)));
+          const score = nh + seaAlign * 0.025 + turn * 0.015;
+          if (score < bestScore) {
+            bestScore = score;
+            bestX = nx;
+            bestY = ny;
+            bestAng = ang;
+          }
+        }
+
+        if (bestX === cx && bestY === cy) break;
+        cx = bestX;
+        cy = bestY;
+        prevAng = bestAng;
+        pts.push({ x: cx, y: cy });
+        if (this.sampleHeight(cx, cy) < this.seaLevel - 0.015) {
+          reachedSea = true;
+          break;
+        }
+      }
+
+      if (reachedSea && pts.length >= 6) {
+        this.splines.push({
+          id: `rv_${Date.now()}_${riversMade}`,
+          type: "river",
+          points: smoothChaikin(pts),
+          width: 5.2,
+        });
+        riversMade++;
+      }
+    }
+  }
+
+  // ==========================================================================
+  // 3. High-Res Sub-Pixel Terrain & Crisp Dip-Pen Coastline Renderer (800x500)
   // ==========================================================================
 
   rebuildTerrainLayer() {
     const gw = this.gridW;
     const gh = this.gridH;
+    const rw = 800; // 11.1x more pixels than 240x150 — razor-sharp hand-inked coastlines!
+    const rh = 500;
     const theme = this.theme;
     const sea = this.seaLevel;
 
-    // Render heightmap to grid-res canvas first, then upscale smoothly
     const tmp = document.createElement("canvas");
-    tmp.width = gw;
-    tmp.height = gh;
+    tmp.width = rw;
+    tmp.height = rh;
     const tctx = tmp.getContext("2d");
-    const img = tctx.createImageData(gw, gh);
+    const img = tctx.createImageData(rw, rh);
     const data = img.data;
 
-    // Precompute distance-to-land for ocean coastal ripples (BFS / 2-pass chamfer)
-    const distToLand = new Float32Array(gw * gh);
-    const INF = 999;
-    for (let i = 0; i < gw * gh; i++) {
-      distToLand[i] = this.heightmap[i] >= sea ? 0 : INF;
+    // Bilinearly sample heightfield into high-res buffer + subtle coastal micro-detail
+    const hiH = new Float32Array(rw * rh);
+    const microNoise = new Noise2D((this.seed || 4207) + 331);
+    const sxRatio = (gw - 1) / (rw - 1);
+    const syRatio = (gh - 1) / (rh - 1);
+
+    for (let y = 0; y < rh; y++) {
+      const gy = y * syRatio;
+      const y0 = Math.floor(gy);
+      const y1 = Math.min(gh - 1, y0 + 1);
+      const ty = gy - y0;
+      const row0 = y0 * gw;
+      const row1 = y1 * gw;
+      for (let x = 0; x < rw; x++) {
+        const gx = x * sxRatio;
+        const x0 = Math.floor(gx);
+        const x1 = Math.min(gw - 1, x0 + 1);
+        const tx = gx - x0;
+        const h00 = this.heightmap[row0 + x0];
+        const h10 = this.heightmap[row0 + x1];
+        const h01 = this.heightmap[row1 + x0];
+        const h11 = this.heightmap[row1 + x1];
+        const base = (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
+        // Organic micro-coastline crinkles near sea level (eliminates smooth plastic curves!)
+        const nearCoast = Math.abs(base - sea) < 0.08 ? 1 : 0;
+        const micro = nearCoast ? (microNoise.fbm(x * 0.035, y * 0.035, 2) - 0.5) * 0.026 : 0;
+        hiH[y * rw + x] = base + micro;
+      }
     }
-    // Forward pass
-    for (let y = 1; y < gh - 1; y++) {
-      for (let x = 1; x < gw - 1; x++) {
-        const idx = y * gw + x;
+
+    // High-res distance-to-land chamfer pass for crisp thin copperplate ripples
+    const distToLand = new Float32Array(rw * rh);
+    const INF = 999;
+    for (let i = 0; i < rw * rh; i++) {
+      distToLand[i] = hiH[i] >= sea ? 0 : INF;
+    }
+    for (let y = 1; y < rh - 1; y++) {
+      const row = y * rw;
+      for (let x = 1; x < rw - 1; x++) {
+        const idx = row + x;
         if (distToLand[idx] === 0) continue;
         const m = Math.min(
           distToLand[idx - 1] + 1,
-          distToLand[idx - gw] + 1,
-          distToLand[idx - gw - 1] + 1.414,
-          distToLand[idx - gw + 1] + 1.414
+          distToLand[idx - rw] + 1,
+          distToLand[idx - rw - 1] + 1.414,
+          distToLand[idx - rw + 1] + 1.414
         );
         if (m < distToLand[idx]) distToLand[idx] = m;
       }
     }
-    // Backward pass
-    for (let y = gh - 2; y >= 1; y--) {
-      for (let x = gw - 2; x >= 1; x--) {
-        const idx = y * gw + x;
+    for (let y = rh - 2; y >= 1; y--) {
+      const row = y * rw;
+      for (let x = rw - 2; x >= 1; x--) {
+        const idx = row + x;
         if (distToLand[idx] === 0) continue;
         const m = Math.min(
           distToLand[idx + 1] + 1,
-          distToLand[idx + gw] + 1,
-          distToLand[idx + gw + 1] + 1.414,
-          distToLand[idx + gw - 1] + 1.414
+          distToLand[idx + rw] + 1,
+          distToLand[idx + rw + 1] + 1.414,
+          distToLand[idx + rw - 1] + 1.414
         );
         if (m < distToLand[idx]) distToLand[idx] = m;
       }
@@ -1282,18 +1442,18 @@ export class CartographyEngine {
     const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
     const mottleNoise = new Noise2D((this.seed || 4207) + 911);
 
-    for (let y = 0; y < gh; y++) {
-      for (let x = 0; x < gw; x++) {
-        const idx = y * gw + x;
-        const h = this.heightmap[idx];
+    for (let y = 0; y < rh; y++) {
+      const row = y * rw;
+      for (let x = 0; x < rw; x++) {
+        const idx = row + x;
+        const h = hiH[idx];
         const pi = idx * 4;
 
         if (h < sea) {
-          // Ocean bathymetry + painterly watercolor mottling + concentric coastal ripples!
           const d = distToLand[idx];
-          const shallowT = Math.max(0, 1 - d / 14);
-          const midT = Math.max(0, 1 - d / 36);
-          const wash = (mottleNoise.fbm(x * 0.022, y * 0.022, 3) - 0.5) * 26;
+          const shallowT = Math.max(0, 1 - d / 44);
+          const midT = Math.max(0, 1 - d / 118);
+          const wash = (mottleNoise.fbm(x * 0.007, y * 0.007, 3) - 0.5) * 24;
           let r = lerp(sdR, smR, midT) + wash * 0.65;
           let g = lerp(sdG, smG, midT) + wash * 0.90;
           let b = lerp(sdB, smB, midT) + wash * 1.05;
@@ -1301,71 +1461,68 @@ export class CartographyEngine {
           g = lerp(g, ssG, shallowT * 0.85);
           b = lerp(b, ssB, shallowT * 0.85);
 
-          // Compendium p. 22/24: soft dark coastline outer halo lifting landmass off the sea
-          if (d < 3.6 && (theme.id === "world_of_wonder" || theme.id === "sovereign_atlas" || theme.id === "iron_crown")) {
-            const haloT = (1 - d / 3.6) * (theme.id === "world_of_wonder" ? 0.36 : 0.24);
+          // Crisp soft dark outer coast halo lifting landmass cleanly off the sea
+          if (d < 9.5 && (theme.id === "world_of_wonder" || theme.id === "sovereign_atlas" || theme.id === "iron_crown")) {
+            const haloT = (1 - d / 9.5) * (theme.id === "world_of_wonder" ? 0.34 : 0.22);
             r = lerp(r, 12, haloT);
             g = lerp(g, 14, haloT);
             b = lerp(b, 16, haloT);
           }
 
-          // Concentric hand-inked coastal ripples at d ≈ 2.2, 4.8, 7.6
+          // Delicate, razor-thin hand-inked coastal ripples at d ≈ 6.5, 14.0, 22.5
           if (this.settings.showRipples && this.settings.rippleIntensity > 0) {
             const rip =
-              (Math.abs(d - 2.2) < 0.42 ? 0.55 : 0) +
-              (Math.abs(d - 4.7) < 0.38 ? 0.36 : 0) +
-              (Math.abs(d - 7.5) < 0.34 ? 0.20 : 0);
+              (Math.abs(d - 6.5) < 0.72 ? 0.52 : 0) +
+              (Math.abs(d - 14.0) < 0.65 ? 0.34 : 0) +
+              (Math.abs(d - 22.5) < 0.58 ? 0.18 : 0);
             if (rip > 0) {
               const strength = rip * this.settings.rippleIntensity;
               if (theme.id === "sovereign_atlas" || theme.id === "world_of_wonder") {
-                r = lerp(r, 238, strength * 0.6);
-                g = lerp(g, 245, strength * 0.6);
-                b = lerp(b, 246, strength * 0.6);
+                r = lerp(r, 238, strength * 0.55);
+                g = lerp(g, 245, strength * 0.55);
+                b = lerp(b, 246, strength * 0.55);
               } else if (theme.id === "iron_crown") {
                 r = lerp(r, 204, strength * 0.28);
                 g = lerp(g, 184, strength * 0.28);
                 b = lerp(b, 134, strength * 0.28);
               } else {
-                r = lerp(r, 38, strength * 0.55);
-                g = lerp(g, 26, strength * 0.55);
-                b = lerp(b, 16, strength * 0.55);
+                r = lerp(r, 38, strength * 0.50);
+                g = lerp(g, 26, strength * 0.50);
+                b = lerp(b, 16, strength * 0.50);
               }
             }
           }
 
-          data[pi] = r;
-          data[pi + 1] = g;
-          data[pi + 2] = b;
+          data[pi] = Math.max(0, Math.min(255, r));
+          data[pi + 1] = Math.max(0, Math.min(255, g));
+          data[pi + 2] = Math.max(0, Math.min(255, b));
           data[pi + 3] = theme.id === "chronicler_vellum" ? 135 : theme.id === "iron_crown" ? 242 : 225;
         } else {
-          // Land elevation relief + subtle coastal edge shadow
           const elev = Math.min(1, (h - sea) / (1 - sea));
-          // Check if adjacent to water (coastline ink border!)
+          // Razor-sharp 1-pixel dip-pen coastline at 800x500 (~2px on 1600x1000!)
           const isCoast =
-            (x > 0 && this.heightmap[idx - 1] < sea) ||
-            (x < gw - 1 && this.heightmap[idx + 1] < sea) ||
-            (y > 0 && this.heightmap[idx - gw] < sea) ||
-            (y < gh - 1 && this.heightmap[idx + gw] < sea);
+            (x > 0 && hiH[idx - 1] < sea) ||
+            (x < rw - 1 && hiH[idx + 1] < sea) ||
+            (y > 0 && hiH[idx - rw] < sea) ||
+            (y < rh - 1 && hiH[idx + rw] < sea);
 
           if (isCoast) {
-            // Crisp dark ink shoreline
-            data[pi] = theme.id === "obsidian_folio" ? 214 : 38;
-            data[pi + 1] = theme.id === "obsidian_folio" ? 181 : 26;
-            data[pi + 2] = theme.id === "obsidian_folio" ? 110 : 16;
-            data[pi + 3] = 230;
+            data[pi] = theme.id === "obsidian_folio" ? 214 : 36;
+            data[pi + 1] = theme.id === "obsidian_folio" ? 181 : 24;
+            data[pi + 2] = theme.id === "obsidian_folio" ? 110 : 14;
+            data[pi + 3] = 242;
           } else {
-            // Directional hillshade from top-left + warm sunlit coastal rim (Compendium p. 22/24)
-            const hx = (x < gw - 1 ? this.heightmap[idx + 1] : h) - (x > 0 ? this.heightmap[idx - 1] : h);
-            const hy = (y < gh - 1 ? this.heightmap[idx + gw] : h) - (y > 0 ? this.heightmap[idx - gw] : h);
-            const shade = (-hx - hy) * 148;
-            const coastGlow = elev < 0.055 ? (1 - elev / 0.055) * 16 : 0;
+            const hx = (x < rw - 1 ? hiH[idx + 1] : h) - (x > 0 ? hiH[idx - 1] : h);
+            const hy = (y < rh - 1 ? hiH[idx + rw] : h) - (y > 0 ? hiH[idx - rw] : h);
+            const shade = (-hx - hy) * 320;
+            const coastGlow = elev < 0.05 ? (1 - elev / 0.05) * 15 : 0;
             const r = lerp(pbR, lhR, elev * 0.85) + shade + coastGlow;
             const g = lerp(pbG, lhG, elev * 0.85) + shade * 0.9 + coastGlow * 0.85;
             const b = lerp(pbB, lhB, elev * 0.85) + shade * 0.8 + coastGlow * 0.55;
             data[pi] = Math.max(0, Math.min(255, r));
             data[pi + 1] = Math.max(0, Math.min(255, g));
             data[pi + 2] = Math.max(0, Math.min(255, b));
-            data[pi + 3] = 178; // Semi-transparent so aged parchment fibers shine through!
+            data[pi + 3] = 178;
           }
         }
       }
@@ -1693,8 +1850,9 @@ export class CartographyEngine {
       const def = STAMP_BY_ID[st.stampId];
       if (!sprite || !def) continue;
 
-      const dw = def.baseWidth * st.scale;
-      const dh = def.baseHeight * st.scale;
+      const gs = this.globalObjectScale || 1.0;
+      const dw = def.baseWidth * st.scale * gs;
+      const dh = def.baseHeight * st.scale * gs;
 
       ctx.save();
       ctx.globalAlpha = st.opacity ?? 1;
@@ -1953,8 +2111,8 @@ export class CartographyEngine {
     ctx.fillStyle = t.id === "obsidian_folio" ? "rgba(24,20,17,0.85)" : "rgba(245,236,214,0.85)";
     ctx.strokeStyle = t.ink;
     ctx.lineWidth = 1.2;
-    ctx.fillRect(x - 10, y - 20, 200, 42);
-    ctx.strokeRect(x - 10, y - 20, 200, 42);
+    ctx.fillRect(x - 14, y - 22, 232, 44);
+    ctx.strokeRect(x - 14, y - 22, 232, 44);
 
     const segW = 45;
     for (let i = 0; i < 4; i++) {
@@ -1965,9 +2123,9 @@ export class CartographyEngine {
     ctx.fillStyle = t.ink;
     ctx.font = "700 10px 'Cinzel', Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("0", x, y - 6);
-    ctx.fillText("100", x + segW * 2, y - 6);
-    ctx.fillText("200 LEAGUES", x + segW * 4 - 16, y - 6);
+    ctx.fillText("0", x, y - 7);
+    ctx.fillText("100", x + segW * 2, y - 7);
+    ctx.fillText("200 LEAGUES", x + segW * 4 - 4, y - 7);
     ctx.restore();
   }
 

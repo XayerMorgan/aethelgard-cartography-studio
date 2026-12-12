@@ -264,6 +264,7 @@
             <input type="checkbox" id="wgAutoPop" checked />
           </label>
           <button class="btn btn-primary btn-lg-block" id="btnGenerateWorld">🌍 Generate New World</button>
+          <button class="btn btn-lg-block" id="btnGenRivers">〰 Generate Hydrological Rivers</button>
           <button class="btn btn-lg-block" id="btnRerollNames">✒ Reroll All Map Names</button>
           <button class="btn btn-lg-block" id="btnClearStamps">🗑 Clear Stamps &amp; Splines</button>
         </div>
@@ -575,6 +576,10 @@
               <option value="square">Tactical Square Grid</option>
               <option value="graticule">Lat / Lon Graticule</option>
             </select>
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="rngGlobalScale">Universal Object Scale (All Stamps)</label><strong id="valGlobalScale" class="val-readout">100%</strong></div>
+            <input type="range" id="rngGlobalScale" min="0.40" max="1.65" step="0.05" value="1.00" />
           </div>
           <div class="field">
             <div class="field-row"><label for="rngVignette">Parchment Aging Vignette</label><strong id="valVignette" class="val-readout">75%</strong></div>

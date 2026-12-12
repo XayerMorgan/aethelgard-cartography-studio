@@ -1526,6 +1526,14 @@ function initControls() {
     });
     syncUiFromEngine();
   };
+  if (el("btnGenRivers")) {
+    el("btnGenRivers").onclick = () => {
+      engine.generateHydrologicalRivers(cryptoSeed());
+      engine.pushHistory();
+      engine.render();
+      atelierAudio.playSfx("chime", 200);
+    };
+  }
   el("btnRerollNames").onclick = () => {
     engine.rerollAllNames(el("wgCulture").value);
     syncUiFromEngine();
@@ -1581,6 +1589,14 @@ function initControls() {
   bindToggle("lyrScale", "showScaleBar");
 
   el("gridSelect").onchange = (e) => { engine.settings.showGrid = e.target.value; engine.render(); };
+  if (el("rngGlobalScale")) {
+    el("rngGlobalScale").oninput = (e) => {
+      engine.globalObjectScale = parseFloat(e.target.value);
+      if (el("valGlobalScale")) el("valGlobalScale").textContent = `${Math.round(engine.globalObjectScale * 100)}%`;
+      updateStampQuickBar();
+      engine.render();
+    };
+  }
   el("rngVignette").oninput = (e) => {
     engine.settings.vignetteStrength = parseFloat(e.target.value);
     el("valVignette").textContent = `${Math.round(engine.settings.vignetteStrength * 100)}%`;
