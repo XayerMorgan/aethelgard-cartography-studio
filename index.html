@@ -333,7 +333,8 @@
         <span>Tool: <strong id="hudTool">Stamp</strong></span>
         <span>Zoom: <strong id="hudZoom">100%</strong></span>
         <span>Stamps: <strong id="hudStamps">0</strong></span>
-        <span>Double-Click Text to Edit • Space+Drag: Pan</span>
+        <button class="hud-pill-btn active" id="btnHudToggleObjects" title="Toggle Objects / Stamps Layer ON or OFF (Clean Rooms / Terrain View)">👁 Objects: ON</button>
+        <span>Space+Drag: Pan</span>
       </div>
     </section>
 
@@ -914,6 +915,61 @@
         <div style="display:flex;gap:10px;">
           <button class="btn" id="btnWizNext">Next Step ▸</button>
           <button class="btn btn-primary" id="btnWizEngage">✦ Engage Folio Engine</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMING, VTT & 3D MODELING EXPORT STUDIO MODAL -->
+  <div class="modal-backdrop hidden" id="exportModal">
+    <div class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="exportHeading">
+      <div class="export-head">
+        <div>
+          <h3 id="exportHeading">AETHELGARD EXPORT STUDIO — VTT, GAMING &amp; 3D</h3>
+          <span>Export your map for Tabletop VTTs, Game Engines, Blender 3D, or Print</span>
+        </div>
+        <button class="gbtn gbtn-icon" id="btnCloseExport" title="Close Export Studio">✕</button>
+      </div>
+
+      <div class="export-body">
+        <label class="toggle-row" style="background:var(--bg-2);padding:9px 12px;border-radius:8px;border:1px solid var(--border);">
+          <span>👁 Include Objects / Stamps Layer (Uncheck for Clean Rooms / Terrain Only)</span>
+          <input type="checkbox" id="chkExportObjects" checked />
+        </label>
+
+        <div class="export-grid">
+          <button class="export-card" id="expBtnPng">
+            <strong>🖼 High-Res Atlas PNG (3200×2000)</strong>
+            <span>Crisp print-ready &amp; web-ready PNG image of your current map.</span>
+          </button>
+          <button class="export-card" id="expBtnUvtt">
+            <strong>🎲 Universal VTT (.dd2vtt)</strong>
+            <span>Native import for Foundry VTT, Roll20, Owlbear Rodeo, Fantasy Grounds &amp; Arkenforge (grid + lights).</span>
+          </button>
+          <button class="export-card" id="expBtnHeightmap">
+            <strong>🏔 Grayscale Heightmap PNG</strong>
+            <span>Displacement heightmap for Unreal Engine, Unity Terrain, Blender &amp; World Machine.</span>
+          </button>
+          <button class="export-card" id="expBtnBlender">
+            <strong>🧊 Blender 3D Scene Script (.py)</strong>
+            <span>Run in Blender Scripting to build 3D terrain mesh, sea plane &amp; labeled landmark empties.</span>
+          </button>
+          <button class="export-card" id="expBtnObj">
+            <strong>📐 Wavefront 3D Mesh (.obj)</strong>
+            <span>Universal 3D terrain mesh for Blender, Maya, ZBrush, Unity &amp; Unreal Engine.</span>
+          </button>
+          <button class="export-card" id="expBtnJson">
+            <strong>💾 Studio Project (.fmap.json)</strong>
+            <span>Full lossless Aethelgard project file with editable heightfield, biomes &amp; stamps.</span>
+          </button>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">
+            <span>✨ Auto-Generated 3D Visualization Prompt (Blender / Unreal / Nano-Banana)</span>
+            <button class="btn btn-primary btn-sm" id="btnCopy3dPrompt">📋 Copy 3D Prompt</button>
+          </div>
+          <textarea id="exp3dPrompt" readonly style="min-height:84px;font-size:12.5px;line-height:1.45;"></textarea>
         </div>
       </div>
     </div>

@@ -8,6 +8,14 @@ import { STAMP_CATEGORIES, STAMP_CATALOG, STAMP_BY_ID, getStampSprite, onPainted
 import { AICartographerClient, AI_PARAM_PRESETS, applyBlueprintToEngine } from "./ai_hook.js";
 import { GazetteerForge, NAMING_CULTURES, cryptoSeed } from "./namegen.js";
 import { AtelierAudio } from "./audio.js";
+import {
+  exportHighResPNG,
+  exportUniversalVTT,
+  exportHeightmapPNG,
+  exportWavefrontOBJ,
+  exportBlenderScript,
+  build3DVisualizationPrompt,
+} from "./exporters.js";
 
 const canvas = document.getElementById("mapCanvas");
 const engine = new CartographyEngine(canvas);
@@ -1544,7 +1552,26 @@ function initControls() {
       engine.render();
     };
   };
-  bindToggle("lyrStamps", "showStamps");
+  const syncObjectsToggleUi = () => {
+    if (el("lyrStamps")) el("lyrStamps").checked = engine.settings.showStamps;
+    const hudBtn = el("btnHudToggleObjects");
+    if (hudBtn) {
+      hudBtn.classList.toggle("active", engine.settings.showStamps);
+      hudBtn.textContent = engine.settings.showStamps ? "👁 Objects: ON" : "🚫 Objects: OFF";
+    }
+  };
+  el("lyrStamps").onchange = (e) => {
+    engine.settings.showStamps = e.target.checked;
+    syncObjectsToggleUi();
+    engine.render();
+  };
+  if (el("btnHudToggleObjects")) {
+    el("btnHudToggleObjects").onclick = () => {
+      engine.settings.showStamps = !engine.settings.showStamps;
+      syncObjectsToggleUi();
+      engine.render();
+    };
+  }
   bindToggle("lyrSplines", "showSplines");
   bindToggle("lyrLabels", "showLabels");
   bindToggle("lyrRipples", "showRipples");
@@ -1595,15 +1622,51 @@ function initControls() {
     }
   };
 
-  el("btnExportPng").onclick = () => {
-    const url = engine.exportPNG(2);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${(engine.mapTitle || "fantasy_map").toLowerCase().replace(/[^a-z0-9]+/g, "_")}.png`;
-    a.click();
+  // Open Gaming, VTT & 3D Export Studio Modal
+  const openExportStudio = () => {
+    if (el("chkExportObjects")) el("chkExportObjects").checked = engine.settings.showStamps;
+    if (el("exp3dPrompt")) el("exp3dPrompt").value = build3DVisualizationPrompt(engine);
+    el("exportModal")?.classList.remove("hidden");
+  };
+  el("btnExportPng").onclick = openExportStudio;
+  if (el("btnCloseExport")) el("btnCloseExport").onclick = () => el("exportModal")?.classList.add("hidden");
+
+  if (el("expBtnPng")) el("expBtnPng").onclick = () => {
+    exportHighResPNG(engine, { includeObjects: el("chkExportObjects")?.checked ?? true, scale: 2 });
     atelierAudio.playSfx("chime", 250);
     atelierAudio.playVoice("export");
   };
+  if (el("expBtnUvtt")) el("expBtnUvtt").onclick = () => {
+    exportUniversalVTT(engine, { includeObjects: el("chkExportObjects")?.checked ?? true });
+    atelierAudio.playSfx("chime", 250);
+    atelierAudio.playVoice("export");
+  };
+  if (el("expBtnHeightmap")) el("expBtnHeightmap").onclick = () => {
+    exportHeightmapPNG(engine);
+    atelierAudio.playSfx("chime", 250);
+  };
+  if (el("expBtnBlender")) el("expBtnBlender").onclick = () => {
+    exportBlenderScript(engine);
+    atelierAudio.playSfx("chime", 250);
+  };
+  if (el("expBtnObj")) el("expBtnObj").onclick = () => {
+    exportWavefrontOBJ(engine);
+    atelierAudio.playSfx("chime", 250);
+  };
+  if (el("expBtnJson")) el("expBtnJson").onclick = () => el("btnSaveJson").click();
+  if (el("btnCopy3dPrompt")) {
+    el("btnCopy3dPrompt").onclick = async () => {
+      const btn = el("btnCopy3dPrompt");
+      try {
+        await navigator.clipboard.writeText(el("exp3dPrompt").value);
+        btn.textContent = "✓ Copied!";
+        setTimeout(() => { btn.textContent = "📋 Copy 3D Prompt"; }, 1600);
+      } catch {
+        el("exp3dPrompt").select();
+        document.execCommand("copy");
+      }
+    };
+  }
   el("btnSaveJson").onclick = () => {
     const blob = new Blob([engine.toProjectJSON()], { type: "application/json" });
     const a = document.createElement("a");

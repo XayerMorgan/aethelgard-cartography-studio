@@ -463,7 +463,7 @@ export class GazetteerForge {
   }
 
   cityWardName(slot = 0) {
-    const adjs = ["SILVERSMITH", "LANTERN", "HIGHSTONE", "MERCHANT", "COPPERGATE", "OLD HARBOR", "IVORY", "BELLTOWER", "VELVET", "IRONWORK", "SUNDIAL", "COBBLER"];
+    const adjs = ["SILVERSMITH", "LANTERN", "HIGHSTONE", "MERCHANT", "COPPERGATE", "OLD SALT", "IVORY", "BELLTOWER", "VELVET", "IRONWORK", "SUNDIAL", "COBBLER"];
     const nouns = ["WARD", "QUARTER", "DISTRICT", "ROW", "COMMONS", "SQUARE", "QUAY", "PRECINCT"];
     const fixedNouns = ["CITADEL", "WARD", "MARKET", "HARBOR QUAY"];
     const noun = slot < fixedNouns.length ? fixedNouns[slot] : this.rng.pick(nouns);
