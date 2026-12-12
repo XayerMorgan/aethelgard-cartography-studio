@@ -7,10 +7,12 @@ import { CartographyEngine, BIOME_BRUSHES, MAP_THEMES } from "./engine.js";
 import { STAMP_CATEGORIES, STAMP_CATALOG, STAMP_BY_ID, getStampSprite } from "./stamps.js";
 import { AICartographerClient, AI_PARAM_PRESETS, applyBlueprintToEngine } from "./ai_hook.js";
 import { GazetteerForge, NAMING_CULTURES, cryptoSeed } from "./namegen.js";
+import { AtelierAudio } from "./audio.js";
 
 const canvas = document.getElementById("mapCanvas");
 const engine = new CartographyEngine(canvas);
 const aiClient = new AICartographerClient();
+const atelierAudio = new AtelierAudio();
 
 const uiState = {
   tool: "stamp",
@@ -502,6 +504,7 @@ function placeStampAt(x, y) {
     flipX,
     opacity: 1,
   });
+  atelierAudio.playSfx("stamp", 130);
   updateHud();
 }
 
@@ -861,6 +864,8 @@ async function runAiGenerationWithMonitor(promptText) {
   const t0 = performance.now();
   let lastTokens = 0;
   let lastTps = 0;
+  atelierAudio.playSfx("chime", 300);
+  atelierAudio.playVoice("ai_start");
 
   const res = await aiClient.generateBlueprint(promptText, (ev) => {
     lastTokens = ev.tokens ?? lastTokens;
@@ -895,6 +900,8 @@ async function runAiGenerationWithMonitor(promptText) {
 
   showBlueprintCard(res.source, res.blueprint);
   renderTxLog();
+  atelierAudio.playSfx("parchment", 300);
+  atelierAudio.playVoice("realm_ready");
   return res;
 }
 
@@ -954,7 +961,11 @@ function initStartupWizard() {
   el("wizCulture").onchange = () => {
     rollWizGazetteer(uiState.wizOrigin === "procedural" || uiState.wizOrigin === "sample");
   };
-  el("btnWizRollAll").onclick = () => rollWizGazetteer(true);
+  el("btnWizRollAll").onclick = () => {
+    rollWizGazetteer(true);
+    atelierAudio.playSfx("chime", 200);
+    atelierAudio.playVoice("names");
+  };
   el("btnWizRollTitle").onclick = () => {
     const f = new GazetteerForge(cryptoSeed(), el("wizCulture").value);
     el("wizTitle").value = f.realmTitle();
@@ -1029,6 +1040,8 @@ function initStartupWizard() {
     syncUiFromEngine();
     setTool("land_raise");
     el("startupModal").classList.add("hidden");
+    atelierAudio.playSfx("parchment", 250);
+    atelierAudio.playVoice("blank_slate");
   };
 
   el("btnWizEngage").onclick = async () => {
@@ -1256,6 +1269,8 @@ function initControls() {
     a.href = url;
     a.download = `${(engine.mapTitle || "fantasy_map").toLowerCase().replace(/[^a-z0-9]+/g, "_")}.png`;
     a.click();
+    atelierAudio.playSfx("chime", 250);
+    atelierAudio.playVoice("export");
   };
   el("btnSaveJson").onclick = () => {
     const blob = new Blob([engine.toProjectJSON()], { type: "application/json" });
@@ -1330,6 +1345,25 @@ function initControls() {
     aiClient.transactions = [];
     renderTxLog();
   };
+
+  // Professor Charlie & Atelier Audio Controls
+  const syncMusicUi = () => {
+    if (el("chkAudioMusic")) el("chkAudioMusic").checked = atelierAudio.musicEnabled;
+    if (el("btnWizMusic")) el("btnWizMusic").classList.toggle("active", atelierAudio.musicEnabled);
+  };
+  if (el("chkAudioVoice")) el("chkAudioVoice").onchange = (e) => { atelierAudio.voiceEnabled = e.target.checked; };
+  if (el("chkAudioSfx")) el("chkAudioSfx").onchange = (e) => { atelierAudio.sfxEnabled = e.target.checked; };
+  if (el("chkAudioMusic")) el("chkAudioMusic").onchange = (e) => { atelierAudio.setMusicEnabled(e.target.checked); syncMusicUi(); };
+  if (el("rngAudioVol")) {
+    el("rngAudioVol").oninput = (e) => {
+      const v = parseFloat(e.target.value);
+      atelierAudio.setMasterVolume(v);
+      if (el("valAudioVol")) el("valAudioVol").textContent = `${Math.round(v * 100)}%`;
+    };
+  }
+  if (el("btnCharlieGreet")) el("btnCharlieGreet").onclick = () => atelierAudio.playVoice("welcome");
+  if (el("btnWizCharlie")) el("btnWizCharlie").onclick = () => atelierAudio.playVoice("welcome");
+  if (el("btnWizMusic")) el("btnWizMusic").onclick = () => { atelierAudio.setMusicEnabled(!atelierAudio.musicEnabled); syncMusicUi(); };
 }
 
 function populateLmModelsUI(ok, models = [], selectedModel = "") {

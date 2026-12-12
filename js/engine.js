@@ -774,6 +774,34 @@ export class CartographyEngine {
         rotation: 0,
       });
     }
+
+    // Resolve any label-to-label bounding collisions so typography stays crisp (Compendium p. 25/28)
+    this.resolveLabelCollisions();
+  }
+
+  resolveLabelCollisions() {
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < this.labels.length; i++) {
+        for (let j = i + 1; j < this.labels.length; j++) {
+          const a = this.labels[i];
+          const b = this.labels[j];
+          const wa = Math.max(70, (a.text || "").length * (a.size || 14) * 0.62);
+          const wb = Math.max(70, (b.text || "").length * (b.size || 14) * 0.62);
+          const ha = (a.size || 14) * 1.45;
+          const hb = (b.size || 14) * 1.45;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const minX = (wa + wb) * 0.5 + 14;
+          const minY = (ha + hb) * 0.5 + 10;
+          if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+            const pushY = (minY - Math.abs(dy)) * 0.55 + 4;
+            const dir = dy >= 0 ? 1 : -1;
+            a.y = Math.max(125, Math.min(this.mapH - 80, a.y - dir * pushY));
+            b.y = Math.max(125, Math.min(this.mapH - 80, b.y + dir * pushY));
+          }
+        }
+      }
+    }
   }
 
   rerollAllNames(culture = this.culture) {
@@ -854,6 +882,7 @@ export class CartographyEngine {
     const [pbR, pbG, pbB] = theme.parchmentBase;
 
     const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+    const mottleNoise = new Noise2D((this.seed || 4207) + 911);
 
     for (let y = 0; y < gh; y++) {
       for (let x = 0; x < gw; x++) {
@@ -862,13 +891,14 @@ export class CartographyEngine {
         const pi = idx * 4;
 
         if (h < sea) {
-          // Ocean bathymetry + concentric coastal ripples!
+          // Ocean bathymetry + painterly watercolor mottling + concentric coastal ripples!
           const d = distToLand[idx];
           const shallowT = Math.max(0, 1 - d / 14);
           const midT = Math.max(0, 1 - d / 36);
-          let r = lerp(sdR, smR, midT);
-          let g = lerp(sdG, smG, midT);
-          let b = lerp(sdB, smB, midT);
+          const wash = (mottleNoise.fbm(x * 0.022, y * 0.022, 3) - 0.5) * 26;
+          let r = lerp(sdR, smR, midT) + wash * 0.65;
+          let g = lerp(sdG, smG, midT) + wash * 0.90;
+          let b = lerp(sdB, smB, midT) + wash * 1.05;
           r = lerp(r, ssR, shallowT * 0.85);
           g = lerp(g, ssG, shallowT * 0.85);
           b = lerp(b, ssB, shallowT * 0.85);
@@ -926,13 +956,14 @@ export class CartographyEngine {
             data[pi + 2] = theme.id === "obsidian_folio" ? 110 : 16;
             data[pi + 3] = 230;
           } else {
-            // Directional hillshade from top-left
+            // Directional hillshade from top-left + warm sunlit coastal rim (Compendium p. 22/24)
             const hx = (x < gw - 1 ? this.heightmap[idx + 1] : h) - (x > 0 ? this.heightmap[idx - 1] : h);
             const hy = (y < gh - 1 ? this.heightmap[idx + gw] : h) - (y > 0 ? this.heightmap[idx - gw] : h);
-            const shade = (-hx - hy) * 140;
-            const r = lerp(pbR, lhR, elev * 0.85) + shade;
-            const g = lerp(pbG, lhG, elev * 0.85) + shade * 0.9;
-            const b = lerp(pbB, lhB, elev * 0.85) + shade * 0.8;
+            const shade = (-hx - hy) * 148;
+            const coastGlow = elev < 0.055 ? (1 - elev / 0.055) * 16 : 0;
+            const r = lerp(pbR, lhR, elev * 0.85) + shade + coastGlow;
+            const g = lerp(pbG, lhG, elev * 0.85) + shade * 0.9 + coastGlow * 0.85;
+            const b = lerp(pbB, lhB, elev * 0.85) + shade * 0.8 + coastGlow * 0.55;
             data[pi] = Math.max(0, Math.min(255, r));
             data[pi + 1] = Math.max(0, Math.min(255, g));
             data[pi + 2] = Math.max(0, Math.min(255, b));
@@ -1060,6 +1091,23 @@ export class CartographyEngine {
     if (this.settings.showStamps) {
       this.drawStamps(ctx);
     }
+
+    // Layer 7B: Unified Aged Parchment Multiply Overglaze + Subtle Folio Spine Crease (Compendium p. 29)
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = this.theme.id === "obsidian_folio" ? 0.08 : 0.22;
+    ctx.drawImage(this.parchmentCanvas, 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    const foldGrad = ctx.createLinearGradient(this.mapW * 0.5 - 24, 0, this.mapW * 0.5 + 24, 0);
+    foldGrad.addColorStop(0, "rgba(0,0,0,0)");
+    foldGrad.addColorStop(0.48, "rgba(28,18,8,0.11)");
+    foldGrad.addColorStop(0.52, "rgba(255,245,220,0.08)");
+    foldGrad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = foldGrad;
+    ctx.fillRect(this.mapW * 0.5 - 24, 28, 48, this.mapH - 56);
+    ctx.restore();
 
     // Layer 8: Calligraphic Arched Labels
     if (this.settings.showLabels) {
@@ -1371,6 +1419,18 @@ export class CartographyEngine {
       const seg = Math.min(tickStep, h - m2 - y);
       ctx.fillRect(m1, y, m2 - m1, seg);
       ctx.fillRect(w - m2, y, m2 - m1, seg);
+    }
+
+    // Corner heraldic medallions (Compendium p. 26-29)
+    const corners = [[m1 + 5, m1 + 5], [w - m1 - 5, m1 + 5], [m1 + 5, h - m1 - 5], [w - m1 - 5, h - m1 - 5]];
+    for (const [cx0, cy0] of corners) {
+      ctx.fillStyle = t.accent;
+      ctx.beginPath();
+      ctx.arc(cx0, cy0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = t.ink;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
     }
 
     // Ornate Map Title Cartouche (Top-Left)

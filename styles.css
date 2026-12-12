@@ -828,27 +828,30 @@ input[type="range"] {
 
 .lcars-top-title {
   font-family: "Cinzel", Georgia, serif;
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 800;
-  letter-spacing: 0.10em;
+  letter-spacing: 0.08em;
   color: var(--brass);
+  white-space: nowrap;
 }
 
 .lcars-telemetry {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-family: ui-monospace, Consolas, monospace;
+  flex-shrink: 0;
 }
 
 .lcars-pill-tag {
   background: #9e2f23;
   color: #fff3e0;
   border-radius: 999px;
-  padding: 5px 13px;
+  padding: 4px 11px;
   font-weight: 800;
-  font-size: 11.5px;
-  letter-spacing: 0.07em;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 .lcars-pill-teal {

@@ -420,6 +420,18 @@
       <!-- TAB: LAYERS & ATMOSPHERE -->
       <div class="panel-body hidden" id="right-layers">
         <div class="section-card">
+          <div class="section-title"><span>Professor Charlie &amp; Atelier Audio</span></div>
+          <label class="toggle-row"><span>🎙 Professor Charlie Voice Cues</span><input type="checkbox" id="chkAudioVoice" checked /></label>
+          <label class="toggle-row"><span>✨ Tactile Ink &amp; Parchment SFX</span><input type="checkbox" id="chkAudioSfx" checked /></label>
+          <label class="toggle-row"><span>🎵 Study Lute &amp; Harp Music</span><input type="checkbox" id="chkAudioMusic" /></label>
+          <div class="field">
+            <div class="field-row"><label for="rngAudioVol">Master Volume</label><strong id="valAudioVol" class="val-readout">85%</strong></div>
+            <input type="range" id="rngAudioVol" min="0" max="1" step="0.05" value="0.85" />
+          </div>
+          <button class="btn btn-sm" id="btnCharlieGreet" style="justify-content:center;">🎙 Hear Professor Charlie</button>
+        </div>
+
+        <div class="section-card">
           <div class="section-title"><span>Cartographic Layers</span></div>
           <label class="toggle-row"><span>Hand-Inked Stamps</span><input type="checkbox" id="lyrStamps" checked /></label>
           <label class="toggle-row"><span>Rivers, Roads &amp; Borders</span><input type="checkbox" id="lyrSplines" checked /></label>
@@ -487,6 +499,8 @@
       <div class="lcars-top">
         <div class="lcars-top-title" id="lcarsHeading">ROYAL CARTOGRAPHIC COMMAND DECK</div>
         <div class="lcars-telemetry">
+          <button class="btn btn-sm" id="btnWizCharlie" title="Hear Professor Charlie's Guidance">🎙 Prof. Charlie</button>
+          <button class="btn btn-sm" id="btnWizMusic" title="Toggle Cozy Fantasy Study Music">🎵 Music</button>
           <span class="lcars-pill-tag lcars-pill-teal" id="lcarsAiBadge">AI: PROBING...</span>
           <span class="lcars-pill-tag" id="lcarsStepBadge">STEP 01 / 05</span>
           <button class="btn btn-sm" id="btnCloseStartup" title="Close">✕</button>
