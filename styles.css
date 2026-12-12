@@ -521,13 +521,15 @@ html, body {
   gap: 8px;
 }
 
-.inline-text-editor input {
+.inline-text-editor textarea {
   width: 240px;
+  min-height: 54px;
   font-family: "Cinzel", Georgia, serif;
   font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.06em;
+  font-size: 13px;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  resize: both;
 }
 
 /* ============================================================================

@@ -611,7 +611,7 @@ function initInspectorBindings() {
   el("inlineTextOk").onclick = commitInlineTextEditor;
   el("inlineTextCancel").onclick = closeInlineTextEditor;
   el("inlineTextInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); commitInlineTextEditor(); }
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commitInlineTextEditor(); }
     else if (e.key === "Escape") { e.preventDefault(); closeInlineTextEditor(); }
   });
 }

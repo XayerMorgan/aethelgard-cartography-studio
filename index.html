@@ -286,11 +286,13 @@
     <section class="viewport">
       <canvas id="mapCanvas"></canvas>
 
-      <!-- Floating Inline Text Editor -->
+      <!-- Floating Inline Multi-Line Text Editor -->
       <div class="inline-text-editor hidden" id="inlineTextEditor">
-        <input type="text" id="inlineTextInput" placeholder="TYPE INSCRIPTION..." />
-        <button class="btn btn-primary btn-sm" id="inlineTextOk">✓</button>
-        <button class="btn btn-sm" id="inlineTextCancel">✕</button>
+        <textarea id="inlineTextInput" rows="2" placeholder="TYPE INSCRIPTION...&#10;(Enter = New Line, Ctrl+Enter = Save)"></textarea>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="btn btn-primary btn-sm" id="inlineTextOk" title="Save (Ctrl+Enter)">✓</button>
+          <button class="btn btn-sm" id="inlineTextCancel" title="Cancel (Esc)">✕</button>
+        </div>
       </div>
 
       <!-- Floating On-Canvas Quick Stamp Toolbar (Size / Rotate / Flip / Swap / Delete) -->
@@ -361,8 +363,8 @@
         <div class="section-card hidden" id="inspLabel">
           <div class="section-title"><span>Edit Calligraphic Label</span></div>
           <div class="field">
-            <label for="edLabelText">Inscription Text</label>
-            <input type="text" id="edLabelText" />
+            <label for="edLabelText">Inscription Text (Enter for new line)</label>
+            <textarea id="edLabelText" rows="3" style="min-height:62px;font-family:'Cinzel',Georgia,serif;font-weight:700;text-transform:uppercase;"></textarea>
           </div>
           <div class="field">
             <label for="edLabelStyle">Typography Style</label>

@@ -1012,7 +1012,7 @@ export class CartographyEngine {
       if (vName) {
         this.labels.push({
           id: `ct_vn_${idx}`,
-          text: vName,
+          text: this.wrapMapLabel(vName, 16),
           x: pt.x,
           y: pt.y + 42,
           style: "city",
@@ -1136,7 +1136,7 @@ export class CartographyEngine {
       }
       this.labels.push({
         id: `dg_lb_${idx}`,
-        text: roomNames[idx % roomNames.length],
+        text: this.wrapMapLabel(roomNames[idx % roomNames.length], 16),
         x: r.cx,
         y: r.y + r.h + 22,
         style: "city",
@@ -1154,16 +1154,39 @@ export class CartographyEngine {
     this.render();
   }
 
+  wrapMapLabel(text, maxChars = 16) {
+    const clean = String(text || "").trim();
+    if (clean.includes("\n") || clean.length <= maxChars) return clean;
+    const words = clean.split(/\s+/);
+    if (words.length < 2) return clean;
+    const lines = [];
+    let cur = words[0];
+    for (let i = 1; i < words.length; i++) {
+      if ((cur + " " + words[i]).length <= maxChars) {
+        cur += " " + words[i];
+      } else {
+        lines.push(cur);
+        cur = words[i];
+      }
+    }
+    lines.push(cur);
+    return lines.join("\n");
+  }
+
   resolveLabelCollisions() {
     for (let pass = 0; pass < 6; pass++) {
       for (let i = 0; i < this.labels.length; i++) {
         for (let j = i + 1; j < this.labels.length; j++) {
           const a = this.labels[i];
           const b = this.labels[j];
-          const wa = Math.max(70, (a.text || "").length * (a.size || 14) * 0.62);
-          const wb = Math.max(70, (b.text || "").length * (b.size || 14) * 0.62);
-          const ha = (a.size || 14) * 1.45;
-          const hb = (b.size || 14) * 1.45;
+          const aLines = (a.text || "").split(/\r?\n/);
+          const bLines = (b.text || "").split(/\r?\n/);
+          const aMax = Math.max(...aLines.map((s) => s.length), 4);
+          const bMax = Math.max(...bLines.map((s) => s.length), 4);
+          const wa = Math.max(70, aMax * (a.size || 14) * 0.62);
+          const wb = Math.max(70, bMax * (b.size || 14) * 0.62);
+          const ha = (a.size || 14) * 1.25 * aLines.length + 6;
+          const hb = (b.size || 14) * 1.25 * bLines.length + 6;
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const minX = (wa + wb) * 0.5 + 14;
@@ -1722,37 +1745,48 @@ export class CartographyEngine {
       const halo = isOcean ? theme.oceanLabelHalo : theme.labelHalo;
 
       const text = lb.text || "";
+      const lines = text.split(/\r?\n/);
+      const lineH = lb.size * 1.18;
+      const startY = -((lines.length - 1) * lineH) * 0.5;
       const curve = lb.curve || 0;
 
       if (Math.abs(curve) > 0.01 && text.length > 2) {
-        // Arched calligraphic text along a gentle circular arc
-        const radius = 120 / curve;
-        const charWidths = [...text].map((ch) => ctx.measureText(ch).width + (isOcean ? 4 : 2));
-        const totalW = charWidths.reduce((a, b) => a + b, 0);
-        const totalAngle = totalW / radius;
-        let curAngle = -totalAngle * 0.5;
+        // Arched calligraphic text along concentric circular arcs (supports multi-line!)
+        const baseRadius = 120 / curve;
+        lines.forEach((lineText, li) => {
+          if (!lineText) return;
+          const yOff = startY + li * lineH;
+          const radius = baseRadius - yOff;
+          const charWidths = [...lineText].map((ch) => ctx.measureText(ch).width + (isOcean ? 4 : 2));
+          const totalW = charWidths.reduce((a, b) => a + b, 0);
+          const totalAngle = totalW / radius;
+          let curAngle = -totalAngle * 0.5;
 
-        for (let i = 0; i < text.length; i++) {
-          const cw = charWidths[i];
-          const a = curAngle + (cw * 0.5) / radius;
-          ctx.save();
-          ctx.translate(0, radius);
-          ctx.rotate(a);
-          ctx.translate(0, -radius);
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = halo;
-          ctx.strokeText(text[i], 0, 0);
-          ctx.fillStyle = fill;
-          ctx.fillText(text[i], 0, 0);
-          ctx.restore();
-          curAngle += cw / radius;
-        }
+          for (let i = 0; i < lineText.length; i++) {
+            const cw = charWidths[i];
+            const a = curAngle + (cw * 0.5) / radius;
+            ctx.save();
+            ctx.translate(0, baseRadius);
+            ctx.rotate(a);
+            ctx.translate(0, -radius);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = halo;
+            ctx.strokeText(lineText[i], 0, 0);
+            ctx.fillStyle = fill;
+            ctx.fillText(lineText[i], 0, 0);
+            ctx.restore();
+            curAngle += cw / radius;
+          }
+        });
       } else {
         ctx.lineWidth = 4;
         ctx.strokeStyle = halo;
-        ctx.strokeText(text, 0, 0);
         ctx.fillStyle = fill;
-        ctx.fillText(text, 0, 0);
+        lines.forEach((lineText, li) => {
+          const ly = startY + li * lineH;
+          ctx.strokeText(lineText, 0, ly);
+          ctx.fillText(lineText, 0, ly);
+        });
       }
 
       if (this.selectedEntity && this.selectedEntity.kind === "label" && this.selectedEntity.id === lb.id) {
@@ -2038,10 +2072,14 @@ export class CartographyEngine {
         return { kind: "cartouche", id: "cartouche", entity: { x: 236, y: 86 } };
       }
     }
-    // 2. Check labels (topmost first)
+    // 2. Check labels (topmost first, supports multi-line labels!)
     for (let i = this.labels.length - 1; i >= 0; i--) {
       const lb = this.labels[i];
-      if (Math.abs(mapX - lb.x) < lb.text.length * lb.size * 0.38 + 22 && Math.abs(mapY - lb.y) < lb.size * 0.95 + 8) {
+      const lines = (lb.text || "").split(/\r?\n/);
+      const maxLen = Math.max(...lines.map((s) => s.length), 3);
+      const halfW = maxLen * lb.size * 0.38 + 22;
+      const halfH = (lines.length * lb.size * 1.18) * 0.55 + 10;
+      if (Math.abs(mapX - lb.x) < halfW && Math.abs(mapY - lb.y) < halfH) {
         return { kind: "label", id: lb.id, entity: lb };
       }
     }
