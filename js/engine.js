@@ -5,7 +5,7 @@
    ============================================================================ */
 
 import { Noise2D, SeededRNG } from "./noise.js";
-import { STAMP_CATALOG, STAMP_BY_ID, getStampSprite, clearStampCache } from "./stamps.js";
+import { STAMP_CATALOG, STAMP_BY_ID, getStampSprite, getPaintedSpriteImage, clearStampCache } from "./stamps.js";
 import { GazetteerForge, cryptoSeed } from "./namegen.js";
 
 export const MAP_THEMES = {
@@ -217,7 +217,13 @@ export class CartographyEngine {
     this.biomeCanvas.height = this.mapH;
     this.biomeCtx = this.biomeCanvas.getContext("2d");
 
+    this.modeOverlayCanvas = document.createElement("canvas");
+    this.modeOverlayCanvas.width = this.mapW;
+    this.modeOverlayCanvas.height = this.mapH;
+    this.modeOverlayCtx = this.modeOverlayCanvas.getContext("2d");
+
     // State
+    this.studioMode = "world"; // "world" | "city" | "dungeon"
     this.themeId = "sovereign_atlas";
     this.seed = 4207;
     this.archetype = "crown_spine";
@@ -225,6 +231,7 @@ export class CartographyEngine {
     this.seaLevel = 0.46;
     this.mapTitle = "UNCHARTED REALM";
     this.mapSubtitle = "Blank Cartographer's Folio";
+    this.compass = { x: this.mapW - 124, y: this.mapH - 124, scale: 1.0, rotation: 0 };
 
     // Atmosphere & Layer toggles
     this.settings = {
@@ -368,6 +375,8 @@ export class CartographyEngine {
   // ==========================================================================
 
   createBlankSlate({ mode = "sea", title = "UNCHARTED REALM", subtitle = "Blank Cartographer's Folio" } = {}) {
+    this.studioMode = "world";
+    this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
     const fillVal = mode === "land" ? this.seaLevel + 0.14 : Math.max(0.05, this.seaLevel - 0.24);
     this.heightmap.fill(fillVal);
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
@@ -387,6 +396,9 @@ export class CartographyEngine {
   // ==========================================================================
 
   generateWorld({ seed = this.seed, archetype = this.archetype, culture = this.culture, seaLevel = this.seaLevel, autoPopulate = true, customGazetteer = null } = {}) {
+    this.studioMode = "world";
+    this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
+    this.settings.showGrid = "none";
     this.seed = seed;
     this.archetype = archetype;
     this.culture = culture || this.culture || "mixed";
@@ -570,15 +582,21 @@ export class CartographyEngine {
       return ent;
     };
 
-    // 1. Place Mountain Ranges along high-elevation spines
+    // 1. Place Mountain Ranges along high-elevation spines (Nano-Banana Painted LEGO + Hand-Inked mix!)
+    const nbMtn = STAMP_BY_ID["nb_mountain_alpine"];
+    const nbForest = STAMP_BY_ID["nb_forest_pine"];
+    const nbCitadel = STAMP_BY_ID["nb_citadel_capital"];
+    const nbLongship = STAMP_BY_ID["nb_longship"];
+
     const peakStarts = [];
     for (let i = 0; i < 750; i++) {
       const x = rng.range(110, this.mapW - 110);
       const y = rng.range(110, this.mapH - 110);
       const h = this.sampleHeight(x, y);
-      if (h > this.seaLevel + 0.21 && !tooClose(x, y, 42)) {
-        const s = rng.pick(mtnPool);
-        addStamp(s, x, y, rng.range(0.62, 0.92));
+      if (h > this.seaLevel + 0.21 && !tooClose(x, y, 48)) {
+        const usePainted = nbMtn && this.culture !== "desert" && rng.next() < 0.72;
+        const s = usePainted ? nbMtn : rng.pick(mtnPool);
+        addStamp(s, x, y, usePainted ? rng.range(0.68, 0.96) : rng.range(0.62, 0.92));
         if (peakStarts.length < 6) peakStarts.push({ x, y });
       }
     }
@@ -629,7 +647,8 @@ export class CartographyEngine {
       const x = rng.range(100, this.mapW - 100);
       const y = rng.range(100, this.mapH - 100);
       const h = this.sampleHeight(x, y);
-      if (h > this.seaLevel + 0.04 && h < this.seaLevel + 0.16 && !tooClose(x, y, 36)) {
+      if (h > this.seaLevel + 0.04 && h < this.seaLevel + 0.16 && !tooClose(x, y, 40)) {
+        const usePaintedForest = nbForest && this.culture !== "desert" && this.culture !== "gothic" && rng.next() < 0.65;
         const pool = this.culture === "desert"
           ? palmStamps
           : this.culture === "gothic"
@@ -637,7 +656,7 @@ export class CartographyEngine {
             : this.culture === "nordic" || y < this.mapH * 0.45
               ? pineStamps
               : oakStamps;
-        addStamp(rng.pick(pool), x, y, rng.range(0.50, 0.74));
+        addStamp(usePaintedForest ? nbForest : rng.pick(pool), x, y, usePaintedForest ? rng.range(0.56, 0.80) : rng.range(0.50, 0.74));
         if (forestSpots.length < 4) forestSpots.push({ x, y });
       }
     }
@@ -649,8 +668,9 @@ export class CartographyEngine {
       const y = rng.range(160, this.mapH - 160);
       const h = this.sampleHeight(x, y);
       if (h > this.seaLevel + 0.03 && h < this.seaLevel + 0.17 && !cities.some((c) => Math.hypot(c.x - x, c.y - y) < 185)) {
+        const usePaintedCap = cities.length < 2 && nbCitadel;
         const pool = cities.length < 2 ? capStamps : cities.length < 4 ? castleStamps : townStamps;
-        const st = addStamp(rng.pick(pool), x, y, cities.length < 2 ? 0.78 : 0.64);
+        const st = addStamp(usePaintedCap ? nbCitadel : rng.pick(pool), x, y, usePaintedCap ? 0.90 : cities.length < 2 ? 0.78 : 0.64);
         const name = (customGazetteer?.cities?.[cities.length]) || forge.settlementName({ yNorm: y / this.mapH });
         cities.push({ x, y, name, major: cities.length < 2 });
         this.labels.push({
@@ -706,7 +726,8 @@ export class CartographyEngine {
       const x = rng.range(140, this.mapW - 140);
       const y = rng.range(140, this.mapH - 140);
       if (this.sampleHeight(x, y) < this.seaLevel - 0.14 && !tooClose(x, y, 220)) {
-        addStamp(rng.pick(seaStamps), x, y, rng.range(0.65, 0.85), 0.76);
+        const usePaintedShip = nbLongship && seaPlaced < 2;
+        addStamp(usePaintedShip ? nbLongship : rng.pick(seaStamps), x, y, usePaintedShip ? 0.78 : rng.range(0.65, 0.85), 0.84);
         seaPlaced++;
       }
     }
@@ -777,6 +798,303 @@ export class CartographyEngine {
 
     // Resolve any label-to-label bounding collisions so typography stays crisp (Compendium p. 25/28)
     this.resolveLabelCollisions();
+  }
+
+  // ==========================================================================
+  // 2B. Procedural CITY BUILDER (Walls, Bastions, Streets, Docks & Painted LEGO Blocks)
+  // ==========================================================================
+  generateCity({ seed = cryptoSeed(), culture = "medieval" } = {}) {
+    this.studioMode = "city";
+    this.seed = Number(seed) || cryptoSeed();
+    this.culture = culture || "medieval";
+    this.settings.showGrid = "none";
+    const rng = new SeededRNG(this.seed);
+    const forge = new GazetteerForge(cryptoSeed(), this.culture);
+
+    const gw = this.gridW, gh = this.gridH;
+    for (let gy = 0; gy < gh; gy++) {
+      for (let gx = 0; gx < gw; gx++) {
+        const yn = gy / gh;
+        const xn = gx / gw;
+        const bay = yn > 0.78 + Math.sin(xn * 6.5 + this.seed) * 0.04 ? 0.28 : 0.62;
+        this.heightmap[gy * gw + gx] = bay;
+      }
+    }
+    this.seaLevel = 0.45;
+    this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
+    this.stamps = [];
+    this.splines = [];
+    this.labels = [];
+
+    const octx = this.modeOverlayCtx;
+    octx.clearRect(0, 0, this.mapW, this.mapH);
+    const cx = this.mapW * 0.5;
+    const cy = this.mapH * 0.46;
+    const wallR = 310;
+
+    octx.save();
+    octx.fillStyle = "rgba(130, 152, 96, 0.24)";
+    octx.fillRect(0, 0, this.mapW, this.mapH * 0.78);
+
+    const sides = 8;
+    const wallPts = [];
+    for (let i = 0; i < sides; i++) {
+      const ang = (i / sides) * Math.PI * 2 + Math.PI / 8;
+      const rad = wallR * (0.94 + rng.next() * 0.14);
+      wallPts.push({ x: cx + Math.cos(ang) * rad * 1.24, y: cy + Math.sin(ang) * rad * 0.92 });
+    }
+
+    octx.fillStyle = "rgba(214, 198, 166, 0.88)";
+    octx.beginPath();
+    wallPts.forEach((p, i) => (i === 0 ? octx.moveTo(p.x, p.y) : octx.lineTo(p.x, p.y)));
+    octx.closePath();
+    octx.fill();
+
+    octx.strokeStyle = "#B8A583";
+    octx.lineWidth = 22;
+    octx.lineCap = "round";
+    for (let i = 0; i < sides; i += 2) {
+      const p = wallPts[i];
+      octx.beginPath();
+      octx.moveTo(cx, cy);
+      octx.lineTo(p.x + (p.x - cx) * 0.55, p.y + (p.y - cy) * 0.55);
+      octx.stroke();
+    }
+    octx.strokeStyle = "#8C7A5B";
+    octx.lineWidth = 2;
+    for (let i = 0; i < sides; i += 2) {
+      const p = wallPts[i];
+      octx.beginPath();
+      octx.moveTo(cx, cy);
+      octx.lineTo(p.x + (p.x - cx) * 0.55, p.y + (p.y - cy) * 0.55);
+      octx.stroke();
+    }
+
+    octx.fillStyle = "#D8C8A5";
+    octx.strokeStyle = "#6E5D43";
+    octx.lineWidth = 3;
+    octx.beginPath();
+    octx.arc(cx, cy, 86, 0, Math.PI * 2);
+    octx.fill();
+    octx.stroke();
+
+    octx.shadowColor = "rgba(18, 12, 6, 0.45)";
+    octx.shadowBlur = 14;
+    octx.shadowOffsetX = 6;
+    octx.shadowOffsetY = 8;
+    octx.strokeStyle = "#4F463B";
+    octx.lineWidth = 14;
+    octx.beginPath();
+    wallPts.forEach((p, i) => (i === 0 ? octx.moveTo(p.x, p.y) : octx.lineTo(p.x, p.y)));
+    octx.closePath();
+    octx.stroke();
+    octx.shadowColor = "transparent";
+
+    octx.strokeStyle = "#9C907D";
+    octx.lineWidth = 8;
+    octx.stroke();
+
+    for (const p of wallPts) {
+      octx.fillStyle = "#6B6052";
+      octx.strokeStyle = "#261B12";
+      octx.lineWidth = 2.4;
+      octx.beginPath();
+      octx.arc(p.x, p.y, 17, 0, Math.PI * 2);
+      octx.fill();
+      octx.stroke();
+      octx.fillStyle = "#A89B86";
+      octx.beginPath();
+      octx.arc(p.x - 2, p.y - 2, 10, 0, Math.PI * 2);
+      octx.fill();
+    }
+
+    octx.fillStyle = "#7D5B3B";
+    octx.strokeStyle = "#2B1D12";
+    octx.lineWidth = 1.6;
+    for (let px = cx - 220; px <= cx + 220; px += 110) {
+      octx.fillRect(px - 10, this.mapH * 0.76, 20, 92);
+      octx.strokeRect(px - 10, this.mapH * 0.76, 20, 92);
+    }
+    octx.restore();
+
+    const keepDef = STAMP_BY_ID["nb_city_keep"] || STAMP_CATALOG.find((s) => s.category === "topdown");
+    const blockDef = STAMP_BY_ID["nb_city_block"] || STAMP_CATALOG.find((s) => s.category === "topdown");
+    const forestDef = STAMP_BY_ID["nb_forest_pine"] || STAMP_CATALOG.find((s) => s.category === "forests");
+    const shipDef = STAMP_BY_ID["nb_longship"] || STAMP_CATALOG.find((s) => s.category === "nautical");
+
+    if (keepDef) {
+      this.stamps.push({ id: `ct_keep`, stampId: keepDef.id, x: cx, y: cy + 32, scale: 1.08, rotation: 0, flipX: false, opacity: 1 });
+    }
+    const placedBlocks = [];
+    for (let ring = 0; ring < 2; ring++) {
+      const rDist = ring === 0 ? 175 : 265;
+      const count = ring === 0 ? 8 : 12;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + ring * 0.25 + rng.range(-0.08, 0.08);
+        const bx = cx + Math.cos(ang) * rDist * 1.18;
+        const by = cy + Math.sin(ang) * rDist * 0.86;
+        if (placedBlocks.some((b) => Math.hypot(b.x - bx, b.y - by) < 92)) continue;
+        placedBlocks.push({ x: bx, y: by });
+        if (blockDef) {
+          this.stamps.push({
+            id: `ct_blk_${ring}_${i}`,
+            stampId: blockDef.id,
+            x: bx,
+            y: by + 26,
+            scale: rng.range(0.68, 0.86),
+            rotation: rng.pick([0, 90, -90, 180]),
+            flipX: rng.next() > 0.5,
+            opacity: 1,
+          });
+        }
+      }
+    }
+    for (let i = 0; i < 16; i++) {
+      const ang = rng.range(0, Math.PI * 2);
+      const dist = rng.range(410, 620);
+      const fx = cx + Math.cos(ang) * dist * 1.15;
+      const fy = cy + Math.sin(ang) * dist * 0.72;
+      if (fx > 90 && fx < this.mapW - 90 && fy > 110 && fy < this.mapH * 0.74 && forestDef) {
+        this.stamps.push({ id: `ct_tr_${i}`, stampId: forestDef.id, x: fx, y: fy, scale: rng.range(0.65, 0.92), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
+      }
+    }
+    if (shipDef) {
+      this.stamps.push({ id: "ct_ship_1", stampId: shipDef.id, x: cx - 150, y: this.mapH * 0.89, scale: 0.78, rotation: 0, flipX: false, opacity: 0.92 });
+      this.stamps.push({ id: "ct_ship_2", stampId: shipDef.id, x: cx + 185, y: this.mapH * 0.90, scale: 0.74, rotation: 0, flipX: true, opacity: 0.92 });
+    }
+
+    const cityName = forge.settlementName({ yNorm: 0.45 });
+    this.mapTitle = `CITY OF ${cityName}`;
+    this.mapSubtitle = "Walled Sovereign Charter & Harbor Plan";
+    this.labels.push(
+      { id: "ct_lb_1", text: "ROYAL CITADEL", x: cx, y: cy - 88, style: "kingdom", size: 17, curve: 0, rotation: 0 },
+      { id: "ct_lb_2", text: "MERCHANT WARD", x: cx - 230, y: cy - 35, style: "region", size: 14, curve: 0, rotation: 0 },
+      { id: "ct_lb_3", text: "ARTISAN QUARTER", x: cx + 235, y: cy - 20, style: "region", size: 14, curve: 0, rotation: 0 },
+      { id: "ct_lb_4", text: "HARBOR QUAY", x: cx, y: this.mapH * 0.84, style: "ocean", size: 18, curve: 0.08, rotation: 0 }
+    );
+
+    this.dirtyTerrain = true;
+    this.pushHistory();
+    this.render();
+  }
+
+  // ==========================================================================
+  // 2C. Procedural DUNGEON BUILDER (Stone Rooms, Corridors, Walls, Torches & Painted Altar)
+  // ==========================================================================
+  generateDungeon({ seed = cryptoSeed(), culture = "gothic" } = {}) {
+    this.studioMode = "dungeon";
+    this.seed = Number(seed) || cryptoSeed();
+    this.culture = culture || "gothic";
+    this.settings.showGrid = "square";
+    const rng = new SeededRNG(this.seed);
+    const forge = new GazetteerForge(cryptoSeed(), this.culture);
+
+    this.heightmap.fill(0.55);
+    this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
+    this.stamps = [];
+    this.splines = [];
+    this.labels = [];
+
+    const octx = this.modeOverlayCtx;
+    octx.clearRect(0, 0, this.mapW, this.mapH);
+
+    octx.save();
+    octx.fillStyle = "#19181A";
+    octx.fillRect(0, 0, this.mapW, this.mapH);
+    octx.strokeStyle = "rgba(255, 240, 210, 0.05)";
+    octx.lineWidth = 1;
+    for (let i = -this.mapH; i < this.mapW; i += 24) {
+      octx.beginPath();
+      octx.moveTo(i, 0);
+      octx.lineTo(i + this.mapH, this.mapH);
+      octx.stroke();
+    }
+
+    const rooms = [];
+    for (let tries = 0; tries < 90 && rooms.length < 8; tries++) {
+      const rw = Math.floor(rng.range(4, 9)) * 32;
+      const rh = Math.floor(rng.range(4, 7)) * 32;
+      const rx = Math.floor(rng.range(4, (this.mapW - rw) / 32 - 4)) * 32;
+      const ry = Math.floor(rng.range(5, (this.mapH - rh) / 32 - 4)) * 32;
+      if (rooms.some((r) => rx < r.x + r.w + 48 && rx + rw + 48 > r.x && ry < r.y + r.h + 48 && ry + rh + 48 > r.y)) {
+        continue;
+      }
+      rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: rx + rw * 0.5, cy: ry + rh * 0.5 });
+    }
+
+    const drawFlagstoneRect = (x, y, w, h) => {
+      octx.fillStyle = "#3E3934";
+      octx.fillRect(x - 10, y - 10, w + 20, h + 20);
+      octx.strokeStyle = "#0E0D0C";
+      octx.lineWidth = 3;
+      octx.strokeRect(x - 10, y - 10, w + 20, h + 20);
+      octx.fillStyle = "#8D8475";
+      octx.fillRect(x, y, w, h);
+      octx.strokeStyle = "rgba(35, 28, 22, 0.34)";
+      octx.lineWidth = 1;
+      for (let tx = x; tx < x + w; tx += 32) {
+        for (let ty = y; ty < y + h; ty += 32) {
+          octx.strokeRect(tx, ty, Math.min(32, x + w - tx), Math.min(32, y + h - ty));
+        }
+      }
+    };
+
+    for (let i = 1; i < rooms.length; i++) {
+      const a = rooms[i - 1];
+      const b = rooms[i];
+      const cw = 48;
+      const x1 = Math.min(a.cx, b.cx);
+      const x2 = Math.max(a.cx, b.cx);
+      const y1 = Math.min(a.cy, b.cy);
+      const y2 = Math.max(a.cy, b.cy);
+      drawFlagstoneRect(x1 - cw * 0.5, a.cy - cw * 0.5, x2 - x1 + cw, cw);
+      drawFlagstoneRect(b.cx - cw * 0.5, y1 - cw * 0.5, cw, y2 - y1 + cw);
+    }
+
+    for (const r of rooms) {
+      drawFlagstoneRect(r.x, r.y, r.w, r.h);
+      const glow = octx.createRadialGradient(r.cx, r.cy, 12, r.cx, r.cy, Math.max(r.w, r.h) * 0.65);
+      glow.addColorStop(0, "rgba(255, 198, 108, 0.34)");
+      glow.addColorStop(1, "rgba(0, 0, 0, 0.18)");
+      octx.fillStyle = glow;
+      octx.fillRect(r.x, r.y, r.w, r.h);
+    }
+    octx.restore();
+
+    const altarDef = STAMP_BY_ID["nb_dungeon_altar"] || STAMP_CATALOG.find((s) => s.category === "dungeon");
+    const stairsDef = STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "stairs");
+    const pillarDef = STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "pillar");
+
+    const roomNames = ["ENTRY CRYPT", "GUARD BARRACKS", "SUNKEN CISTERN", "HALL OF PILLARS", "ALCHEMIST VAULT", "OSSUARY", "WARDEN'S STUDY", "ARCANE SANCTUM"];
+    rooms.forEach((r, idx) => {
+      if (idx === rooms.length - 1 && altarDef) {
+        this.stamps.push({ id: "dg_altar", stampId: altarDef.id, x: r.cx, y: r.cy + 22, scale: 0.96, rotation: 0, flipX: false, opacity: 1 });
+      } else if (idx === 0 && stairsDef) {
+        this.stamps.push({ id: "dg_stairs", stampId: stairsDef.id, x: r.cx, y: r.cy + 14, scale: 0.85, rotation: 0, flipX: false, opacity: 1 });
+      } else if (pillarDef && r.w >= 192) {
+        this.stamps.push(
+          { id: `dg_p1_${idx}`, stampId: pillarDef.id, x: r.x + 48, y: r.y + 52, scale: 0.68, rotation: 0, flipX: false, opacity: 1 },
+          { id: `dg_p2_${idx}`, stampId: pillarDef.id, x: r.x + r.w - 48, y: r.y + 52, scale: 0.68, rotation: 0, flipX: false, opacity: 1 }
+        );
+      }
+      this.labels.push({
+        id: `dg_lb_${idx}`,
+        text: roomNames[idx % roomNames.length],
+        x: r.cx,
+        y: r.y + r.h + 22,
+        style: "city",
+        size: 13,
+        curve: 0,
+        rotation: 0,
+      });
+    });
+
+    const dName = forge.settlementName({ yNorm: 0.6 });
+    this.mapTitle = `VAULTS OF ${dName}`;
+    this.mapSubtitle = "5ft Tactical Battlemap • Torchlit Delve";
+    this.dirtyTerrain = true;
+    this.pushHistory();
+    this.render();
   }
 
   resolveLabelCollisions() {
@@ -1066,6 +1384,11 @@ export class CartographyEngine {
     // Layer 2: Heightfield Ocean + Bathymetry + Coastal Ripples + Ink Shoreline
     ctx.drawImage(this.terrainCanvas, 0, 0);
 
+    // Layer 2B: City Builder / Dungeon Builder Architectural Substrate
+    if (this.studioMode !== "world") {
+      ctx.drawImage(this.modeOverlayCanvas, 0, 0);
+    }
+
     // Layer 3: Watercolor Biome Washes (masked gently with multiply/normal)
     ctx.save();
     ctx.globalAlpha = 0.85;
@@ -1120,7 +1443,7 @@ export class CartographyEngine {
       this.drawOrnateFrame(ctx);
     }
     if (this.settings.showCompass) {
-      this.drawCornerCompass(ctx, this.mapW - 118, this.mapH - 118, 56);
+      this.drawCornerCompass(ctx, this.compass.x, this.compass.y, 58 * (this.compass.scale || 1));
     }
     if (this.settings.showScaleBar) {
       this.drawScaleBar(ctx, 76, this.mapH - 72);
@@ -1142,8 +1465,8 @@ export class CartographyEngine {
   }
 
   drawRhumbLines(ctx) {
-    const cx = this.mapW - 118;
-    const cy = this.mapH - 118;
+    const cx = this.compass.x;
+    const cy = this.compass.y;
     ctx.save();
     ctx.strokeStyle = (this.theme.id === "sovereign_atlas" || this.theme.id === "world_of_wonder") ? "rgba(230,242,246,0.14)" : "rgba(65,45,28,0.10)";
     ctx.lineWidth = 0.85;
@@ -1468,42 +1791,59 @@ export class CartographyEngine {
 
   drawCornerCompass(ctx, cx, cy, r) {
     const t = this.theme;
+    const painted = getPaintedSpriteImage("nb_compass_rose");
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.strokeStyle = t.ink;
-    ctx.fillStyle = t.id === "obsidian_folio" ? "rgba(24,20,17,0.75)" : "rgba(245,236,214,0.72)";
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+    if (this.compass.rotation) ctx.rotate((this.compass.rotation * Math.PI) / 180);
 
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-      const len = i % 2 === 0 ? r : r * 0.66;
-      const side = r * 0.16;
-      ctx.fillStyle = i % 2 === 0 ? t.ink : t.accent;
+    if (painted) {
+      const size = r * 2.45;
+      ctx.drawImage(painted, -size * 0.5, -size * 0.5, size, size);
+    } else {
+      ctx.strokeStyle = t.ink;
+      ctx.fillStyle = t.id === "obsidian_folio" ? "rgba(24,20,17,0.75)" : "rgba(245,236,214,0.72)";
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a - 0.35) * side, Math.sin(a - 0.35) * side);
-      ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
-      ctx.closePath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.fillStyle = t.id === "obsidian_folio" ? "#473C2D" : "#F6EEDB";
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a + 0.35) * side, Math.sin(a + 0.35) * side);
-      ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
-      ctx.closePath();
-      ctx.fill();
+      ctx.lineWidth = 1.4;
       ctx.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const len = i % 2 === 0 ? r : r * 0.66;
+        const side = r * 0.16;
+        ctx.fillStyle = i % 2 === 0 ? t.ink : t.accent;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a - 0.35) * side, Math.sin(a - 0.35) * side);
+        ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = t.id === "obsidian_folio" ? "#473C2D" : "#F6EEDB";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a + 0.35) * side, Math.sin(a + 0.35) * side);
+        ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = t.ink;
+      ctx.font = "700 13px 'Cinzel', Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("N", 0, -r - 8);
     }
 
-    ctx.fillStyle = t.ink;
-    ctx.font = "700 13px 'Cinzel', Georgia, serif";
-    ctx.textAlign = "center";
-    ctx.fillText("N", 0, -r - 8);
+    if (this.selectedEntity && this.selectedEntity.kind === "compass") {
+      ctx.strokeStyle = "#F5C451";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.28, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1546,6 +1886,8 @@ export class CartographyEngine {
       mapTitle: this.mapTitle,
       mapSubtitle: this.mapSubtitle,
       themeId: this.themeId,
+      compass: { ...this.compass },
+      studioMode: this.studioMode,
     };
     this.history = this.history.slice(0, this.historyIndex + 1);
     this.history.push(snap);
@@ -1588,6 +1930,8 @@ export class CartographyEngine {
     this.seaLevel = snap.seaLevel;
     if (typeof snap.mapTitle === "string") this.mapTitle = snap.mapTitle;
     if (typeof snap.mapSubtitle === "string") this.mapSubtitle = snap.mapSubtitle;
+    if (snap.compass) this.compass = { ...snap.compass };
+    if (snap.studioMode) this.studioMode = snap.studioMode;
     if (snap.themeId && snap.themeId !== this.themeId) {
       this.themeId = snap.themeId;
       clearStampCache();
@@ -1599,6 +1943,13 @@ export class CartographyEngine {
   }
 
   hitTest(mapX, mapY) {
+    // 0. Check movable Compass Rose
+    if (this.settings.showCompass) {
+      const cr = 68 * (this.compass.scale || 1);
+      if (Math.hypot(mapX - this.compass.x, mapY - this.compass.y) <= cr) {
+        return { kind: "compass", id: "compass", entity: this.compass };
+      }
+    }
     // 1. Check top-left title cartouche
     if (this.settings.showFrame && this.mapTitle) {
       if (mapX >= 56 && mapX <= 416 && mapY >= 49 && mapY <= 123) {

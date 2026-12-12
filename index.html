@@ -205,8 +205,18 @@
         </div>
       </div>
 
-      <!-- TAB: WORLDGEN -->
+      <!-- TAB: WORLDGEN / BUILDERS -->
       <div class="panel-body hidden" id="left-worldgen">
+        <div class="section-card">
+          <div class="section-title"><span>Studio Mode Builders</span></div>
+          <div class="preset-pills" id="studioModeBtns">
+            <button class="preset-pill active" id="btnModeWorld" title="Generate Continental World Atlas">🌍 World</button>
+            <button class="preset-pill" id="btnModeCity" title="Generate Walled Medieval City & Harbor">🏰 City</button>
+            <button class="preset-pill" id="btnModeDungeon" title="Generate 5ft Tactical Dungeon Battlemap">🗝 Dungeon</button>
+          </div>
+          <p class="helper-copy" style="font-size:12px;">Click <strong>City</strong> for a walled town &amp; harbor, or <strong>Dungeon</strong> for a torchlit 5ft tactical delve — composed with Nano-Banana Painted LEGO blocks!</p>
+        </div>
+
         <div class="section-card">
           <div class="section-title"><span>Procedural World Generator</span></div>
           <div class="field">
@@ -416,6 +426,20 @@
             <label for="edCartSub">Cartographer Subtitle</label>
             <input type="text" id="edCartSub" />
           </div>
+        </div>
+
+        <!-- Movable Compass Rose Editor Card -->
+        <div class="section-card hidden" id="inspCompass">
+          <div class="section-title"><span>Edit Compass Rose (Draggable)</span></div>
+          <div class="field">
+            <div class="field-row"><label for="edCompassScale">Scale</label><strong id="valEdCompassScale" class="val-readout">1.00×</strong></div>
+            <input type="range" id="edCompassScale" min="0.40" max="2.20" step="0.05" value="1.00" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="edCompassRot">Rotation</label><strong id="valEdCompassRot" class="val-readout">0°</strong></div>
+            <input type="range" id="edCompassRot" min="-180" max="180" step="5" value="0" />
+          </div>
+          <button class="btn btn-lg-block" id="btnResetCompass">🧭 Reset to Corner</button>
         </div>
       </div>
 
@@ -687,8 +711,16 @@
               <span>Pure aged vellum sheet with zero water — ideal for regional realms, marches, or hand-drawn towns.</span>
             </button>
             <button class="origin-card selected" data-origin="procedural">
-              <strong>🌍 Procedural / AI Realm</strong>
-              <span>Generate domain-warped coastlines, mountain spines, rivers, forests, and fortified citadels using your AI model or Seeded Engine.</span>
+              <strong>🌍 Procedural / AI World Atlas</strong>
+              <span>Generate domain-warped coastlines, mountain spines, rivers, forests, and Painted LEGO citadels.</span>
+            </button>
+            <button class="origin-card" data-origin="city">
+              <strong>🏰 City Builder (Walled Town)</strong>
+              <span>Generate fortified stone curtain walls, bastion towers, cobbled avenues, harbor docks &amp; Painted LEGO city blocks.</span>
+            </button>
+            <button class="origin-card" data-origin="dungeon">
+              <strong>🗝 Dungeon Builder (5ft Battlemap)</strong>
+              <span>Generate carved flagstone chambers, corridors, flickering torchlight, 5ft tactical grid &amp; Painted Arcane Altar.</span>
             </button>
             <button class="origin-card" data-origin="sample">
               <strong>🗺 Sample Showcase Atlas</strong>

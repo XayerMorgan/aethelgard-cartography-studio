@@ -6,6 +6,7 @@
 import { SeededRNG } from "./noise.js";
 
 export const STAMP_CATEGORIES = [
+  { id: "painted",     name: "Painted LEGO Art",      icon: "🎨" },
   { id: "mountains",   name: "Mountains & Peaks",     icon: "⛰" },
   { id: "hills",       name: "Hills & Badlands",      icon: "〰" },
   { id: "forests",     name: "Forests & Flora",       icon: "🌲" },
@@ -17,6 +18,46 @@ export const STAMP_CATEGORIES = [
   { id: "ornaments",   name: "Ornaments & Heraldry",  icon: "🧭" },
   { id: "factions",    name: "Factions & POIs",       icon: "🐉" },
 ];
+
+export const PAINTED_SPRITE_ASSETS = {
+  nb_mountain_alpine: { label: "Alpine Peaks Cluster", src: "./assets/sprites/nb_mountain_alpine.png", w: 168, h: 96, tags: "painted mountain alpine snow peak lego" },
+  nb_forest_pine:     { label: "Lush Emerald Forest",  src: "./assets/sprites/nb_forest_pine.png",     w: 132, h: 112, tags: "painted forest trees pine oak lego" },
+  nb_citadel_capital: { label: "Grand Walled Citadel", src: "./assets/sprites/nb_citadel_capital.png", w: 138, h: 124, tags: "painted city capital castle citadel lego" },
+  nb_longship:        { label: "Nordic Dragon Longship", src: "./assets/sprites/nb_longship.png",      w: 118, h: 110, tags: "painted ship longship nautical sea lego" },
+  nb_compass_rose:    { label: "Baroque Compass Rose", src: "./assets/sprites/nb_compass_rose.png",    w: 140, h: 144, tags: "painted compass rose ornament nautical lego" },
+  nb_city_block:      { label: "Medieval Town Block",  src: "./assets/sprites/nb_city_block.png",      w: 138, h: 124, tags: "painted topdown city house town block lego" },
+  nb_city_keep:       { label: "Fortified Stone Keep", src: "./assets/sprites/nb_city_keep.png",       w: 158, h: 162, tags: "painted topdown city castle keep citadel lego" },
+  nb_dungeon_altar:   { label: "Arcane Ritual Altar",  src: "./assets/sprites/nb_dungeon_altar.png",   w: 134, h: 134, tags: "painted dungeon altar magic ritual battlemap lego" },
+};
+
+const paintedImgCache = new Map();
+const paintedReadyListeners = [];
+
+export function onPaintedSpritesReady(fn) {
+  if (typeof fn === "function") paintedReadyListeners.push(fn);
+}
+
+export function getPaintedSpriteImage(key) {
+  const def = PAINTED_SPRITE_ASSETS[key];
+  if (!def) return null;
+  let img = paintedImgCache.get(key);
+  if (!img) {
+    img = new Image();
+    img.onload = () => {
+      for (const fn of paintedReadyListeners) {
+        try { fn(key); } catch {}
+      }
+    };
+    img.src = def.src;
+    paintedImgCache.set(key, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+// Kick off eager preloading of all Nano-Banana LEGO sprites
+if (typeof Image !== "undefined") {
+  Object.keys(PAINTED_SPRITE_ASSETS).forEach((k) => getPaintedSpriteImage(k));
+}
 
 // ============================================================================
 // Hand-Inked Pen Drawing Primitives (Organic Nib Wobble + Cross-Hatching)
@@ -950,6 +991,21 @@ function buildStampCatalog() {
     }
   };
 
+  // 0. NANO-BANANA PAINTED LEGO ART PACK (8 Flagship Illustrated Sprites)
+  for (const [key, def] of Object.entries(PAINTED_SPRITE_ASSETS)) {
+    catalog.push({
+      id: key,
+      category: "painted",
+      name: `Painted LEGO: ${def.label}`,
+      tags: def.tags,
+      baseWidth: def.w,
+      baseHeight: def.h,
+      props: { paintedKey: key, kind: key },
+      renderer: null,
+      seed: 1000,
+    });
+  }
+
   // 1. MOUNTAINS & PEAKS (36 stamps)
   const mtnVariants = [
     { label: "Alpine Peak I", props: { peaks: 1, snow: true, tall: true } },
@@ -1128,11 +1184,16 @@ export const STAMP_BY_ID = Object.fromEntries(STAMP_CATALOG.map((s) => [s.id, s]
 const spriteCache = new Map();
 
 export function getStampSprite(stampId, theme) {
-  const key = `${stampId}_${theme.id}`;
-  if (spriteCache.has(key)) return spriteCache.get(key);
-
   const stamp = STAMP_BY_ID[stampId];
   if (!stamp) return null;
+
+  // Nano-Banana Painted LEGO PNG Sprite
+  if (stamp.props?.paintedKey) {
+    return getPaintedSpriteImage(stamp.props.paintedKey);
+  }
+
+  const key = `${stampId}_${theme.id}`;
+  if (spriteCache.has(key)) return spriteCache.get(key);
 
   const scale = 2; // Retina crispness
   const c = document.createElement("canvas");

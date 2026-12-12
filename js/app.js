@@ -4,7 +4,7 @@
    ============================================================================ */
 
 import { CartographyEngine, BIOME_BRUSHES, MAP_THEMES } from "./engine.js";
-import { STAMP_CATEGORIES, STAMP_CATALOG, STAMP_BY_ID, getStampSprite } from "./stamps.js";
+import { STAMP_CATEGORIES, STAMP_CATALOG, STAMP_BY_ID, getStampSprite, onPaintedSpritesReady } from "./stamps.js";
 import { AICartographerClient, AI_PARAM_PRESETS, applyBlueprintToEngine } from "./ai_hook.js";
 import { GazetteerForge, NAMING_CULTURES, cryptoSeed } from "./namegen.js";
 import { AtelierAudio } from "./audio.js";
@@ -16,7 +16,7 @@ const atelierAudio = new AtelierAudio();
 
 const uiState = {
   tool: "stamp",
-  activeCategory: "mountains",
+  activeCategory: "painted",
   activeStampId: STAMP_CATALOG[0].id,
   stampScale: 0.78,
   scatterSpacing: 46,
@@ -297,8 +297,8 @@ function closeInlineTextEditor() {
 
 function refreshInspector() {
   const sel = engine.selectedEntity;
-  ["inspEmpty", "inspLabel", "inspStamp", "inspSpline", "inspCartouche"].forEach((id) => {
-    el(id).classList.add("hidden");
+  ["inspEmpty", "inspLabel", "inspStamp", "inspSpline", "inspCartouche", "inspCompass"].forEach((id) => {
+    if (el(id)) el(id).classList.add("hidden");
   });
 
   if (!sel) {
@@ -308,7 +308,13 @@ function refreshInspector() {
 
   switchRightTab("inspector");
 
-  if (sel.kind === "label") {
+  if (sel.kind === "compass") {
+    el("inspCompass").classList.remove("hidden");
+    el("edCompassScale").value = String(engine.compass.scale || 1);
+    el("valEdCompassScale").textContent = `${Number(engine.compass.scale || 1).toFixed(2)}×`;
+    el("edCompassRot").value = String(engine.compass.rotation || 0);
+    el("valEdCompassRot").textContent = `${Math.round(engine.compass.rotation || 0)}°`;
+  } else if (sel.kind === "label") {
     const lb = engine.labels.find((l) => l.id === sel.id);
     if (!lb) return el("inspEmpty").classList.remove("hidden");
     el("inspLabel").classList.remove("hidden");
@@ -454,6 +460,29 @@ function initInspectorBindings() {
     engine.render();
   };
 
+  if (el("edCompassScale")) {
+    el("edCompassScale").oninput = (e) => {
+      engine.compass.scale = parseFloat(e.target.value);
+      el("valEdCompassScale").textContent = `${engine.compass.scale.toFixed(2)}×`;
+      engine.render();
+    };
+  }
+  if (el("edCompassRot")) {
+    el("edCompassRot").oninput = (e) => {
+      engine.compass.rotation = parseInt(e.target.value, 10);
+      el("valEdCompassRot").textContent = `${engine.compass.rotation}°`;
+      engine.render();
+    };
+  }
+  if (el("btnResetCompass")) {
+    el("btnResetCompass").onclick = () => {
+      engine.compass = { x: engine.mapW - 124, y: engine.mapH - 124, scale: 1.0, rotation: 0 };
+      engine.pushHistory();
+      refreshInspector();
+      engine.render();
+    };
+  }
+
   // Commit undo snapshots on slider release / text blur inside Live Inspector
   ["edLabelText", "edLabelSize", "edLabelCurve", "edLabelRot", "edStampScale", "edStampRot", "edStampOp", "edSplineW", "edCartTitle", "edCartSub"].forEach((id) => {
     const ctrl = el(id);
@@ -595,7 +624,7 @@ canvas.addEventListener("pointerdown", (e) => {
   } else if (uiState.tool === "select") {
     const hit = engine.hitTest(pos.x, pos.y);
     engine.selectedEntity = hit ? { kind: hit.kind, id: hit.id } : null;
-    if (hit && (hit.kind === "stamp" || hit.kind === "label")) {
+    if (hit && (hit.kind === "stamp" || hit.kind === "label" || hit.kind === "compass")) {
       uiState.draggingSelected = true;
       uiState.dragOffset = { x: pos.x - hit.entity.x, y: pos.y - hit.entity.y };
     }
@@ -649,12 +678,18 @@ canvas.addEventListener("pointermove", (e) => {
     eraseStampsNear(pos.x, pos.y, uiState.brushRadius);
     engine.render();
   } else if (uiState.draggingSelected && engine.selectedEntity) {
-    const list = engine.selectedEntity.kind === "stamp" ? engine.stamps : engine.labels;
-    const ent = list.find((i) => i.id === engine.selectedEntity.id);
-    if (ent) {
-      ent.x = pos.x - uiState.dragOffset.x;
-      ent.y = pos.y - uiState.dragOffset.y;
+    if (engine.selectedEntity.kind === "compass") {
+      engine.compass.x = Math.max(40, Math.min(engine.mapW - 40, pos.x - uiState.dragOffset.x));
+      engine.compass.y = Math.max(40, Math.min(engine.mapH - 40, pos.y - uiState.dragOffset.y));
       engine.render();
+    } else {
+      const list = engine.selectedEntity.kind === "stamp" ? engine.stamps : engine.labels;
+      const ent = list.find((i) => i.id === engine.selectedEntity.id);
+      if (ent) {
+        ent.x = pos.x - uiState.dragOffset.x;
+        ent.y = pos.y - uiState.dragOffset.y;
+        engine.render();
+      }
     }
   }
 });
@@ -744,7 +779,9 @@ window.addEventListener("keyup", (e) => {
 const ORIGIN_NAMES = {
   blank_sea: "Blank Open Sea",
   blank_land: "Blank Parchment Land",
-  procedural: "Procedural / AI Realm",
+  procedural: "Procedural / AI World Atlas",
+  city: "City Builder (Walled Town)",
+  dungeon: "Dungeon Builder (5ft Battlemap)",
   sample: "Sample Showcase Atlas",
 };
 
@@ -1068,6 +1105,14 @@ function initStartupWizard() {
       } else if (uiState.wizOrigin === "blank_land") {
         engine.createBlankSlate({ mode: "land", title: (rawTitle || "UNCHARTED REALM").toUpperCase(), subtitle: rawSub });
         setTool("stamp");
+      } else if (uiState.wizOrigin === "city") {
+        engine.generateCity({ seed: cryptoSeed(), culture });
+        uiState.activeCategory = "painted";
+        setTool("select");
+      } else if (uiState.wizOrigin === "dungeon") {
+        engine.generateDungeon({ seed: cryptoSeed(), culture });
+        uiState.activeCategory = "painted";
+        setTool("select");
       } else if (uiState.wizOrigin === "sample") {
         const gaz = uiState.wizGazetteer || new GazetteerForge(cryptoSeed(), culture).generatePreviewBatch(7);
         engine.mapTitle = rawTitle && rawTitle !== "UNCHARTED REALM" ? rawTitle.toUpperCase() : gaz.title;
@@ -1156,6 +1201,38 @@ function initControls() {
     uiState.labelCurve = parseFloat(e.target.value);
     el("valLabelCurve").textContent = uiState.labelCurve.toFixed(2);
   };
+
+  // Studio Mode Builder buttons (World / City / Dungeon)
+  const syncModeButtons = () => {
+    if (el("btnModeWorld")) el("btnModeWorld").classList.toggle("active", engine.studioMode === "world");
+    if (el("btnModeCity")) el("btnModeCity").classList.toggle("active", engine.studioMode === "city");
+    if (el("btnModeDungeon")) el("btnModeDungeon").classList.toggle("active", engine.studioMode === "dungeon");
+  };
+  if (el("btnModeWorld")) {
+    el("btnModeWorld").onclick = () => {
+      el("btnGenerateWorld").click();
+      syncModeButtons();
+      atelierAudio.playSfx("parchment", 250);
+    };
+  }
+  if (el("btnModeCity")) {
+    el("btnModeCity").onclick = () => {
+      engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      syncUiFromEngine();
+      syncModeButtons();
+      atelierAudio.playSfx("parchment", 250);
+      atelierAudio.playVoice("realm_ready");
+    };
+  }
+  if (el("btnModeDungeon")) {
+    el("btnModeDungeon").onclick = () => {
+      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      syncUiFromEngine();
+      syncModeButtons();
+      atelierAudio.playSfx("parchment", 250);
+      atelierAudio.playVoice("realm_ready");
+    };
+  }
 
   // Worldgen
   el("btnRandomSeed").onclick = () => {
@@ -1669,6 +1746,11 @@ initBiomeSwatches();
 initInspectorBindings();
 initStartupWizard();
 initControls();
+
+onPaintedSpritesReady(() => {
+  renderStampGrid();
+  engine.render();
+});
 
 window.addEventListener("resize", () => engine.fitToViewport());
 
