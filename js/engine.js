@@ -295,9 +295,10 @@ export class CartographyEngine {
 
   screenToMap(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const sx = (clientX - rect.left) * dpr;
-    const sy = (clientY - rect.top) * dpr;
+    const scaleX = rect.width ? this.canvas.width / rect.width : (window.devicePixelRatio || 1);
+    const scaleY = rect.height ? this.canvas.height / rect.height : (window.devicePixelRatio || 1);
+    const sx = (clientX - rect.left) * scaleX;
+    const sy = (clientY - rect.top) * scaleY;
     return {
       x: (sx - this.camera.x) / this.camera.zoom,
       y: (sy - this.camera.y) / this.camera.zoom,

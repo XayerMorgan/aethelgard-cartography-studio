@@ -18,7 +18,7 @@ const uiState = {
   activeStampId: STAMP_CATALOG[0].id,
   stampScale: 0.78,
   scatterSpacing: 46,
-  randomVariant: true,
+  randomVariant: false,
   brushRadius: 52,
   brushStrength: 0.06,
   activeBiome: "grassland",
@@ -477,11 +477,19 @@ function placeStampAt(x, y) {
   if (uiState.randomVariant) {
     const cur = STAMP_BY_ID[stampId];
     if (cur) {
-      const siblings = STAMP_CATALOG.filter((s) => s.category === cur.category);
+      const curBaseLabel = cur.name.split(": ")[1] || cur.name;
+      const curKind = cur.props?.kind || cur.props?.style || "";
+      // Only randomize among exact same-icon variants (never swap a Longship for a Whirlpool!)
+      const siblings = STAMP_CATALOG.filter((s) => {
+        if (s.category !== cur.category) return false;
+        const baseLabel = s.name.split(": ")[1] || s.name;
+        if (baseLabel === curBaseLabel) return true;
+        return curKind && (s.props?.kind || s.props?.style) === curKind && baseLabel.replace(/\s*\(Heavy\)$/, "") === curBaseLabel.replace(/\s*\(Heavy\)$/, "");
+      });
       if (siblings.length > 1) stampId = siblings[Math.floor(Math.random() * siblings.length)].id;
     }
     flipX = Math.random() > 0.5;
-    scale = uiState.stampScale * (0.88 + Math.random() * 0.24);
+    scale = uiState.stampScale * (0.90 + Math.random() * 0.20);
   }
 
   engine.stamps.push({

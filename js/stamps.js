@@ -608,7 +608,57 @@ function renderNautical(ctx, w, h, p, theme, rng) {
   ctx.strokeStyle = theme.ink;
   ctx.lineWidth = 1.5;
 
-  if (p.kind === "ship") {
+  if (p.kind === "longship") {
+    // Low sweeping Nordic dragon-prow longship hull
+    ctx.fillStyle = "#7D5636";
+    ctx.beginPath();
+    ctx.moveTo(cx - 32, cy - 6);
+    ctx.quadraticCurveTo(cx - 26, cy + 7, cx, cy + 9);
+    ctx.quadraticCurveTo(cx + 26, cy + 7, cx + 32, cy - 7);
+    ctx.lineTo(cx + 27, cy + 2);
+    ctx.quadraticCurveTo(cx, cy + 4, cx - 27, cy + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Dragon prow & curved stern
+    ctx.beginPath();
+    ctx.moveTo(cx - 31, cy - 5);
+    ctx.quadraticCurveTo(cx - 36, cy - 16, cx - 27, cy - 16);
+    ctx.moveTo(cx + 31, cy - 6);
+    ctx.quadraticCurveTo(cx + 35, cy - 14, cx + 28, cy - 13);
+    ctx.stroke();
+    // Single mast & striped square sail
+    inkLine(ctx, cx, cy + 3, cx, cy - 32, rng, 0.35);
+    ctx.fillStyle = "#F5EFE0";
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy - 26);
+    ctx.lineTo(cx + 14, cy - 26);
+    ctx.quadraticCurveTo(cx + 18, cy - 15, cx + 13, cy - 5);
+    ctx.lineTo(cx - 13, cy - 5);
+    ctx.quadraticCurveTo(cx - 10, cy - 15, cx - 14, cy - 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Crimson stripes on longship sail
+    ctx.strokeStyle = theme.accent || "#9E2F23";
+    ctx.lineWidth = 2.0;
+    inkLine(ctx, cx - 6, cy - 25, cx - 5, cy - 6, rng, 0.3);
+    inkLine(ctx, cx + 5, cy - 25, cx + 6, cy - 6, rng, 0.3);
+    // Round shields along the gunwale
+    ctx.strokeStyle = theme.ink;
+    ctx.lineWidth = 1.0;
+    for (let i = -2; i <= 2; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#D4AF5F" : (theme.accent || "#9E2F23");
+      ctx.beginPath();
+      ctx.arc(cx + i * 8, cy + 3, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Wake ripples
+    ctx.strokeStyle = theme.inkMuted;
+    ctx.lineWidth = 1.0;
+    inkLine(ctx, cx - 32, cy + 12, cx + 32, cy + 12, rng, 1.2);
+  } else if (p.kind === "ship") {
     // Hull
     ctx.fillStyle = "#8C6745";
     ctx.beginPath();
@@ -997,7 +1047,7 @@ function buildStampCatalog() {
   // 6. NAUTICAL & SEA MONSTERS (30 stamps)
   const seaBase = [
     { label: "Royal Galleon", props: { kind: "ship" } },
-    { label: "Northern Longship", props: { kind: "ship" } },
+    { label: "Northern Longship", props: { kind: "longship" } },
     { label: "Merchant Caravel", props: { kind: "ship" } },
     { label: "Sea Serpent", props: { kind: "serpent" } },
     { label: "Abyssal Leviathan", props: { kind: "serpent" } },
