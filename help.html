@@ -152,18 +152,62 @@
       </div>
 
       <div class="card">
-        <h2>3. Local-First AI Cartographer</h2>
+        <h2>3. Local-First AI Cartographer &amp; Live Monitor</h2>
         <ul>
-          <li><strong>Auto-Connect on Startup:</strong> Automatically probes your LAN LM Studio (<code>192.168.4.152:1234/v1</code>) and Localhost (<code>127.0.0.1:1234/v1</code>), selecting the highest-ranked chat/instruct model automatically.</li>
-          <li><strong>Genre Preset Chips:</strong> Use the 1-click chips (<em>World of Wonder, Roman, Nordic, Elven, Dwarven, Desert, Gothic</em>) or write your own realm brief.</li>
-          <li><strong>Transparent Fallback:</strong> Every generation displays a Blueprint Summary Card showing whether it ran via <em>LM Studio Live</em> or the <em>Local Rule Engine</em>.</li>
+          <li><strong>Step 01 AI Core Setup:</strong> At startup, the expanded 5-step LCARS Command Deck automatically probes LAN LM Studio (<code>192.168.4.152:1234/v1</code>) and Localhost (<code>127.0.0.1:1234/v1</code>), auto-picks the highest-ranked model, and lets you switch models or test connections right up front.</li>
+          <li><strong>Persistent On-Screen AI Telemetry Monitor:</strong> Docked along the bottom of the screen at all times — displays live <strong>Process X of Y</strong>, current stage, animated progress bar, real-time streaming <strong>tokens/sec (tok/s)</strong>, token count, elapsed seconds, and active model name.</li>
+          <li><strong>6 Original Style Models:</strong> Includes <em>Sovereign Painted Atlas</em>, <em>World of Wonder</em> (painted continents + dark coast halo + central Maelstrom), <em>Iron Crown</em> (high-contrast near-black sea &amp; pale gold land), <em>Chronicler's Ink &amp; Vellum</em>, <em>Draftsman's Architectural Ink</em>, and <em>Obsidian Folio</em>.</li>
           <li><strong>Exports:</strong> Click <strong>📋 Copy</strong> to copy a clean <code>3200×2000</code> PNG to your clipboard, <strong>🖼 Export PNG</strong> to download, or <strong>💾 Save / 📂 Load</strong> for <code>.fmap.json</code> projects.</li>
         </ul>
       </div>
     </div>
 
+    <div class="card" id="ai-params">
+      <h2>4. AI Model Parameters &amp; Chaos Injection Reference</h2>
+      <p style="margin-top:0;color:var(--muted);">
+        Local LLMs often produce repetitive names or layouts when called repeatedly with default settings. Use the <strong>Chaos Injection</strong> slider and sampling parameters in <strong>Step 01 (AI Core)</strong> or the right-side <strong>AI Hook</strong> tab to control variety vs. precision:
+      </p>
+      <table>
+        <thead>
+          <tr><th>Parameter</th><th>Range</th><th>What It Does &amp; When to Tweak It</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Chaos Injection</strong></td>
+            <td><code>0% – 100%</code></td>
+            <td>Injects a fresh cryptographic random seed, dynamic geographic twists (e.g., drowned calderas, obsidian spires, twin straits), historical era motifs, phonetic cadence guidance, and a rolling <strong>28-name Anti-Repeat Banlist</strong> so the same model never repeats past realm/city names. Raise to <code>80–100%</code> for maximum surprise.</td>
+          </tr>
+          <tr>
+            <td><strong>Temperature</strong></td>
+            <td><code>0.10 – 1.50</code></td>
+            <td>Controls sampling randomness. Lower (<code>0.4–0.6</code>) produces strict, predictable JSON and classic naming. Higher (<code>0.9–1.2</code>) produces bold, unexpected geography and invented place names. Above <code>1.3</code>, smaller 7B models may occasionally output malformed JSON (automatically caught by the Local Fallback Engine).</td>
+          </tr>
+          <tr>
+            <td><strong>Top-P (Nucleus)</strong></td>
+            <td><code>0.50 – 1.00</code></td>
+            <td>Limits token choices to the top cumulative probability mass. <code>0.85</code> stays focused and grounded; <code>0.92–0.96</code> unlocks rarer vocabulary and syllable combinations.</td>
+          </tr>
+          <tr>
+            <td><strong>Repeat Penalty</strong></td>
+            <td><code>1.00 – 1.50</code></td>
+            <td>Penalizes tokens that have already appeared in the current response. Values around <code>1.12–1.24</code> prevent the model from naming three towns with the same prefix or suffix in a single map.</td>
+          </tr>
+          <tr>
+            <td><strong>Presence Penalty</strong></td>
+            <td><code>0.00 – 1.50</code></td>
+            <td>Encourages the model to introduce new topics, biomes, and landmark types instead of clustering around one motif. Try <code>0.40–0.75</code> for richer, more varied realms.</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul style="margin-top:12px;">
+        <li><strong>🎯 Structured Preset:</strong> <code>Chaos 25% | Temp 0.55 | Top-P 0.85 | Repeat 1.08 | Presence 0.15</code> — Best when you want the model to follow a very specific brief faithfully.</li>
+        <li><strong>⚖ Balanced Atlas (Default):</strong> <code>Chaos 65% | Temp 0.90 | Top-P 0.92 | Repeat 1.16 | Presence 0.40</code> — Ideal everyday blend of coherent cartography and fresh variety.</li>
+        <li><strong>🔥 Maximum Chaos:</strong> <code>Chaos 100% | Temp 1.18 | Top-P 0.96 | Repeat 1.24 | Presence 0.70</code> — Maximum anti-repeat entropy and wildly varied worlds on every single run.</li>
+      </ul>
+    </div>
+
     <div class="card">
-      <h2>4. Keyboard Shortcuts &amp; Tool Rail</h2>
+      <h2>5. Keyboard Shortcuts &amp; Accessible Tool Rail</h2>
       <table>
         <thead>
           <tr><th>Key</th><th>Tool / Action</th><th>Description</th></tr>

@@ -121,6 +121,34 @@ export const MAP_THEMES = {
     oceanLabelHalo: "rgba(18,46,78,0.82)",
     vignette: "rgba(32,20,8,0.34)",
   },
+  iron_crown: {
+    id: "iron_crown",
+    name: "Iron Crown (Dark Sea & Pale Gold)",
+    parchmentBase: [238, 224, 184],
+    landHigh: [206, 184, 136],
+    seaDeep: [13, 16, 22],
+    seaMid: [20, 25, 34],
+    seaShallow: [34, 42, 54],
+    ink: "#1E160F",
+    inkMuted: "rgba(30,22,15,0.46)",
+    coastInk: "rgba(18,13,9,0.96)",
+    rippleColor: "rgba(218,196,142,0.22)",
+    rippleInk: "rgba(16,20,26,0.55)",
+    mountainLit: "#ECE0C0",
+    mountainDark: "#7D6F57",
+    hillFill: "#D8C598",
+    forestFill: "#5C6D46",
+    forestDark: "#38472A",
+    roofColor: "#9E3124",
+    accent: "#B88A2E",
+    riverColor: "#2C485C",
+    roadColor: "#61361E",
+    borderColor: "#A67B28",
+    labelHalo: "rgba(242,229,192,0.86)",
+    oceanLabelColor: "#E8D5A3",
+    oceanLabelHalo: "rgba(10,13,18,0.88)",
+    vignette: "rgba(8,10,14,0.46)",
+  },
   obsidian_folio: {
     id: "obsidian_folio",
     name: "Obsidian Folio / Nightfall",
@@ -525,7 +553,7 @@ export class CartographyEngine {
     const placed = [];
     const tooClose = (x, y, minDist) => placed.some((p) => Math.hypot(p.x - x, p.y - y) < minDist);
 
-    const addStamp = (stampDef, x, y, scale = 0.72) => {
+    const addStamp = (stampDef, x, y, scale = 0.72, opacity = 1) => {
       const ent = {
         id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         stampId: stampDef.id,
@@ -534,7 +562,7 @@ export class CartographyEngine {
         scale,
         rotation: 0,
         flipX: rng.next() > 0.5,
-        opacity: 1,
+        opacity,
       };
       this.stamps.push(ent);
       placed.push({ x, y, cat: stampDef.category });
@@ -677,7 +705,7 @@ export class CartographyEngine {
       const x = rng.range(140, this.mapW - 140);
       const y = rng.range(140, this.mapH - 140);
       if (this.sampleHeight(x, y) < this.seaLevel - 0.14 && !tooClose(x, y, 220)) {
-        addStamp(rng.pick(seaStamps), x, y, rng.range(0.65, 0.85));
+        addStamp(rng.pick(seaStamps), x, y, rng.range(0.65, 0.85), 0.76);
         seaPlaced++;
       }
     }
@@ -844,6 +872,14 @@ export class CartographyEngine {
           g = lerp(g, ssG, shallowT * 0.85);
           b = lerp(b, ssB, shallowT * 0.85);
 
+          // Compendium p. 22/24: soft dark coastline outer halo lifting landmass off the sea
+          if (d < 3.6 && (theme.id === "world_of_wonder" || theme.id === "sovereign_atlas" || theme.id === "iron_crown")) {
+            const haloT = (1 - d / 3.6) * (theme.id === "world_of_wonder" ? 0.36 : 0.24);
+            r = lerp(r, 12, haloT);
+            g = lerp(g, 14, haloT);
+            b = lerp(b, 16, haloT);
+          }
+
           // Concentric hand-inked coastal ripples at d ≈ 2.2, 4.8, 7.6
           if (this.settings.showRipples && this.settings.rippleIntensity > 0) {
             const rip =
@@ -856,6 +892,10 @@ export class CartographyEngine {
                 r = lerp(r, 238, strength * 0.6);
                 g = lerp(g, 245, strength * 0.6);
                 b = lerp(b, 246, strength * 0.6);
+              } else if (theme.id === "iron_crown") {
+                r = lerp(r, 204, strength * 0.28);
+                g = lerp(g, 184, strength * 0.28);
+                b = lerp(b, 134, strength * 0.28);
               } else {
                 r = lerp(r, 38, strength * 0.55);
                 g = lerp(g, 26, strength * 0.55);
@@ -867,7 +907,7 @@ export class CartographyEngine {
           data[pi] = r;
           data[pi + 1] = g;
           data[pi + 2] = b;
-          data[pi + 3] = theme.id === "chronicler_vellum" ? 135 : 225;
+          data[pi + 3] = theme.id === "chronicler_vellum" ? 135 : theme.id === "iron_crown" ? 242 : 225;
         } else {
           // Land elevation relief + subtle coastal edge shadow
           const elev = Math.min(1, (h - sea) / (1 - sea));

@@ -5,7 +5,7 @@
 
 import { CartographyEngine, BIOME_BRUSHES, MAP_THEMES } from "./engine.js";
 import { STAMP_CATEGORIES, STAMP_CATALOG, STAMP_BY_ID, getStampSprite } from "./stamps.js";
-import { AICartographerClient, applyBlueprintToEngine } from "./ai_hook.js";
+import { AICartographerClient, AI_PARAM_PRESETS, applyBlueprintToEngine } from "./ai_hook.js";
 import { GazetteerForge, NAMING_CULTURES, cryptoSeed } from "./namegen.js";
 
 const canvas = document.getElementById("mapCanvas");
@@ -33,7 +33,7 @@ const uiState = {
   dragOffset: { x: 0, y: 0 },
   inlineEditTarget: null, // { mode: 'new'|'edit', labelId?, x, y }
   wizStep: 1,
-  wizOrigin: "blank_sea",
+  wizOrigin: "procedural",
   wizGazetteer: null,
 };
 
@@ -790,27 +790,130 @@ function renderWizNameForge() {
   });
 }
 
+function updateAiMonitor({
+  status = "IDLE",
+  step = 0,
+  totalSteps = 5,
+  stage = "Standing by — Local LM Studio & Seeded Engine armed.",
+  tokens = 0,
+  tokPerSec = 0,
+  elapsedSec = 0,
+  model = aiClient.model || "Seeded Engine",
+} = {}) {
+  const pill = el("aiMonState");
+  const txt = el("aiMonStateText");
+  const stp = el("aiMonStep");
+  const stg = el("aiMonStage");
+  const prog = el("aiMonProgress");
+  if (!pill) return;
+
+  const low = String(status).toLowerCase();
+  pill.className = `ai-mon-pill ${low}`;
+  const stateLabels = {
+    idle: "AI READY",
+    running: "AI RUNNING",
+    streaming: "AI STREAMING",
+    complete: "AI COMPLETE",
+    fallback: "LOCAL ENGINE",
+  };
+  txt.textContent = stateLabels[low] || status;
+  stp.textContent = `PROCESS ${step} OF ${totalSteps}`;
+  stg.textContent = stage;
+
+  const pct = totalSteps > 0 ? Math.max(0, Math.min(100, Math.round((step / totalSteps) * 100))) : 0;
+  prog.style.width = `${low === "complete" ? 100 : pct}%`;
+
+  el("aiMonTps").textContent = `${Number(tokPerSec || 0).toFixed(1)} tok/s`;
+  el("aiMonTokens").textContent = String(tokens || 0);
+  el("aiMonElapsed").textContent = `${Number(elapsedSec || 0).toFixed(1)}s`;
+  el("aiMonModel").textContent = model || "Seeded Engine";
+}
+
+function syncAiParamInputs() {
+  const p = aiClient.params;
+  const setVal = (id, val) => { if (el(id)) el(id).value = String(val); };
+  setVal("wizChaosLevel", p.chaosLevel);
+  setVal("aiChaosSide", p.chaosLevel);
+  setVal("wizTemp", p.temperature);
+  setVal("aiTempSide", p.temperature);
+  setVal("wizTopP", p.top_p);
+  setVal("wizRepeatPen", p.repeat_penalty);
+  setVal("wizPresPen", p.presence_penalty);
+
+  if (el("valWizChaos")) el("valWizChaos").textContent = `${Math.round(p.chaosLevel * 100)}%`;
+  if (el("valAiChaosSide")) el("valAiChaosSide").textContent = `${Math.round(p.chaosLevel * 100)}%`;
+  if (el("valWizTemp")) el("valWizTemp").textContent = Number(p.temperature).toFixed(2);
+  if (el("valAiTempSide")) el("valAiTempSide").textContent = Number(p.temperature).toFixed(2);
+  if (el("valWizTopP")) el("valWizTopP").textContent = Number(p.top_p).toFixed(2);
+  if (el("valWizRepeatPen")) el("valWizRepeatPen").textContent = Number(p.repeat_penalty).toFixed(2);
+  if (el("valWizPresPen")) el("valWizPresPen").textContent = Number(p.presence_penalty).toFixed(2);
+}
+
+async function runAiGenerationWithMonitor(promptText) {
+  const t0 = performance.now();
+  let lastTokens = 0;
+  let lastTps = 0;
+
+  const res = await aiClient.generateBlueprint(promptText, (ev) => {
+    lastTokens = ev.tokens ?? lastTokens;
+    lastTps = ev.tokPerSec ?? lastTps;
+    updateAiMonitor(ev);
+  });
+
+  applyBlueprintToEngine(engine, res.blueprint, (stepNum, stageMsg) => {
+    updateAiMonitor({
+      status: res.source === "lm_studio" ? "RUNNING" : "FALLBACK",
+      step: stepNum,
+      totalSteps: 5,
+      stage: stageMsg,
+      tokens: res.metrics?.tokens ?? lastTokens,
+      tokPerSec: res.metrics?.tokPerSec ?? lastTps,
+      elapsedSec: (performance.now() - t0) / 1000,
+      model: res.source === "lm_studio" ? (aiClient.model || "LM Studio") : "Seeded Engine",
+    });
+  });
+
+  const totalSec = (performance.now() - t0) / 1000;
+  updateAiMonitor({
+    status: res.source === "lm_studio" ? "COMPLETE" : "FALLBACK",
+    step: 5,
+    totalSteps: 5,
+    stage: `Charted "${res.blueprint?.mapTitle || "Realm"}" (seed #${res.metrics?.chaosSeed || "-"}) — ready to edit.`,
+    tokens: res.metrics?.tokens ?? lastTokens,
+    tokPerSec: res.metrics?.tokPerSec ?? lastTps,
+    elapsedSec: totalSec,
+    model: res.source === "lm_studio" ? (aiClient.model || "LM Studio") : "Seeded Engine",
+  });
+
+  showBlueprintCard(res.source, res.blueprint);
+  renderTxLog();
+  return res;
+}
+
 function setWizStep(step) {
-  uiState.wizStep = Math.max(1, Math.min(4, step));
-  el("lcarsStepBadge").textContent = `STEP 0${uiState.wizStep} / 04`;
+  uiState.wizStep = Math.max(1, Math.min(5, step));
+  el("lcarsStepBadge").textContent = `STEP 0${uiState.wizStep} / 05`;
   document.querySelectorAll(".lcars-step-btn").forEach((b) => {
     b.classList.toggle("active", Number(b.dataset.step) === uiState.wizStep);
   });
-  for (let i = 1; i <= 4; i++) {
-    el(`wizStep${i}`).classList.toggle("hidden", i !== uiState.wizStep);
+  for (let i = 1; i <= 5; i++) {
+    const pane = el(`wizStep${i}`);
+    if (pane) pane.classList.toggle("hidden", i !== uiState.wizStep);
   }
   el("btnWizBack").disabled = uiState.wizStep === 1;
-  el("btnWizNext").classList.toggle("hidden", uiState.wizStep === 4);
+  el("btnWizNext").classList.toggle("hidden", uiState.wizStep === 5);
 
-  if (uiState.wizStep === 3 && !uiState.wizGazetteer) {
+  if (uiState.wizStep === 4 && !uiState.wizGazetteer) {
     rollWizGazetteer(uiState.wizOrigin === "procedural" || uiState.wizOrigin === "sample");
   }
 
-  if (uiState.wizStep === 4) {
+  if (uiState.wizStep === 5) {
     const themeObj = MAP_THEMES[el("wizTheme").value];
     const culObj = NAMING_CULTURES.find((c) => c.id === el("wizCulture").value);
-    const promptTxt = (el("wizPrompt").value || "").trim();
+    const chaosPct = Math.round((aiClient.params.chaosLevel ?? 0.65) * 100);
     el("wizSummary").innerHTML = `
+      <div><span>Active AI Model</span><strong>${aiClient.model || "Local Seeded Engine"}</strong></div>
+      <div><span>Chaos &amp; Sampling</span><strong>${chaosPct}% Chaos • T=${Number(aiClient.params.temperature).toFixed(2)} • Top-P=${Number(aiClient.params.top_p).toFixed(2)}</strong></div>
       <div><span>Canvas Origin</span><strong>${ORIGIN_NAMES[uiState.wizOrigin]}</strong></div>
       <div><span>Style Model</span><strong>${themeObj ? themeObj.name : el("wizTheme").value}</strong></div>
       <div><span>Naming Culture</span><strong>${culObj ? culObj.name : el("wizCulture").value}</strong></div>
@@ -854,6 +957,60 @@ function initStartupWizard() {
     el("valWizSea").textContent = parseFloat(e.target.value).toFixed(2);
   };
 
+  // Step 1: AI Core, Model Selection & Chaos Parameter bindings
+  el("wizLmPreset").onchange = (e) => {
+    el("wizLmEndpoint").value = e.target.value;
+    el("lmBaseUrl").value = e.target.value;
+    el("lmEndpointPreset").value = e.target.value;
+    aiClient.baseUrl = e.target.value;
+  };
+  el("btnWizTestLm").onclick = async () => {
+    const url = el("wizLmEndpoint").value.trim();
+    el("lmBaseUrl").value = url;
+    el("wizLmStatus").textContent = "Testing...";
+    el("aiStatusPill").textContent = "Testing...";
+    updateAiMonitor({ status: "RUNNING", step: 1, totalSteps: 2, stage: `Probing LM Studio at ${url}...`, model: "Probing..." });
+    const res = await aiClient.testConnection(url);
+    const best = AICartographerClient.pickBestModel(res.models);
+    populateLmModelsUI(res.ok, res.models, best);
+    renderTxLog();
+    updateAiMonitor({
+      status: res.ok ? "COMPLETE" : "FALLBACK",
+      step: 2,
+      totalSteps: 2,
+      stage: res.ok ? `Connected (${res.models.length} models). Active: ${aiClient.model}` : "LM Studio offline — Local Seeded Engine active.",
+      model: aiClient.model || "Seeded Engine",
+    });
+  };
+  el("wizLmModel").onchange = (e) => {
+    aiClient.model = e.target.value;
+    if (el("lmModelSelect")) el("lmModelSelect").value = e.target.value;
+    updateAiMonitor({ status: "IDLE", step: 0, totalSteps: 5, stage: `Model selected: ${aiClient.model || "Seeded Engine"}`, model: aiClient.model || "Seeded Engine" });
+  };
+
+  document.querySelectorAll("[data-param-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.paramPreset;
+      aiClient.applyPreset(key);
+      document.querySelectorAll("[data-param-preset]").forEach((b) => b.classList.toggle("active", b === btn));
+      syncAiParamInputs();
+    });
+  });
+
+  const bindParam = (id, key) => {
+    if (!el(id)) return;
+    el(id).oninput = (e) => {
+      aiClient.params[key] = parseFloat(e.target.value);
+      syncAiParamInputs();
+    };
+  };
+  bindParam("wizChaosLevel", "chaosLevel");
+  bindParam("wizTemp", "temperature");
+  bindParam("wizTopP", "top_p");
+  bindParam("wizRepeatPen", "repeat_penalty");
+  bindParam("wizPresPen", "presence_penalty");
+  syncAiParamInputs();
+
   el("btnWizBack").onclick = () => setWizStep(uiState.wizStep - 1);
   el("btnWizNext").onclick = () => setWizStep(uiState.wizStep + 1);
   el("btnCloseStartup").onclick = () => el("startupModal").classList.add("hidden");
@@ -895,10 +1052,7 @@ function initStartupWizard() {
         engine.generateWorld({ seed: 4207, archetype: "crown_spine", culture, seaLevel: 0.46, autoPopulate: true, customGazetteer: gaz });
         setTool("select");
       } else if (prompt) {
-        const { source, blueprint } = await aiClient.generateBlueprint(prompt);
-        applyBlueprintToEngine(engine, blueprint);
-        showBlueprintCard(source, blueprint);
-        renderTxLog();
+        await runAiGenerationWithMonitor(prompt);
         setTool("select");
       } else {
         const seed = cryptoSeed();
@@ -1114,9 +1268,11 @@ function initControls() {
     reader.readAsText(file);
   };
 
-  // AI Hook
+  // AI Hook (Right Panel synced with Step 01 AI Core)
   el("lmEndpointPreset").onchange = (e) => {
     el("lmBaseUrl").value = e.target.value;
+    if (el("wizLmEndpoint")) el("wizLmEndpoint").value = e.target.value;
+    if (el("wizLmPreset")) el("wizLmPreset").value = e.target.value;
     aiClient.baseUrl = e.target.value;
   };
   el("btnTestLm").onclick = async () => {
@@ -1125,7 +1281,23 @@ function initControls() {
     populateLmModelsUI(res.ok, res.models, AICartographerClient.pickBestModel(res.models));
     renderTxLog();
   };
-  el("lmModelSelect").onchange = (e) => { aiClient.model = e.target.value; };
+  el("lmModelSelect").onchange = (e) => {
+    aiClient.model = e.target.value;
+    if (el("wizLmModel")) el("wizLmModel").value = e.target.value;
+    updateAiMonitor({ status: "IDLE", step: 0, totalSteps: 5, stage: `Model selected: ${aiClient.model || "Seeded Engine"}`, model: aiClient.model || "Seeded Engine" });
+  };
+  if (el("aiChaosSide")) {
+    el("aiChaosSide").oninput = (e) => {
+      aiClient.params.chaosLevel = parseFloat(e.target.value);
+      syncAiParamInputs();
+    };
+  }
+  if (el("aiTempSide")) {
+    el("aiTempSide").oninput = (e) => {
+      aiClient.params.temperature = parseFloat(e.target.value);
+      syncAiParamInputs();
+    };
+  }
 
   document.querySelectorAll("[data-ai-preset]").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -1137,13 +1309,13 @@ function initControls() {
     const btn = el("btnAiGenerate");
     btn.disabled = true;
     btn.textContent = "⏳ Charting Realm...";
-    const { source, blueprint } = await aiClient.generateBlueprint(el("aiPromptInput").value);
-    applyBlueprintToEngine(engine, blueprint);
-    showBlueprintCard(source, blueprint);
-    syncUiFromEngine();
-    renderTxLog();
-    btn.disabled = false;
-    btn.textContent = "✨ Craft Map via AI Cartographer";
+    try {
+      await runAiGenerationWithMonitor(el("aiPromptInput").value);
+      syncUiFromEngine();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✨ Craft Map via AI Cartographer";
+    }
   };
 
   el("btnClearLog").onclick = () => {
@@ -1153,28 +1325,61 @@ function initControls() {
 }
 
 function populateLmModelsUI(ok, models = [], selectedModel = "") {
-  const sel = el("lmModelSelect");
-  sel.innerHTML = "";
+  const selects = [el("lmModelSelect"), el("wizLmModel")].filter(Boolean);
+  for (const sel of selects) sel.innerHTML = "";
+
   if (ok && models.length) {
     el("aiStatusPill").textContent = "🟢 Connected";
     el("aiStatusPill").style.color = "var(--ok)";
-    for (const m of models) {
-      const opt = document.createElement("option");
-      opt.value = m;
-      opt.textContent = m;
-      sel.appendChild(opt);
+    if (el("wizLmStatus")) {
+      el("wizLmStatus").textContent = `🟢 ${models.length} Model(s)`;
+      el("wizLmStatus").classList.add("ok");
     }
+    if (el("lcarsAiBadge")) el("lcarsAiBadge").textContent = `AI: LIVE (${models.length})`;
+
     const chosen = selectedModel && models.includes(selectedModel) ? selectedModel : models[0];
-    sel.value = chosen;
+    for (const sel of selects) {
+      for (const m of models) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m === chosen ? `★ ${m} (Recommended)` : m;
+        sel.appendChild(opt);
+      }
+      sel.value = chosen;
+    }
     aiClient.model = chosen;
+    if (el("wizLmDetail")) {
+      el("wizLmDetail").textContent = `Connected to ${aiClient.baseUrl}. Auto-selected "${chosen}" — you may switch to any loaded model above.`;
+    }
+    updateAiMonitor({
+      status: "IDLE",
+      step: 0,
+      totalSteps: 5,
+      stage: `LM Studio connected (${models.length} models). Ready to chart.`,
+      model: chosen,
+    });
   } else {
     el("aiStatusPill").textContent = "🟡 Local Engine";
     el("aiStatusPill").style.color = "var(--brass)";
-    const opt = document.createElement("option");
-    opt.value = "";
-    opt.textContent = "(LM Studio offline — Local Engine active)";
-    sel.appendChild(opt);
+    if (el("wizLmStatus")) {
+      el("wizLmStatus").textContent = "🟡 Offline (Local Engine)";
+      el("wizLmStatus").classList.remove("ok");
+    }
+    if (el("lcarsAiBadge")) el("lcarsAiBadge").textContent = "AI: LOCAL ENGINE";
+    for (const sel of selects) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "(LM Studio offline — Local Seeded Engine active)";
+      sel.appendChild(opt);
+    }
     aiClient.model = "";
+    updateAiMonitor({
+      status: "IDLE",
+      step: 0,
+      totalSteps: 5,
+      stage: "LM Studio offline — Local Seeded Gazetteer Engine ready.",
+      model: "Seeded Engine",
+    });
   }
 }
 
@@ -1248,10 +1453,13 @@ engine.fitToViewport();
 // Auto-test LM Studio (LAN -> Localhost) on startup & auto-pick the best cartography model!
 (async () => {
   el("aiStatusPill").textContent = "Probing LM Studio...";
+  updateAiMonitor({ status: "RUNNING", step: 1, totalSteps: 2, stage: "Auto-probing LAN & Localhost LM Studio...", model: "Probing..." });
   const res = await aiClient.autoConnectBest();
   if (res.ok) {
     el("lmBaseUrl").value = res.endpoint;
     if (el("lmEndpointPreset")) el("lmEndpointPreset").value = res.endpoint;
+    if (el("wizLmEndpoint")) el("wizLmEndpoint").value = res.endpoint;
+    if (el("wizLmPreset")) el("wizLmPreset").value = res.endpoint;
   }
   populateLmModelsUI(res.ok, res.models, res.model);
   renderTxLog();

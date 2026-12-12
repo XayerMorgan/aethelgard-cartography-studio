@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af5f.svg)](./LICENSE)
 
-A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring procedural & paintable terrain, **318 hand-inked cartographic stencils**, **5 original illuminated style models**, a **9-culture phonological Fantasy Name Forge**, **inline calligraphic text editing**, and a **local LM Studio AI Cartographer hook**.
+A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring procedural & paintable terrain, **318 hand-inked cartographic stencils**, **6 original illuminated style models** (including *World of Wonder* and *Iron Crown*), a **9-culture phonological Fantasy Name Forge**, **inline calligraphic text editing**, **accessible high-contrast LCARS controls**, and a **streaming local LM Studio AI Cartographer** with **Chaos Injection** and a **persistent on-screen AI Telemetry Monitor**.
 
 100% original IP — zero copyrighted names or third-party assets. Runs completely offline on your machine for full privacy.
 
@@ -10,13 +10,17 @@ A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuri
 
 ## Key Features
 
-- **Illuminated Stepped Startup Console:** 4-stage guided initiation (*Origin → Style & Relief → Embedded Fantasy Name Forge → Engage*) with instant **Blank Open Sea**, **Blank Parchment Land**, **Procedural / AI Realm**, and **Sample Showcase Atlas** options.
-- **5 Original Cartographic Style Models:**
-  - **Sovereign Painted Atlas** — warm painted parchment, deep cerulean seas, concentric surf ripples, royal crimson citadels.
-  - **World of Wonder Atlas** — vibrant cobalt-to-turquoise seas, twin painted continents, swirling central Maelstrom, snowy northern crown, emerald & golden biomes.
+- **Expanded 5-Step LCARS × Heraldic Command Deck:** Widescreen startup console (*01 AI Core & Chaos → 02 Canvas Origin → 03 Style & World → 04 Embedded Name Forge → 05 Engage Atlas*) with upfront LM Studio model testing/selection and instant **Blank Open Sea**, **Blank Parchment Land**, **Procedural / AI Realm**, and **Sample Showcase Atlas** options.
+- **Persistent On-Screen AI Telemetry Monitor:** Always-visible bottom LCARS dock reporting live **Process X of Y**, current stage, progress bar, real-time SSE streaming **tokens/sec (`tok/s`)**, token count, elapsed seconds, and active model name.
+- **AI Chaos Injection & Sampling Presets:** Prevents repeated outputs from the same local model via cryptographic seeds, randomized geographic twists, era motifs, phonetic guidance, a rolling 28-name Anti-Repeat Banlist, and tunable `Temperature`, `Top-P`, `Repeat Penalty`, and `Presence Penalty` (*Structured*, *Balanced Atlas*, and *Maximum Chaos* presets — fully documented in [`help.html`](./help.html)).
+- **6 Original Cartographic Style Models:**
+  - **Sovereign Painted Atlas** — warm painted parchment, deep cerulean seas, soft dark coast halo, concentric surf ripples, royal crimson citadels.
+  - **World of Wonder Atlas** — vibrant cobalt-to-turquoise seas, soft dark coast halo, twin painted continents, swirling central Maelstrom, snowy northern crown, emerald & golden biomes.
+  - **Iron Crown (Dark Sea & Pale Gold)** — high-contrast near-black textured sea, pale gold parchment continents, restrained relief, crisp imperial typography.
   - **Chronicler's Ink & Vellum** — aged calfskin vellum, iron-gall calligraphy, hand-hatched relief.
   - **Draftsman's Architectural Ink** — crisp archival ivory, fine dip-pen cross-hatching, sun-cast structural shadows.
   - **Obsidian Folio / Nightfall** — charred vellum, gilded brass coastlines, abyssal indigo seas.
+- **Accessible High-Contrast Left Rail & Stencil Drawer:** Large LCARS color-coded tool pills with clear icons, hotkeys, and WCAG AA+ labels, paired with a spacious 2-column stencil library (`318` hand-inked stencils across 10 categories) with legible titles.
 - **318 Hand-Inked Stencils (10 Categories):** Mountains & Peaks, Hills & Badlands, Forests & Flora, Cities & Castles, Ruins & Landmarks, Nautical & Monsters, Top-Down Town & Keep, Dungeon & Interior, Ornaments & Heraldry, and Factions & POIs — rendered with organic nib wobble, cross-hatched shadow facets, Y-coordinate 2.5D depth sorting, and **Scatter Brush** painting.
 - **Paintable & Procedural Terrain Engine:** Domain-warped fBm + ridged elevation heightfield, live Sea Level slider, **Raise Land / Lower Sea** coastline sculpting, **7 watercolor biome wash brushes** (*Lush Plains, Highland Ochre, Arid Desert, Frozen Tundra, Mire & Marsh, Ashen Wastes, Erase*), and click-drag **Tapered Rivers, Imperial Roads, and Realm Borders**.
 - **9-Culture Phonological Name Forge:** Multi-syllable synthesizer with crypto-random entropy and a 600-name session anti-repeat memory across *Cosmopolitan, Classic Fantasy/Medieval, Sylvan High-Elven, Deepforge Dwarven, Imperial Classical (Roman), Nordic Frostfjord, Celtic Mythic, Astral Sultanate (Desert),* and *Gothic Barony*.

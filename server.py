@@ -60,12 +60,19 @@ class StudioHandler(SimpleHTTPRequestHandler):
             try:
                 payload = json.loads(raw.decode("utf-8"))
                 base_url = str(payload.get("base_url", "http://192.168.4.152:1234/v1")).rstrip("/")
-                lm_body = json.dumps({
+                want_stream = bool(payload.get("stream", False))
+                lm_req_obj = {
                     "model": payload.get("model") or "local-model",
-                    "temperature": payload.get("temperature", 0.65),
-                    "max_tokens": payload.get("max_tokens", 900),
+                    "temperature": payload.get("temperature", 0.85),
+                    "max_tokens": payload.get("max_tokens", 1100),
                     "messages": payload.get("messages", []),
-                }).encode("utf-8")
+                    "stream": want_stream,
+                }
+                for opt_key in ("top_p", "repeat_penalty", "presence_penalty", "frequency_penalty", "seed"):
+                    if opt_key in payload and payload[opt_key] is not None:
+                        lm_req_obj[opt_key] = payload[opt_key]
+
+                lm_body = json.dumps(lm_req_obj).encode("utf-8")
                 req = urllib.request.Request(
                     f"{base_url}/chat/completions",
                     data=lm_body,
@@ -75,7 +82,23 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     },
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=45.0) as resp:
+
+                if want_stream:
+                    with urllib.request.urlopen(req, timeout=90.0) as resp:
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                        self.send_header("Cache-Control", "no-cache")
+                        self.send_header("X-Accel-Buffering", "no")
+                        self.end_headers()
+                        while True:
+                            line = resp.readline()
+                            if not line:
+                                break
+                            self.wfile.write(line)
+                            self.wfile.flush()
+                    return
+
+                with urllib.request.urlopen(req, timeout=60.0) as resp:
                     data = json.loads(resp.read().decode("utf-8", errors="replace"))
                 content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
                 self._send_json({"ok": True, "content": content, "usage": data.get("usage", {})})
