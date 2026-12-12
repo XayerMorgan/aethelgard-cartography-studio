@@ -20,14 +20,61 @@ export const STAMP_CATEGORIES = [
 ];
 
 export const PAINTED_SPRITE_ASSETS = {
-  nb_mountain_alpine: { label: "Alpine Peaks Cluster", src: "./assets/sprites/nb_mountain_alpine.png", w: 168, h: 96, tags: "painted mountain alpine snow peak lego" },
-  nb_forest_pine:     { label: "Lush Emerald Forest",  src: "./assets/sprites/nb_forest_pine.png",     w: 132, h: 112, tags: "painted forest trees pine oak lego" },
-  nb_citadel_capital: { label: "Grand Walled Citadel", src: "./assets/sprites/nb_citadel_capital.png", w: 138, h: 124, tags: "painted city capital castle citadel lego" },
-  nb_longship:        { label: "Nordic Dragon Longship", src: "./assets/sprites/nb_longship.png",      w: 118, h: 110, tags: "painted ship longship nautical sea lego" },
-  nb_compass_rose:    { label: "Baroque Compass Rose", src: "./assets/sprites/nb_compass_rose.png",    w: 140, h: 144, tags: "painted compass rose ornament nautical lego" },
-  nb_city_block:      { label: "Medieval Town Block",  src: "./assets/sprites/nb_city_block.png",      w: 138, h: 124, tags: "painted topdown city house town block lego" },
-  nb_city_keep:       { label: "Fortified Stone Keep", src: "./assets/sprites/nb_city_keep.png",       w: 158, h: 162, tags: "painted topdown city castle keep citadel lego" },
-  nb_dungeon_altar:   { label: "Arcane Ritual Altar",  src: "./assets/sprites/nb_dungeon_altar.png",   w: 134, h: 134, tags: "painted dungeon altar magic ritual battlemap lego" },
+  // Mountains & Peaks
+  nb_mountain_alpine:      { label: "Alpine Peaks Cluster",   src: "./assets/sprites/nb_mountain_alpine.png",      w: 168, h: 96,  tags: "painted mountain alpine snow peak lego" },
+  nb_mountain_glacier:     { label: "Glacier Spire Ridge",    src: "./assets/sprites/nb_mountain_glacier.png",     w: 152, h: 136, tags: "painted mountain glacier frost ice snow peak lego" },
+  nb_mountain_crag:        { label: "Jagged Iron Crag",       src: "./assets/sprites/nb_mountain_crag.png",        w: 148, h: 118, tags: "painted mountain iron crag basalt fang lego" },
+  nb_mountain_misty:       { label: "Misty Spine Range",      src: "./assets/sprites/nb_mountain_misty.png",       w: 180, h: 72,  tags: "painted mountain range misty spine lego" },
+  nb_mountain_volcano:     { label: "Ashen Volcano",          src: "./assets/sprites/nb_mountain_volcano.png",     w: 146, h: 136, tags: "painted mountain volcano lava caldera fire lego" },
+  nb_mountain_mesa:        { label: "Red Canyon Mesa",        src: "./assets/sprites/nb_mountain_mesa.png",        w: 160, h: 94,  tags: "painted mountain mesa canyon butte desert lego" },
+  // Hills & Badlands
+  nb_hills_rolling:        { label: "Rolling Green Downs",    src: "./assets/sprites/nb_hills_rolling.png",        w: 156, h: 78,  tags: "painted hills knoll downs highland meadow lego" },
+  nb_hills_barrows:        { label: "Ancient Barrow Mounds",  src: "./assets/sprites/nb_hills_barrows.png",        w: 152, h: 88,  tags: "painted hills barrow tomb mound ruin lego" },
+  nb_hills_dunes:          { label: "Golden Desert Dunes",    src: "./assets/sprites/nb_hills_dunes.png",          w: 156, h: 92,  tags: "painted hills desert sand dune erg lego" },
+  // Forests & Flora
+  nb_forest_pine:          { label: "Lush Emerald Forest",    src: "./assets/sprites/nb_forest_pine.png",          w: 132, h: 112, tags: "painted forest trees oak emerald canopy lego" },
+  nb_forest_taiga:         { label: "Nordic Taiga Pines",     src: "./assets/sprites/nb_forest_taiga.png",         w: 126, h: 122, tags: "painted forest pine taiga snow spruce lego" },
+  nb_forest_autumn:        { label: "Autumn Golden Weald",    src: "./assets/sprites/nb_forest_autumn.png",        w: 134, h: 114, tags: "painted forest autumn golden oak maple lego" },
+  nb_forest_swamp:         { label: "Swamp Cypress & Mire",   src: "./assets/sprites/nb_forest_swamp.png",         w: 134, h: 118, tags: "painted forest swamp cypress deadwood marsh lego" },
+  nb_forest_oasis:         { label: "Desert Oasis Palms",     src: "./assets/sprites/nb_forest_oasis.png",         w: 146, h: 106, tags: "painted forest palm oasis desert pool lego" },
+  // Cities, Castles & Settlements
+  nb_citadel_capital:      { label: "Grand Walled Citadel",   src: "./assets/sprites/nb_citadel_capital.png",      w: 142, h: 128, tags: "painted city capital castle citadel lego" },
+  nb_settlement_fortress:  { label: "Stone Border Fortress",  src: "./assets/sprites/nb_settlement_fortress.png",  w: 138, h: 114, tags: "painted city fortress keep castle border lego" },
+  nb_settlement_town:      { label: "Medieval Market Town",   src: "./assets/sprites/nb_settlement_town.png",      w: 136, h: 114, tags: "painted city town village market houses lego" },
+  nb_settlement_lighthouse:{ label: "Coastal Lighthouse",     src: "./assets/sprites/nb_settlement_lighthouse.png",w: 84,  h: 138, tags: "painted city lighthouse watchtower beacon tower lego" },
+  nb_settlement_bridge:    { label: "Arched Stone Bridge",    src: "./assets/sprites/nb_settlement_bridge.png",    w: 144, h: 104, tags: "painted city bridge river stone crossing lego" },
+  // Ruins & Landmarks
+  nb_ruin_keep:            { label: "Shattered Ruined Keep",  src: "./assets/sprites/nb_ruin_keep.png",            w: 136, h: 118, tags: "painted ruin keep castle tower broken lego" },
+  nb_ruin_henge:           { label: "Druid Standing Stones",  src: "./assets/sprites/nb_ruin_henge.png",           w: 146, h: 102, tags: "painted ruin stonecircle henge druid stones lego" },
+  nb_ruin_obelisk:         { label: "Runic Waystone Obelisk", src: "./assets/sprites/nb_ruin_obelisk.png",         w: 88,  h: 138, tags: "painted ruin obelisk monolith waystone lego" },
+  nb_ruin_temple:          { label: "Sunken Marble Temple",   src: "./assets/sprites/nb_ruin_temple.png",          w: 138, h: 114, tags: "painted ruin temple classical aqueduct columns lego" },
+  // Nautical & Sea Monsters
+  nb_nautical_galleon:     { label: "Royal 3-Mast Galleon",   src: "./assets/sprites/nb_nautical_galleon.png",     w: 132, h: 122, tags: "painted ship galleon nautical sea vessel lego" },
+  nb_longship:             { label: "Nordic Dragon Longship", src: "./assets/sprites/nb_longship.png",             w: 126, h: 116, tags: "painted ship longship nautical nordic sea lego" },
+  nb_nautical_caravel:     { label: "Merchant Caravel",       src: "./assets/sprites/nb_nautical_caravel.png",     w: 122, h: 122, tags: "painted ship caravel merchant nautical sea lego" },
+  nb_nautical_serpent:     { label: "Abyssal Sea Serpent",    src: "./assets/sprites/nb_nautical_serpent.png",     w: 140, h: 114, tags: "painted monster serpent leviathan nautical sea lego" },
+  nb_nautical_maelstrom:   { label: "Maelstrom Whirlpool",    src: "./assets/sprites/nb_nautical_maelstrom.png",   w: 148, h: 116, tags: "painted maelstrom whirlpool vortex nautical sea lego" },
+  // Top-Down City Builder
+  nb_city_keep:            { label: "Fortified Stone Keep",   src: "./assets/sprites/nb_city_keep.png",            w: 158, h: 162, tags: "painted topdown city castle keep citadel lego" },
+  nb_city_block:           { label: "Medieval Town Block",    src: "./assets/sprites/nb_city_block.png",           w: 138, h: 124, tags: "painted topdown city house town block lego" },
+  nb_topdown_cottage:      { label: "Thatched Longhouse",     src: "./assets/sprites/nb_topdown_cottage.png",      w: 134, h: 116, tags: "painted topdown cottage hut longhouse thatch lego" },
+  nb_topdown_manor:        { label: "Noble Manor House",      src: "./assets/sprites/nb_topdown_manor.png",        w: 142, h: 128, tags: "painted topdown manor estate house courtyard lego" },
+  nb_topdown_tower:        { label: "Round Bastion Tower",    src: "./assets/sprites/nb_topdown_tower.png",        w: 124, h: 124, tags: "painted topdown tower bastion wall fortress lego" },
+  nb_topdown_pavilion:     { label: "War Camp Pavilion",      src: "./assets/sprites/nb_topdown_pavilion.png",     w: 126, h: 126, tags: "painted topdown tent pavilion camp war lego" },
+  // Dungeon & Interior Battlemaps
+  nb_dungeon_altar:        { label: "Arcane Ritual Altar",    src: "./assets/sprites/nb_dungeon_altar.png",        w: 134, h: 134, tags: "painted dungeon altar dais magic ritual battlemap lego" },
+  nb_dungeon_stairs:       { label: "Descending Stone Stairs",src: "./assets/sprites/nb_dungeon_stairs.png",       w: 96,  h: 136, tags: "painted dungeon stairs crypt steps battlemap lego" },
+  nb_dungeon_pillar:       { label: "Carved Dungeon Pillar",  src: "./assets/sprites/nb_dungeon_pillar.png",       w: 108, h: 108, tags: "painted dungeon pillar column stone battlemap lego" },
+  nb_dungeon_circle:       { label: "Arcane Summoning Circle",src: "./assets/sprites/nb_dungeon_circle.png",       w: 138, h: 138, tags: "painted dungeon circle runes summoning magic lego" },
+  // Ornaments & Heraldry
+  nb_compass_rose:         { label: "16-Point Baroque Rose",  src: "./assets/sprites/nb_compass_rose.png",         w: 140, h: 144, tags: "painted compass rose ornament nautical lego" },
+  nb_ornament_compass8:    { label: "8-Point Navigator Star", src: "./assets/sprites/nb_ornament_compass8.png",    w: 130, h: 136, tags: "painted compass star ornament nautical lego" },
+  nb_ornament_swords:      { label: "Crossed Battle Swords",  src: "./assets/sprites/nb_ornament_swords.png",      w: 118, h: 102, tags: "painted swords battle war ornament heraldry lego" },
+  nb_ornament_shield:      { label: "Royal Heraldic Shield",  src: "./assets/sprites/nb_ornament_shield.png",      w: 106, h: 128, tags: "painted shield crest heraldry ornament royal lego" },
+  // Factions & POIs
+  nb_faction_dragon:       { label: "Dragon's Lair Peak",     src: "./assets/sprites/nb_faction_dragon.png",       w: 140, h: 132, tags: "painted dragon lair cave faction monster poi lego" },
+  nb_faction_dwarven_gate: { label: "Dwarven Mountain Gate",  src: "./assets/sprites/nb_faction_dwarven_gate.png", w: 136, h: 136, tags: "painted dwarven gate mountain forge faction poi lego" },
+  nb_faction_spire:        { label: "Elven Crystal Spire",    src: "./assets/sprites/nb_faction_spire.png",        w: 84,  h: 142, tags: "painted elven spire wizard tower crystal faction poi lego" },
 };
 
 const paintedImgCache = new Map();
@@ -1183,15 +1230,116 @@ export const STAMP_BY_ID = Object.fromEntries(STAMP_CATALOG.map((s) => [s.id, s]
 // Offscreen sprite cache keyed by `${stampId}_${themeId}`
 const spriteCache = new Map();
 
+function resolvePaintedKeyForStamp(stamp) {
+  if (stamp.props?.paintedKey) return stamp.props.paintedKey;
+  const cat = stamp.category;
+  const low = (stamp.name || "").toLowerCase();
+  const p = stamp.props || {};
+
+  if (cat === "mountains") {
+    if (p.volcano || low.includes("volcano") || low.includes("caldera") || low.includes("smoldering")) return "nb_mountain_volcano";
+    if (p.mesa || low.includes("mesa") || low.includes("canyon") || low.includes("butte")) return "nb_mountain_mesa";
+    if (low.includes("glacier") || low.includes("frosthorn")) return "nb_mountain_glacier";
+    if (low.includes("misty") || low.includes("high spine")) return "nb_mountain_misty";
+    if (p.snow || low.includes("alpine") || low.includes("snow")) return "nb_mountain_alpine";
+    return "nb_mountain_crag";
+  }
+  if (cat === "hills") {
+    if (p.dune || low.includes("dune") || low.includes("sand") || low.includes("erg")) return "nb_hills_dunes";
+    if (p.barrows || low.includes("barrow")) return "nb_hills_barrows";
+    return "nb_hills_rolling";
+  }
+  if (cat === "forests") {
+    if (p.palm || low.includes("palm") || low.includes("oasis")) return "nb_forest_oasis";
+    if (p.autumn || low.includes("autumn") || low.includes("golden")) return "nb_forest_autumn";
+    if (p.swamp || p.dead || low.includes("swamp") || low.includes("dead") || low.includes("shadow")) return "nb_forest_swamp";
+    if (p.style === "pine" || low.includes("pine") || low.includes("taiga")) return "nb_forest_taiga";
+    return "nb_forest_pine";
+  }
+  if (cat === "settlements") {
+    if (p.kind === "capital" || low.includes("capital") || low.includes("citadel") || low.includes("spire city")) return "nb_citadel_capital";
+    if (p.kind === "castle" || low.includes("fortress") || low.includes("keep")) return "nb_settlement_fortress";
+    if (p.kind === "lighthouse" || p.kind === "tower" || low.includes("lighthouse") || low.includes("tower")) return "nb_settlement_lighthouse";
+    if (p.kind === "bridge" || low.includes("bridge")) return "nb_settlement_bridge";
+    return "nb_settlement_town";
+  }
+  if (cat === "ruins") {
+    if (p.kind === "stonecircle" || low.includes("stone") || low.includes("henge")) return "nb_ruin_henge";
+    if (p.kind === "obelisk" || low.includes("obelisk") || low.includes("monolith")) return "nb_ruin_obelisk";
+    if (low.includes("temple") || low.includes("aqueduct")) return "nb_ruin_temple";
+    return "nb_ruin_keep";
+  }
+  if (cat === "nautical") {
+    if (p.kind === "longship" || low.includes("longship")) return "nb_longship";
+    if (low.includes("caravel")) return "nb_nautical_caravel";
+    if (p.kind === "ship" || low.includes("galleon")) return "nb_nautical_galleon";
+    if (p.kind === "serpent" || low.includes("serpent") || low.includes("leviathan")) return "nb_nautical_serpent";
+    return "nb_nautical_maelstrom";
+  }
+  if (cat === "topdown") {
+    if (p.kind === "round_tower" || low.includes("tower")) return "nb_topdown_tower";
+    if (p.kind === "tent" || low.includes("pavilion")) return "nb_topdown_pavilion";
+    if (p.large && !p.thatch) return "nb_topdown_manor";
+    if (p.thatch || low.includes("thatch") || low.includes("longhouse")) return "nb_topdown_cottage";
+    return "nb_city_block";
+  }
+  if (cat === "dungeon") {
+    if (p.kind === "stairs" || low.includes("stairs")) return "nb_dungeon_stairs";
+    if (p.kind === "pillar" || low.includes("pillar")) return "nb_dungeon_pillar";
+    if (p.kind === "circle" || low.includes("circle")) return "nb_dungeon_circle";
+    return "nb_dungeon_altar";
+  }
+  if (cat === "ornaments") {
+    if (p.kind === "swords" || low.includes("sword")) return "nb_ornament_swords";
+    if (p.kind === "shield" || low.includes("shield")) return "nb_ornament_shield";
+    if (p.points === 8 || low.includes("8-point")) return "nb_ornament_compass8";
+    return "nb_compass_rose";
+  }
+  if (cat === "factions") {
+    if (p.kind === "dragon" || low.includes("dragon")) return "nb_faction_dragon";
+    if (p.kind === "dwarven_gate" || low.includes("dwarv")) return "nb_faction_dwarven_gate";
+    return "nb_faction_spire";
+  }
+  return null;
+}
+
+function getVariantFilter(stamp) {
+  const low = (stamp.name || "").toLowerCase();
+  if (low.includes("northern") || low.includes("frost sea")) return "hue-rotate(15deg) saturate(0.88) brightness(1.04)";
+  if (low.includes("southern") || low.includes("badlands") || low.includes("corsair")) return "hue-rotate(-14deg) saturate(1.16) contrast(1.04)";
+  if (low.includes("guild") || low.includes("azure") || low.includes("elder")) return "hue-rotate(28deg) saturate(1.06)";
+  if (low.includes("cursed") || low.includes("shadowlands")) return "saturate(0.68) brightness(0.88) contrast(1.12)";
+  if (low.includes("overgrown") || low.includes("wildwood")) return "hue-rotate(-8deg) saturate(1.18)";
+  if (low.includes("heavy") || low.includes("sovereign")) return "contrast(1.08) saturate(1.08)";
+  return "none";
+}
+
 export function getStampSprite(stampId, theme) {
   const stamp = STAMP_BY_ID[stampId];
   if (!stamp) return null;
 
-  // Nano-Banana Painted LEGO PNG Sprite
-  if (stamp.props?.paintedKey) {
-    return getPaintedSpriteImage(stamp.props.paintedKey);
+  // Resolve EVERY stamp in the entire library to its Nano-Banana Painted LEGO PNG!
+  const paintedKey = resolvePaintedKeyForStamp(stamp);
+  if (paintedKey) {
+    const img = getPaintedSpriteImage(paintedKey);
+    if (img) {
+      const filter = getVariantFilter(stamp);
+      if (filter === "none") return img;
+      const vKey = `${stampId}_nb_${filter}`;
+      if (spriteCache.has(vKey)) return spriteCache.get(vKey);
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const ctx = c.getContext("2d");
+      ctx.filter = filter;
+      ctx.drawImage(img, 0, 0);
+      spriteCache.set(vKey, c);
+      return c;
+    }
   }
 
+  // Fallback to crisp vector only while PNGs are still in flight
+  if (!stamp.renderer) return null;
   const key = `${stampId}_${theme.id}`;
   if (spriteCache.has(key)) return spriteCache.get(key);
 
