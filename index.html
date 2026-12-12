@@ -588,15 +588,18 @@
     <div class="lcars-console" role="dialog" aria-modal="true" aria-labelledby="lcarsHeading">
       <!-- Top-Left Curved Brass Elbow -->
       <div class="lcars-elbow">
-        <span>ASTROLABE DECK-05</span>
-        <strong>FOLIO ENGINE</strong>
+        <span>AETHELGARD</span>
+        <strong>CARTOGRAPHY</strong>
       </div>
 
       <!-- Top Heraldic Telemetry Header -->
       <div class="lcars-top">
-        <div class="lcars-top-title" id="lcarsHeading">ROYAL CARTOGRAPHIC COMMAND DECK</div>
+        <div class="lcars-top-title" id="lcarsHeading">AETHELGARD CARTOGRAPHY STUDIO</div>
         <div class="lcars-telemetry">
-          <button class="btn btn-sm" id="btnWizCharlie" title="Hear Professor Charlie's Guidance">🎙 Prof. Charlie</button>
+          <button class="btn btn-sm" id="btnWizCharlie" title="Ask Professor Charlie (Maltese Wizard) about this step">
+            <img src="./assets/prof_charlie_wizard.jpg" alt="" class="top-wiz-thumb" />
+            <span>Prof. Charlie</span>
+          </button>
           <button class="btn btn-sm" id="btnWizMusic" title="Toggle Cozy Fantasy Study Music">🎵 Music</button>
           <span class="lcars-pill-tag lcars-pill-teal" id="lcarsAiBadge">AI: PROBING...</span>
           <span class="lcars-pill-tag" id="lcarsStepBadge">STEP 01 / 05</span>
@@ -618,6 +621,16 @@
 
       <!-- Main Step Stage -->
       <div class="lcars-stage">
+        <!-- Context-Sensitive Professor Charlie Guidance Banner (inside Command Deck) -->
+        <div class="wiz-charlie-banner hidden" id="wizCharlieBanner">
+          <img src="./assets/prof_charlie_wizard.jpg" alt="Professor Charlie, White Maltese Wizard" class="wiz-charlie-avatar" />
+          <div style="flex:1;">
+            <strong id="wizCharlieTitle" style="color:var(--brass);font-family:'Cinzel',serif;font-size:13px;">Professor Charlie's Tip</strong>
+            <div id="wizCharlieText" style="font-size:12.5px;color:#ede4d1;line-height:1.4;margin-top:2px;"></div>
+          </div>
+          <button class="btn btn-sm" id="btnWizCharlieClose" title="Dismiss Tip">✕</button>
+        </div>
+
         <!-- STEP 1: AI CORE, MODEL SELECTOR & CHAOS RANDOMIZATION -->
         <div class="lcars-pane" id="wizStep1">
           <div class="field-row">
@@ -729,51 +742,102 @@
           </div>
         </div>
 
-        <!-- STEP 3: STYLE & TOPOGRAPHY -->
+        <!-- STEP 3: CONTEXT-SENSITIVE STYLE & TOPOGRAPHY (Adapts to World / City / Dungeon!) -->
         <div class="lcars-pane hidden" id="wizStep3">
-          <h3>STEP 03 • CARTOGRAPHIC STYLE MODEL &amp; TOPOGRAPHY</h3>
-          <p>Select your illuminated rendering palette (including <em>World of Wonder</em> painted atlas and <em>Iron Crown</em> high-contrast dark sea) and tectonic landmass archetype.</p>
-          <div class="field">
-            <label for="wizTheme">Style Model</label>
-            <select id="wizTheme">
-              <option value="sovereign_atlas">Sovereign Painted Atlas (Painted Parchment &amp; Deep Cerulean Sea)</option>
-              <option value="world_of_wonder">World of Wonder (Vibrant Painted Continents, Coast Halo &amp; Turquoise Seas)</option>
-              <option value="iron_crown">Iron Crown (Dramatic Near-Black Sea &amp; Pale Gold Parchment Continents)</option>
-              <option value="chronicler_vellum">Chronicler's Ink &amp; Vellum (Aged Calfskin &amp; Iron-Gall Ink)</option>
-              <option value="draftsman_ink">Draftsman's Architectural Ink (Crisp Ivory &amp; Sun-Cast Shadows)</option>
-              <option value="obsidian_folio">Obsidian Folio / Nightfall (Charred Vellum &amp; Gilded Brass)</option>
+          <h3 id="wizStep3Heading">STEP 03 • WORLD CARTOGRAPHIC STYLE &amp; TOPOGRAPHY</h3>
+          <p id="wizStep3Desc">Select your illuminated rendering palette (including <em>World of Wonder</em> painted atlas and <em>Iron Crown</em> high-contrast dark sea) and tectonic landmass archetype.</p>
+
+          <!-- Context A: World Atlas Style & Topography -->
+          <div id="wizStep3World">
+            <div class="field">
+              <label for="wizTheme">World Cartographic Style Model</label>
+              <select id="wizTheme">
+                <option value="sovereign_atlas">Sovereign Painted Atlas (Painted Parchment &amp; Deep Cerulean Sea)</option>
+                <option value="world_of_wonder">World of Wonder (Vibrant Painted Continents, Coast Halo &amp; Turquoise Seas)</option>
+                <option value="iron_crown">Iron Crown (Dramatic Near-Black Sea &amp; Pale Gold Parchment Continents)</option>
+                <option value="chronicler_vellum">Chronicler's Ink &amp; Vellum (Aged Calfskin &amp; Iron-Gall Ink)</option>
+                <option value="draftsman_ink">Draftsman's Architectural Ink (Crisp Ivory &amp; Sun-Cast Shadows)</option>
+                <option value="obsidian_folio">Obsidian Folio / Nightfall (Charred Vellum &amp; Gilded Brass)</option>
+              </select>
+            </div>
+            <div class="field-row" style="margin-top:10px;">
+              <div class="field" style="flex:1;">
+                <label for="wizArch">Landmass Archetype (World Maps)</label>
+                <select id="wizArch">
+                  <option value="crown_spine">Crown Spine &amp; Eastern Isles</option>
+                  <option value="sundered_continents">World of Wonder (Twin Continents &amp; Maelstrom)</option>
+                  <option value="western_sea">Western Sea &amp; Vast Mainland</option>
+                  <option value="twin_realms">Twin Realms &amp; Strait</option>
+                  <option value="shattered_isles">Shattered Archipelago</option>
+                  <option value="ring_sea">Ring Continent &amp; Inland Sea</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="wizSea">Sea Level</label><strong id="valWizSea" class="val-readout">0.46</strong></div>
+                <input type="range" id="wizSea" min="0.30" max="0.62" step="0.01" value="0.46" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Context B: City Builder Architecture & Plan -->
+          <div id="wizStep3City" class="hidden">
+            <div class="field-row">
+              <div class="field" style="flex:1;">
+                <label for="wizCityStyle">City Rendering Palette</label>
+                <select id="wizCityStyle">
+                  <option value="sovereign_atlas">Painted Sovereign Charter (Warm Cobblestone &amp; Harbor)</option>
+                  <option value="chronicler_vellum">Antique Vellum Town Plan</option>
+                  <option value="draftsman_ink">Architectural Draftsman Blueprint</option>
+                  <option value="obsidian_folio">Night Watch / Lantern-Lit City</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;">
+                <label for="wizCityLayout">City Layout Archetype</label>
+                <select id="wizCityLayout">
+                  <option value="harbor_capital">Walled Harbor Capital &amp; Citadel</option>
+                  <option value="river_citadel">River Crossing Fortress Town</option>
+                  <option value="merchant_port">Merchant Free-Port &amp; Market Wards</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Context C: Dungeon Builder Battlemap Atmosphere -->
+          <div id="wizStep3Dungeon" class="hidden">
+            <div class="field-row">
+              <div class="field" style="flex:1;">
+                <label for="wizDungeonStyle">Dungeon Lighting &amp; Atmosphere</label>
+                <select id="wizDungeonStyle">
+                  <option value="obsidian_folio">Torchlit Subterranean Crypt (Amber Glow)</option>
+                  <option value="iron_crown">Iron Crown Deep Vault (High Contrast)</option>
+                  <option value="draftsman_ink">Classic Architectural Battlemap</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;">
+                <label for="wizDungeonLayout">Dungeon Delve Layout (5ft Grid)</label>
+                <select id="wizDungeonLayout">
+                  <option value="crypt_delve">Interconnected Crypt &amp; Arcane Sanctum</option>
+                  <option value="pillared_hall">Grand Pillared Halls &amp; Cisterns</option>
+                  <option value="vault_labyrinth">Labyrinthine Treasury Vault</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shared Naming Culture & Era (relevant to World, City & Dungeon!) -->
+          <div class="field" style="margin-top:8px;">
+            <label for="wizCulture">Naming Culture &amp; Historical Era</label>
+            <select id="wizCulture">
+              <option value="mixed">Cosmopolitan (Blended by Biome)</option>
+              <option value="medieval">Classic Fantasy &amp; High Medieval</option>
+              <option value="elven">Sylvan High-Elven (Syllabic)</option>
+              <option value="dwarven">Deepforge Dwarven (Runic)</option>
+              <option value="roman">Imperial Classical (Roman / Antiquity)</option>
+              <option value="nordic">Nordic Frostfjord (Skaldic)</option>
+              <option value="celtic">Celtic Mythic Isles (Brythonic)</option>
+              <option value="desert">Astral Sultanate (Sands &amp; Trade)</option>
+              <option value="gothic">Gothic Barony (Dark Fantasy)</option>
             </select>
-          </div>
-          <div class="field-row">
-            <div class="field" style="flex:1;">
-              <label for="wizCulture">Naming Culture &amp; Era</label>
-              <select id="wizCulture">
-                <option value="mixed">Cosmopolitan (Blended by Biome)</option>
-                <option value="medieval">Classic Fantasy &amp; High Medieval</option>
-                <option value="elven">Sylvan High-Elven (Syllabic)</option>
-                <option value="dwarven">Deepforge Dwarven (Runic)</option>
-                <option value="roman">Imperial Classical (Roman / Antiquity)</option>
-                <option value="nordic">Nordic Frostfjord (Skaldic)</option>
-                <option value="celtic">Celtic Mythic Isles (Brythonic)</option>
-                <option value="desert">Astral Sultanate (Sands &amp; Trade)</option>
-                <option value="gothic">Gothic Barony (Dark Fantasy)</option>
-              </select>
-            </div>
-            <div class="field" style="flex:1;">
-              <label for="wizArch">Landmass Archetype (Procedural)</label>
-              <select id="wizArch">
-                <option value="crown_spine">Crown Spine &amp; Eastern Isles</option>
-                <option value="sundered_continents">World of Wonder (Twin Continents &amp; Maelstrom)</option>
-                <option value="western_sea">Western Sea &amp; Vast Mainland</option>
-                <option value="twin_realms">Twin Realms &amp; Strait</option>
-                <option value="shattered_isles">Shattered Archipelago</option>
-                <option value="ring_sea">Ring Continent &amp; Inland Sea</option>
-              </select>
-            </div>
-          </div>
-          <div class="field">
-            <div class="field-row"><label for="wizSea">Sea Level</label><strong id="valWizSea" class="val-readout">0.46</strong></div>
-            <input type="range" id="wizSea" min="0.30" max="0.62" step="0.01" value="0.46" />
           </div>
         </div>
 
@@ -822,7 +886,7 @@
       </div>
 
       <!-- Bottom LCARS Footer Bar -->
-      <div class="lcars-footer-left">LOCAL-FIRST • 318 STENCILS</div>
+      <div class="lcars-footer-left">LOCAL-FIRST • 363 PAINTED STENCILS</div>
       <div class="lcars-footer-right">
         <button class="btn" id="btnWizBack">◂ Previous Step</button>
         <div style="display:flex;gap:10px;">

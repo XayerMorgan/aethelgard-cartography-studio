@@ -944,6 +944,68 @@ async function runAiGenerationWithMonitor(promptText) {
   return res;
 }
 
+const WIZ_CHARLIE_TIPS = {
+  1: {
+    voice: "wiz_01",
+    title: "Professor Charlie • Step 01: AI Core & Chaos",
+    text: "Test your local LM Studio server here, select your preferred model, and slide Chaos Injection higher so the same model never repeats past realm names!",
+  },
+  2: {
+    voice: "wiz_02",
+    title: "Professor Charlie • Step 02: Canvas Origin",
+    text: "Choose how to begin: sculpt from a blank sea or parchment sheet, generate a vast World Atlas, build a walled medieval City, or carve a 5ft Dungeon battlemap!",
+  },
+  3: {
+    voice: "wiz_03",
+    title: "Professor Charlie • Step 03: Context-Aware Style & Layout",
+    text: "This step adapts automatically to your chosen mode — World maps show Cartographic Style Models & Sea Level, while City and Dungeon modes show architectural plans and delve atmospheres!",
+  },
+  4: {
+    voice: "wiz_04",
+    title: "Professor Charlie • Step 04: Royal Name Forge & AI Brief",
+    text: "Roll fresh Elven, Dwarven, Roman, or Medieval place names, click any name chip to reroll it individually, or type a custom brief for your local AI!",
+  },
+  5: {
+    voice: "wiz_05",
+    title: "Professor Charlie • Step 05: Engage Aethelgard Studio",
+    text: "Review your folio settings below and click Engage Folio Engine. Every stamp, label, river, and the painted Compass Rose remain 100% editable!",
+  },
+};
+
+function showWizCharlieTip(step = uiState.wizStep) {
+  const tip = WIZ_CHARLIE_TIPS[step] || WIZ_CHARLIE_TIPS[1];
+  if (el("wizCharlieTitle")) el("wizCharlieTitle").textContent = tip.title;
+  if (el("wizCharlieText")) el("wizCharlieText").textContent = tip.text;
+  if (el("wizCharlieBanner")) el("wizCharlieBanner").classList.remove("hidden");
+  atelierAudio.playVoice(tip.voice);
+}
+
+function syncWizStep3Context() {
+  const origin = uiState.wizOrigin;
+  const isCity = origin === "city";
+  const isDungeon = origin === "dungeon";
+  const isWorld = !isCity && !isDungeon;
+
+  if (el("wizStep3World")) el("wizStep3World").classList.toggle("hidden", !isWorld);
+  if (el("wizStep3City")) el("wizStep3City").classList.toggle("hidden", !isCity);
+  if (el("wizStep3Dungeon")) el("wizStep3Dungeon").classList.toggle("hidden", !isDungeon);
+
+  const railBtn3 = document.querySelector('.lcars-step-btn[data-step="3"] span:first-child');
+  if (isCity) {
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • CITY ARCHITECTURE & PLAN";
+    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Configure your walled medieval city's rendering palette, architectural layout, and cultural naming era.";
+    if (railBtn3) railBtn3.textContent = "03 • STYLE & CITY";
+  } else if (isDungeon) {
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • DUNGEON DELVE & BATTLEMAP";
+    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Configure your 5ft tactical dungeon's torchlight atmosphere, chamber layout, and cultural naming era.";
+    if (railBtn3) railBtn3.textContent = "03 • STYLE & DUNGEON";
+  } else {
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • WORLD CARTOGRAPHIC STYLE & TOPOGRAPHY";
+    if (el("wizStep3Desc")) el("wizStep3Desc").innerHTML = "Select your illuminated rendering palette (including <em>World of Wonder</em> painted atlas and <em>Iron Crown</em> high-contrast dark sea) and tectonic landmass archetype.";
+    if (railBtn3) railBtn3.textContent = "03 • STYLE & WORLD";
+  }
+}
+
 function setWizStep(step) {
   uiState.wizStep = Math.max(1, Math.min(5, step));
   el("lcarsStepBadge").textContent = `STEP 0${uiState.wizStep} / 05`;
@@ -957,19 +1019,31 @@ function setWizStep(step) {
   el("btnWizBack").disabled = uiState.wizStep === 1;
   el("btnWizNext").classList.toggle("hidden", uiState.wizStep === 5);
 
+  if (uiState.wizStep === 3) syncWizStep3Context();
+
+  // If Professor Charlie's guidance banner is open, keep it synced to the current step!
+  if (el("wizCharlieBanner") && !el("wizCharlieBanner").classList.contains("hidden")) {
+    showWizCharlieTip(uiState.wizStep);
+  }
+
   if (uiState.wizStep === 4 && !uiState.wizGazetteer) {
     rollWizGazetteer(uiState.wizOrigin === "procedural" || uiState.wizOrigin === "sample");
   }
 
   if (uiState.wizStep === 5) {
-    const themeObj = MAP_THEMES[el("wizTheme").value];
+    const activeThemeKey = uiState.wizOrigin === "city"
+      ? (el("wizCityStyle")?.value || "sovereign_atlas")
+      : uiState.wizOrigin === "dungeon"
+        ? (el("wizDungeonStyle")?.value || "obsidian_folio")
+        : el("wizTheme").value;
+    const themeObj = MAP_THEMES[activeThemeKey];
     const culObj = NAMING_CULTURES.find((c) => c.id === el("wizCulture").value);
     const chaosPct = Math.round((aiClient.params.chaosLevel ?? 0.65) * 100);
     el("wizSummary").innerHTML = `
       <div><span>Active AI Model</span><strong>${aiClient.model || "Local Seeded Engine"}</strong></div>
       <div><span>Chaos &amp; Sampling</span><strong>${chaosPct}% Chaos • T=${Number(aiClient.params.temperature).toFixed(2)} • Top-P=${Number(aiClient.params.top_p).toFixed(2)}</strong></div>
       <div><span>Canvas Origin</span><strong>${ORIGIN_NAMES[uiState.wizOrigin]}</strong></div>
-      <div><span>Style Model</span><strong>${themeObj ? themeObj.name : el("wizTheme").value}</strong></div>
+      <div><span>Style Model</span><strong>${themeObj ? themeObj.name : activeThemeKey}</strong></div>
       <div><span>Naming Culture</span><strong>${culObj ? culObj.name : el("wizCulture").value}</strong></div>
       <div><span>Folio Title</span><strong>${(el("wizTitle").value || "UNCHARTED REALM").toUpperCase()}</strong></div>
     `;
@@ -985,6 +1059,7 @@ function initStartupWizard() {
     card.addEventListener("click", () => {
       uiState.wizOrigin = card.dataset.origin;
       document.querySelectorAll(".origin-card").forEach((c) => c.classList.toggle("selected", c === card));
+      syncWizStep3Context();
       if (uiState.wizOrigin === "sample") {
         el("wizTitle").value = "THE REALMS OF VALDREN";
         el("wizSub").value = "Charted by the Royal Cartographers' Guild";
@@ -1106,10 +1181,12 @@ function initStartupWizard() {
         engine.createBlankSlate({ mode: "land", title: (rawTitle || "UNCHARTED REALM").toUpperCase(), subtitle: rawSub });
         setTool("stamp");
       } else if (uiState.wizOrigin === "city") {
+        engine.setTheme(el("wizCityStyle")?.value || "sovereign_atlas");
         engine.generateCity({ seed: cryptoSeed(), culture });
         uiState.activeCategory = "painted";
         setTool("select");
       } else if (uiState.wizOrigin === "dungeon") {
+        engine.setTheme(el("wizDungeonStyle")?.value || "obsidian_folio");
         engine.generateDungeon({ seed: cryptoSeed(), culture });
         uiState.activeCategory = "painted";
         setTool("select");
@@ -1453,7 +1530,11 @@ function initControls() {
     };
   }
   if (el("btnCharlieGreet")) el("btnCharlieGreet").onclick = () => atelierAudio.playVoice("welcome");
-  if (el("btnWizCharlie")) el("btnWizCharlie").onclick = () => atelierAudio.playVoice("welcome");
+  if (el("btnWizCharlie")) el("btnWizCharlie").onclick = () => showWizCharlieTip(uiState.wizStep);
+  if (el("btnWizCharlieClose")) el("btnWizCharlieClose").onclick = () => {
+    el("wizCharlieBanner")?.classList.add("hidden");
+    atelierAudio.stopVoice();
+  };
 
   // 10-Step Professor Charlie Interactive Wizard Tutorial
   const TUTORIAL_STEPS = [

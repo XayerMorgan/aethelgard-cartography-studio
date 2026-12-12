@@ -20,6 +20,11 @@ const VOICE_FILES = {
   tut_08: "./audio/tut_08.mp3",
   tut_09: "./audio/tut_09.mp3",
   tut_10: "./audio/tut_10.mp3",
+  wiz_01: "./audio/wiz_01.mp3",
+  wiz_02: "./audio/wiz_02.mp3",
+  wiz_03: "./audio/wiz_03.mp3",
+  wiz_04: "./audio/wiz_04.mp3",
+  wiz_05: "./audio/wiz_05.mp3",
 };
 
 const SFX_FILES = {

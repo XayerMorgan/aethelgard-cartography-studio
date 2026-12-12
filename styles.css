@@ -1162,6 +1162,26 @@ input[type="range"] {
   gap: 16px;
 }
 
+.wiz-charlie-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(90deg, rgba(30, 44, 58, 0.92), rgba(34, 28, 20, 0.94));
+  border: 1.5px solid var(--brass);
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.wiz-charlie-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--brass);
+  flex-shrink: 0;
+}
+
 .lcars-stage h3 {
   margin: 0;
   font-family: "Cinzel", Georgia, serif;
