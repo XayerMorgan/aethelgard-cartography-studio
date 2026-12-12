@@ -16,6 +16,7 @@ import {
   exportBlenderScript,
   build3DVisualizationPrompt,
 } from "./exporters.js";
+import { validateMap, autoRepairMap } from "./validator.js";
 
 const canvas = document.getElementById("mapCanvas");
 const engine = new CartographyEngine(canvas);
@@ -40,6 +41,8 @@ const uiState = {
   lastPan: { x: 0, y: 0 },
   lastScatterPos: null,
   draggingSelected: false,
+  draggingSplineHandle: null, // { spline, index }
+  draggingSplineBody: null,   // { spline, lastPos }
   resizingStamp: null,
   resizeStartDist: 1,
   resizeStartScale: 1,
@@ -407,6 +410,15 @@ function refreshInspector() {
       el("edStampSwap").value = st.stampId;
     }
     el("edStampTitle").textContent = def ? (def.name.split(": ")[1] || def.name) : "Edit Stamp";
+    const srEl = el("edStampSiteReason");
+    if (srEl) {
+      if (st.siteReason) {
+        srEl.textContent = `📍 Siting Rationale: ${st.siteReason}`;
+        srEl.classList.remove("hidden");
+      } else {
+        srEl.classList.add("hidden");
+      }
+    }
     el("edStampScale").value = String(st.scale || 0.8);
     el("valEdStampScale").textContent = `${Number(st.scale || 0.8).toFixed(2)}×`;
     updateStampQuickBar();
@@ -565,6 +577,66 @@ function initInspectorBindings() {
     }
   };
   el("btnDelSpline").onclick = deleteSelected;
+
+  const getSelSpline = () => engine.splines.find((s) => s.id === engine.selectedEntity?.id);
+  if (el("btnSplineExtEnd")) {
+    el("btnSplineExtEnd").onclick = () => {
+      const sp = getSelSpline();
+      if (!sp || sp.points.length < 2) return;
+      const a = sp.points[sp.points.length - 2];
+      const b = sp.points[sp.points.length - 1];
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      sp.points.push({ x: Math.max(30, Math.min(engine.mapW - 30, b.x + Math.cos(ang) * 28)), y: Math.max(30, Math.min(engine.mapH - 30, b.y + Math.sin(ang) * 28)) });
+      engine.pushHistory();
+      engine.render();
+    };
+  }
+  if (el("btnSplineTrimEnd")) {
+    el("btnSplineTrimEnd").onclick = () => {
+      const sp = getSelSpline();
+      if (!sp || sp.points.length <= 3) return;
+      sp.points.splice(Math.max(2, sp.points.length - 2));
+      engine.pushHistory();
+      engine.render();
+    };
+  }
+  if (el("btnSplineExtStart")) {
+    el("btnSplineExtStart").onclick = () => {
+      const sp = getSelSpline();
+      if (!sp || sp.points.length < 2) return;
+      const a = sp.points[0];
+      const b = sp.points[1];
+      const ang = Math.atan2(a.y - b.y, a.x - b.x);
+      sp.points.unshift({ x: Math.max(30, Math.min(engine.mapW - 30, a.x + Math.cos(ang) * 28)), y: Math.max(30, Math.min(engine.mapH - 30, a.y + Math.sin(ang) * 28)) });
+      engine.pushHistory();
+      engine.render();
+    };
+  }
+  if (el("btnSplineTrimStart")) {
+    el("btnSplineTrimStart").onclick = () => {
+      const sp = getSelSpline();
+      if (!sp || sp.points.length <= 3) return;
+      sp.points.splice(0, Math.min(2, sp.points.length - 2));
+      engine.pushHistory();
+      engine.render();
+    };
+  }
+  if (el("btnSplineSmooth")) {
+    el("btnSplineSmooth").onclick = () => {
+      const sp = getSelSpline();
+      if (!sp || sp.points.length < 3) return;
+      const next = [sp.points[0]];
+      for (let i = 0; i < sp.points.length - 1; i++) {
+        const a = sp.points[i], b = sp.points[i + 1];
+        next.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 });
+        next.push({ x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
+      }
+      next.push(sp.points[sp.points.length - 1]);
+      if (next.length <= 160) sp.points = next;
+      engine.pushHistory();
+      engine.render();
+    };
+  }
 
   // Cartouche live edits
   el("edCartTitle").oninput = (e) => {
@@ -740,6 +812,11 @@ canvas.addEventListener("pointerdown", (e) => {
     eraseStampsNear(pos.x, pos.y, uiState.brushRadius);
     engine.render();
   } else if (uiState.tool === "select") {
+    const splineHandle = engine.hitTestSplineHandle(pos.x, pos.y);
+    if (splineHandle) {
+      uiState.draggingSplineHandle = splineHandle;
+      return;
+    }
     const resizeTarget = engine.hitTestResizeHandle(pos.x, pos.y);
     if (resizeTarget) {
       uiState.resizingStamp = resizeTarget;
@@ -752,6 +829,8 @@ canvas.addEventListener("pointerdown", (e) => {
     if (hit && (hit.kind === "stamp" || hit.kind === "label" || hit.kind === "compass")) {
       uiState.draggingSelected = true;
       uiState.dragOffset = { x: pos.x - hit.entity.x, y: pos.y - hit.entity.y };
+    } else if (hit && hit.kind === "spline") {
+      uiState.draggingSplineBody = { spline: hit.entity, lastPos: { x: pos.x, y: pos.y } };
     }
     refreshInspector();
     engine.render();
@@ -802,6 +881,28 @@ canvas.addEventListener("pointermove", (e) => {
   } else if (uiState.tool === "eraser") {
     eraseStampsNear(pos.x, pos.y, uiState.brushRadius);
     engine.render();
+  } else if (uiState.draggingSplineHandle) {
+    const { spline, index } = uiState.draggingSplineHandle;
+    const pt = spline.points[index];
+    if (pt) {
+      const dx = pos.x - pt.x;
+      const dy = pos.y - pt.y;
+      // Smooth Gaussian-like influence on neighboring points so river curves stay organic!
+      const radius = Math.min(4, Math.max(1, Math.floor(spline.points.length / 8)));
+      for (let i = Math.max(0, index - radius); i <= Math.min(spline.points.length - 1, index + radius); i++) {
+        const w = Math.cos(((i - index) / (radius + 1)) * (Math.PI * 0.5));
+        spline.points[i].x += dx * w;
+        spline.points[i].y += dy * w;
+      }
+      engine.render();
+    }
+  } else if (uiState.draggingSplineBody) {
+    const { spline, lastPos } = uiState.draggingSplineBody;
+    const dx = pos.x - lastPos.x;
+    const dy = pos.y - lastPos.y;
+    for (const p of spline.points) { p.x += dx; p.y += dy; }
+    uiState.draggingSplineBody.lastPos = { x: pos.x, y: pos.y };
+    engine.render();
   } else if (uiState.resizingStamp) {
     const st = uiState.resizingStamp;
     const dist = Math.max(10, Math.hypot(pos.x - st.x, pos.y - st.y));
@@ -842,6 +943,8 @@ canvas.addEventListener("pointerup", () => {
   }
   uiState.isPointerDown = false;
   uiState.draggingSelected = false;
+  uiState.draggingSplineHandle = null;
+  uiState.draggingSplineBody = null;
   uiState.resizingStamp = null;
   uiState.lastScatterPos = null;
   updateStampQuickBar();
@@ -1463,10 +1566,11 @@ function initControls() {
     el("valLabelCurve").textContent = uiState.labelCurve.toFixed(2);
   };
 
-  // Studio Mode Builder buttons (World / City / Dungeon)
+  // Studio Mode Builder buttons (World / City / Village / Dungeon)
   const syncModeButtons = () => {
     if (el("btnModeWorld")) el("btnModeWorld").classList.toggle("active", engine.studioMode === "world");
     if (el("btnModeCity")) el("btnModeCity").classList.toggle("active", engine.studioMode === "city");
+    if (el("btnModeVillage")) el("btnModeVillage").classList.toggle("active", engine.studioMode === "village");
     if (el("btnModeDungeon")) el("btnModeDungeon").classList.toggle("active", engine.studioMode === "dungeon");
   };
   if (el("btnModeWorld")) {
@@ -1485,13 +1589,29 @@ function initControls() {
       atelierAudio.playVoice("realm_ready");
     };
   }
-  if (el("btnModeDungeon")) {
-    el("btnModeDungeon").onclick = () => {
-      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true });
+  if (el("btnModeVillage")) {
+    el("btnModeVillage").onclick = () => {
+      engine.generateVillage({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true });
       syncUiFromEngine();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
+    };
+  }
+  if (el("btnModeDungeon")) {
+    el("btnModeDungeon").onclick = () => {
+      const wStyle = el("dungeonWallStyleSelect")?.value || engine.dungeonWallStyle || "dark_vtt";
+      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, wallStyle: wStyle });
+      syncUiFromEngine();
+      syncModeButtons();
+      atelierAudio.playSfx("parchment", 250);
+      atelierAudio.playVoice("realm_ready");
+    };
+  }
+  if (el("dungeonWallStyleSelect")) {
+    el("dungeonWallStyleSelect").onchange = (e) => {
+      engine.setDungeonWallStyle(e.target.value);
+      refreshAuditPanel();
     };
   }
 
@@ -1587,6 +1707,52 @@ function initControls() {
   bindToggle("lyrFrame", "showFrame");
   bindToggle("lyrCompass", "showCompass");
   bindToggle("lyrScale", "showScaleBar");
+  bindToggle("lyrLegend", "showLegend");
+
+  // DM vs. Player Handout View Mode toggle (Blueprint DGN-07)
+  const syncViewModeUi = () => {
+    const btn = el("btnHudViewMode");
+    if (!btn) return;
+    const isPlayer = engine.viewMode === "player";
+    btn.classList.toggle("active", !isPlayer);
+    btn.textContent = isPlayer ? "🗺 View: PLAYER" : "🛡 View: DM";
+    if (el("expViewMode")) el("expViewMode").value = engine.viewMode;
+  };
+  if (el("btnHudViewMode")) {
+    el("btnHudViewMode").onclick = () => {
+      engine.setViewMode(engine.viewMode === "dm" ? "player" : "dm");
+      syncViewModeUi();
+      refreshAuditPanel();
+    };
+  }
+
+  // Cartographic Quality Audit Scorecard & 1-Click Auto-Repair (Blueprint Part VII.7)
+  const refreshAuditPanel = () => {
+    const list = el("auditList");
+    const badge = el("auditScoreBadge");
+    if (!list || !badge) return;
+    const report = validateMap(engine);
+    badge.textContent = `${report.score}% (${report.passedCount}/${report.totalCount})`;
+    badge.style.color = report.hardFails === 0 ? "#7ee29a" : "#f5a962";
+    list.innerHTML = report.checks.map((c) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid ${c.passed ? "rgba(110,200,130,0.22)" : "rgba(235,110,90,0.34)"};">
+        <span style="color:${c.passed ? "#9ee8b2" : "#ff9d8c"};font-weight:600;">${c.passed ? "✓" : "⚠"} ${c.id} · ${c.name}</span>
+        <span style="color:var(--muted);font-size:10.5px;text-align:right;">${c.detail}</span>
+      </div>
+    `).join("");
+  };
+  window.__refreshAuditPanel = refreshAuditPanel;
+  if (el("btnRunAudit")) el("btnRunAudit").onclick = () => refreshAuditPanel();
+  if (el("btnAutoRepair")) {
+    el("btnAutoRepair").onclick = () => {
+      autoRepairMap(engine);
+      syncUiFromEngine();
+      refreshAuditPanel();
+      atelierAudio.playSfx("chime", 220);
+    };
+  }
+  syncViewModeUi();
+  refreshAuditPanel();
 
   el("gridSelect").onchange = (e) => { engine.settings.showGrid = e.target.value; engine.render(); };
   if (el("rngGlobalScale")) {
@@ -1641,6 +1807,7 @@ function initControls() {
   // Open Gaming, VTT & 3D Export Studio Modal
   const openExportStudio = () => {
     if (el("chkExportObjects")) el("chkExportObjects").checked = engine.settings.showStamps;
+    if (el("expViewMode")) el("expViewMode").value = engine.viewMode || "dm";
     if (el("exp3dPrompt")) el("exp3dPrompt").value = build3DVisualizationPrompt(engine);
     el("exportModal")?.classList.remove("hidden");
   };
@@ -1648,12 +1815,19 @@ function initControls() {
   if (el("btnCloseExport")) el("btnCloseExport").onclick = () => el("exportModal")?.classList.add("hidden");
 
   if (el("expBtnPng")) el("expBtnPng").onclick = () => {
-    exportHighResPNG(engine, { includeObjects: el("chkExportObjects")?.checked ?? true, scale: 2 });
+    exportHighResPNG(engine, {
+      includeObjects: el("chkExportObjects")?.checked ?? true,
+      scale: 2,
+      viewMode: el("expViewMode")?.value || engine.viewMode,
+    });
     atelierAudio.playSfx("chime", 250);
     atelierAudio.playVoice("export");
   };
   if (el("expBtnUvtt")) el("expBtnUvtt").onclick = () => {
-    exportUniversalVTT(engine, { includeObjects: el("chkExportObjects")?.checked ?? true });
+    exportUniversalVTT(engine, {
+      includeObjects: el("chkExportObjects")?.checked ?? true,
+      viewMode: el("expViewMode")?.value || engine.viewMode,
+    });
     atelierAudio.playSfx("chime", 250);
     atelierAudio.playVoice("export");
   };
@@ -2067,9 +2241,12 @@ function syncUiFromEngine() {
   el("wgSeed").value = String(engine.seed);
   el("wgSeaLevel").value = String(engine.seaLevel);
   el("valSeaLevel").textContent = engine.seaLevel.toFixed(2);
+  if (el("dungeonWallStyleSelect")) el("dungeonWallStyleSelect").value = engine.dungeonWallStyle || "dark_vtt";
+  if (el("lyrLegend")) el("lyrLegend").checked = Boolean(engine.settings.showLegend);
   renderStampGrid();
   updateHud();
   refreshInspector();
+  window.__refreshAuditPanel?.();
 }
 
 // ============================================================================

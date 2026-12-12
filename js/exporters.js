@@ -21,24 +21,30 @@ function triggerDownload(blobOrUrl, filename) {
   a.click();
 }
 
-// 1. High-Res PNG Export (Optional: hide objects layer for clean rooms/terrain only)
-export function exportHighResPNG(engine, { includeObjects = true, scale = 2 } = {}) {
-  const prev = engine.settings.showStamps;
+// 1. High-Res PNG Export (Optional: hide objects layer; supports DM Annotated vs. Player Handout per Blueprint DGN-07)
+export function exportHighResPNG(engine, { includeObjects = true, scale = 2, viewMode = null } = {}) {
+  const prevObj = engine.settings.showStamps;
+  const prevView = engine.viewMode;
   engine.settings.showStamps = includeObjects;
+  if (viewMode && viewMode !== prevView) engine.setViewMode(viewMode);
   const url = engine.exportPNG(scale);
-  engine.settings.showStamps = prev;
-  engine.render();
-  const suffix = includeObjects ? "" : "_no_objects";
+  engine.settings.showStamps = prevObj;
+  if (viewMode && viewMode !== prevView) engine.setViewMode(prevView);
+  else engine.render();
+  const suffix = `${viewMode === "player" ? "_player" : ""}${includeObjects ? "" : "_no_objects"}`;
   triggerDownload(url, `${slugify(engine.mapTitle)}${suffix}.png`);
 }
 
 // 2. Universal VTT (.dd2vtt) — Native import for Foundry VTT, Roll20, Owlbear Rodeo, Arkenforge, Fantasy Grounds
-export function exportUniversalVTT(engine, { includeObjects = true } = {}) {
-  const prev = engine.settings.showStamps;
+export function exportUniversalVTT(engine, { includeObjects = true, viewMode = null } = {}) {
+  const prevObj = engine.settings.showStamps;
+  const prevView = engine.viewMode;
   engine.settings.showStamps = includeObjects;
+  if (viewMode && viewMode !== prevView) engine.setViewMode(viewMode);
   const dataUrl = engine.exportPNG(1); // 1600x1000 crisp VTT resolution
-  engine.settings.showStamps = prev;
-  engine.render();
+  engine.settings.showStamps = prevObj;
+  if (viewMode && viewMode !== prevView) engine.setViewMode(prevView);
+  else engine.render();
 
   const base64Image = dataUrl.split(",")[1] || "";
   const ppg = 64; // 64px per 5ft square -> 25 x 15.625 grid

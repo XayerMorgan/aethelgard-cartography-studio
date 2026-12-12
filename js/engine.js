@@ -223,7 +223,13 @@ export class CartographyEngine {
     this.modeOverlayCtx = this.modeOverlayCanvas.getContext("2d");
 
     // State
-    this.studioMode = "world"; // "world" | "city" | "dungeon"
+    this.studioMode = "world"; // "world" | "city" | "village" | "dungeon"
+    this.viewMode = "dm"; // "dm" | "player" (Blueprint DGN-07)
+    this.dungeonWallStyle = "dark_vtt"; // "dark_vtt" | "dyson_crosshatch" | "solid_poche"
+    this.dungeonFeatures = []; // doors, secret doors, traps, stairs
+    this.dungeonMeta = null;
+    this.moistureMap = new Float32Array(this.gridW * this.gridH);
+    this.tempMap = new Float32Array(this.gridW * this.gridH);
     this.themeId = "sovereign_atlas";
     this.seed = 4207;
     this.archetype = "crown_spine";
@@ -240,6 +246,7 @@ export class CartographyEngine {
       showFrame: true,
       showCompass: true,
       showScaleBar: true,
+      showLegend: false,
       showRhumbLines: true,
       showRipples: true,
       showLabels: true,
@@ -541,12 +548,197 @@ export class CartographyEngine {
     return this.heightmap[gy * this.gridW + gx];
   }
 
+  // Blueprint Part II.2: Wind-Belt + Orographic Rain-Shadow Climate Model
+  computeClimateModel() {
+    const gw = this.gridW;
+    const gh = this.gridH;
+    this.tempMap = new Float32Array(gw * gh);
+    this.moistureMap = new Float32Array(gw * gh);
+
+    for (let gy = 0; gy < gh; gy++) {
+      const yNorm = gy / Math.max(1, gh - 1);
+      // Mid-latitude westerlies (W->E) in top/bottom 30-60%, equatorial trades (E->W) near center
+      const lat = Math.abs(yNorm - 0.55) * 2.0; // 0 = warm south-mid, 1 = polar north
+      const blowEast = yNorm < 0.62;
+      let cloud = 1.0;
+
+      for (let step = 0; step < gw; step++) {
+        const gx = blowEast ? step : gw - 1 - step;
+        const idx = gy * gw + gx;
+        const h = this.heightmap[idx];
+        const elev = Math.max(0, h - this.seaLevel);
+
+        // Temperature: latitude gradient + altitude lapse rate
+        const temp = Math.max(0, Math.min(1, 0.92 - lat * 0.72 - elev * 1.35));
+        this.tempMap[idx] = temp;
+
+        if (h <= this.seaLevel) {
+          cloud = Math.min(1.0, cloud + 0.14);
+          this.moistureMap[idx] = 1.0;
+        } else {
+          const prevGx = blowEast ? Math.max(0, gx - 1) : Math.min(gw - 1, gx + 1);
+          const prevH = this.heightmap[gy * gw + prevGx];
+          const rise = Math.max(0, h - prevH);
+          // Orographic uplift dumps rain on windward slope, drying leeward rain-shadow!
+          const rain = Math.min(cloud, 0.012 + rise * 4.2 + elev * 0.03);
+          const localM = Math.max(0.05, Math.min(1.0, cloud * 0.75 + rise * 3.5));
+          this.moistureMap[idx] = localM;
+          cloud = Math.max(0.08, cloud - rain * 0.92);
+        }
+      }
+    }
+
+    // Subtle watercolor Whittaker climate wash on biomeCanvas (keeps parchment texture crisp)
+    const bctx = this.biomeCtx;
+    bctx.save();
+    for (let gy = 4; gy < gh - 4; gy += 6) {
+      for (let gx = 4; gx < gw - 4; gx += 6) {
+        const idx = gy * gw + gx;
+        const h = this.heightmap[idx];
+        if (h <= this.seaLevel + 0.015) continue;
+        const t = this.tempMap[idx];
+        const m = this.moistureMap[idx];
+        let col = null;
+        if (t < 0.30) col = "rgba(226, 238, 246, 0.14)"; // Tundra / snow
+        else if (m > 0.62) col = "rgba(96, 134, 72, 0.12)"; // Lush windward green
+        else if (m < 0.32 && t > 0.55) col = "rgba(212, 176, 108, 0.14)"; // Rain-shadow steppe/desert
+        if (col) {
+          const mx = (gx / gw) * this.mapW;
+          const my = (gy / gh) * this.mapH;
+          const rad = 52;
+          const g = bctx.createRadialGradient(mx, my, 4, mx, my, rad);
+          g.addColorStop(0, col);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          bctx.fillStyle = g;
+          bctx.beginPath();
+          bctx.arc(mx, my, rad, 0, Math.PI * 2);
+          bctx.fill();
+        }
+      }
+    }
+    bctx.restore();
+  }
+
+  sampleClimate(mapX, mapY) {
+    const gx = Math.max(0, Math.min(this.gridW - 1, Math.floor((mapX / this.mapW) * this.gridW)));
+    const gy = Math.max(0, Math.min(this.gridH - 1, Math.floor((mapY / this.mapH) * this.gridH)));
+    const idx = gy * this.gridW + gx;
+    return {
+      temp: this.tempMap ? this.tempMap[idx] : 0.5,
+      moisture: this.moistureMap ? this.moistureMap[idx] : 0.5,
+    };
+  }
+
+  // Blueprint Part III.1: Tobler's Hiking Function Least-Cost A* Road Router
+  routeToblerRoad(a, b, reuseSet = new Set()) {
+    const cols = 80;
+    const rows = 50;
+    const cellW = this.mapW / cols;
+    const cellH = this.mapH / rows;
+    const toCell = (p) => ({
+      c: Math.max(1, Math.min(cols - 2, Math.floor(p.x / cellW))),
+      r: Math.max(1, Math.min(rows - 2, Math.floor(p.y / cellH))),
+    });
+    const start = toCell(a);
+    const goal = toCell(b);
+    const key = (c, r) => r * cols + c;
+
+    const gScore = new Float32Array(cols * rows).fill(1e9);
+    const cameFrom = new Int32Array(cols * rows).fill(-1);
+    const closed = new Uint8Array(cols * rows);
+    const startK = key(start.c, start.r);
+    const goalK = key(goal.c, goal.r);
+    gScore[startK] = 0;
+
+    // Lightweight open list (fast on 80x50 grid)
+    const open = [{ k: startK, c: start.c, r: start.r, f: Math.hypot(goal.c - start.c, goal.r - start.r) }];
+    const dirs = [
+      [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+      [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414],
+    ];
+
+    let found = false;
+    let iters = 0;
+    while (open.length && iters++ < 1800) {
+      let bestIdx = 0;
+      for (let i = 1; i < open.length; i++) {
+        if (open[i].f < open[bestIdx].f) bestIdx = i;
+      }
+      const cur = open.splice(bestIdx, 1)[0];
+      if (cur.k === goalK) { found = true; break; }
+      if (closed[cur.k]) continue;
+      closed[cur.k] = 1;
+
+      const hCur = this.sampleHeight((cur.c + 0.5) * cellW, (cur.r + 0.5) * cellH);
+      for (const [dc, dr, dist] of dirs) {
+        const nc = cur.c + dc;
+        const nr = cur.r + dr;
+        if (nc < 1 || nc >= cols - 1 || nr < 1 || nr >= rows - 1) continue;
+        const nk = key(nc, nr);
+        if (closed[nk]) continue;
+
+        const hNext = this.sampleHeight((nc + 0.5) * cellW, (nr + 0.5) * cellH);
+        let stepCost;
+        if (hNext <= this.seaLevel) {
+          stepCost = 28.0 * dist; // Strongly avoid ocean crossing
+        } else {
+          const slope = Math.abs(hNext - hCur) * 8.0;
+          // Tobler's hiking speed W = 6 * exp(-3.5 * |slope + 0.05|)
+          const speed = Math.max(0.25, 6.0 * Math.exp(-3.5 * Math.abs(slope + 0.05)));
+          const elevPenalty = hNext > this.seaLevel + 0.24 ? 2.4 : 1.0;
+          stepCost = (dist * (6.0 / speed)) * elevPenalty;
+          // Road-reuse discount so branches merge into Imperial trunk highways!
+          if (reuseSet.has(nk)) stepCost *= 0.42;
+        }
+
+        const tentative = gScore[cur.k] + stepCost;
+        if (tentative < gScore[nk]) {
+          cameFrom[nk] = cur.k;
+          gScore[nk] = tentative;
+          const hEst = Math.hypot(goal.c - nc, goal.r - nr);
+          open.push({ k: nk, c: nc, r: nr, f: tentative + hEst });
+        }
+      }
+    }
+
+    if (!found || gScore[goalK] > 42) return null; // Too much ocean between them
+
+    const rawPts = [];
+    let k = goalK;
+    while (k !== -1) {
+      reuseSet.add(k);
+      const r = Math.floor(k / cols);
+      const c = k % cols;
+      rawPts.push({ x: (c + 0.5) * cellW, y: (r + 0.5) * cellH });
+      k = cameFrom[k];
+    }
+    rawPts.reverse();
+    rawPts[0] = { x: a.x, y: a.y + 8 };
+    rawPts[rawPts.length - 1] = { x: b.x, y: b.y + 8 };
+
+    // Subsample & 1-pass Chaikin smooth for graceful cartographic curves
+    const sub = rawPts.filter((_, i) => i === 0 || i === rawPts.length - 1 || i % 2 === 0);
+    if (sub.length < 3) return sub;
+    const smooth = [sub[0]];
+    for (let i = 0; i < sub.length - 1; i++) {
+      smooth.push({ x: sub[i].x * 0.72 + sub[i + 1].x * 0.28, y: sub[i].y * 0.72 + sub[i + 1].y * 0.28 });
+      smooth.push({ x: sub[i].x * 0.28 + sub[i + 1].x * 0.72, y: sub[i].y * 0.28 + sub[i + 1].y * 0.72 });
+    }
+    smooth.push(sub[sub.length - 1]);
+    return smooth;
+  }
+
   autoPopulateFeatures(seed, customGazetteer = null) {
     const rng = new SeededRNG(seed + 555);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
     this.stamps = [];
     this.splines = [];
     this.labels = [];
+    this.dungeonFeatures = [];
+    this.dungeonMeta = null;
+
+    // Compute Wind-Belt + Orographic Rain-Shadow Climate Model first!
+    this.computeClimateModel();
 
     const mtnPool = this.culture === "desert"
       ? STAMP_CATALOG.filter((s) => s.category === "mountains" && (s.props.mesa || !s.props.snow))
@@ -639,42 +831,68 @@ export class CartographyEngine {
     // 3. Generate Hydrologically Sound, Smoothed Source-to-Sea Rivers!
     this.generateHydrologicalRivers(seed, peakStarts);
 
-    // 4. Place Climate-Coherent Forests / Taiga / Oasis / Swamp in lowlands
+    // 4. Place Wind-Shadow & Whittaker Climate-Coherent Forests / Taiga / Oasis / Swamp
     const forestSpots = [];
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 920; i++) {
       const x = rng.range(100, this.mapW - 100);
       const y = rng.range(100, this.mapH - 100);
       const h = this.sampleHeight(x, y);
       if (h > this.seaLevel + 0.04 && h < this.seaLevel + 0.15 && !tooClose(x, y, 36)) {
-        const yNorm = y / this.mapH;
+        const { temp, moisture } = this.sampleClimate(x, y);
+        // Rain-shadow dry leeward plains stay open grassland/steppe instead of dense forest!
+        if (moisture < 0.28 && this.culture !== "desert" && rng.next() < 0.72) continue;
         const fDef = this.culture === "desert" && nbOasis
           ? nbOasis
           : this.culture === "gothic" && nbSwamp
             ? nbSwamp
-            : (this.culture === "nordic" || yNorm < 0.34) && nbTaiga
+            : (this.culture === "nordic" || temp < 0.36) && nbTaiga
               ? nbTaiga
-              : nbForest || rng.pick(oakStamps);
+              : (moisture > 0.78 && h < this.seaLevel + 0.075 && nbSwamp)
+                ? nbSwamp
+                : nbForest || rng.pick(oakStamps);
         addStamp(fDef, x, y, rng.range(0.32, 0.44));
         if (forestSpots.length < 4) forestSpots.push({ x, y });
       }
     }
 
-    // 5. Place Capitals, Castles, Towns & Ancient Ruins with UNIQUE Gazetteer Names!
+    // 5. Place Capitals, Castles, Towns & Ancient Ruins with Plausible Site Reasons & UNIQUE Gazetteer Names!
+    const rivers = this.splines.filter((s) => s.type === "river");
+    const classifySiteReason = (x, y, h) => {
+      const nearRiver = rivers.some((rv) => rv.points.some((p) => Math.hypot(p.x - x, p.y - y) < 88));
+      let nearCoast = false;
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
+        if (this.sampleHeight(x + Math.cos(ang) * 58, y + Math.sin(ang) * 58) <= this.seaLevel) {
+          nearCoast = true;
+          break;
+        }
+      }
+      if (nearRiver && nearCoast) return "River Estuary & Sheltered Natural Harbor";
+      if (nearRiver) return "River Ford & Inland Trade Crossing";
+      if (nearCoast) return "Protected Coastal Bay & Sea Trade Port";
+      if (h > this.seaLevel + 0.12) return "Defensible Highland Citadel & Pass Watch";
+      return "Fertile Windward Valley & Crossroads";
+    };
+
     const cities = [];
-    for (let i = 0; i < 450 && cities.length < 7; i++) {
+    for (let i = 0; i < 520 && cities.length < 7; i++) {
       const x = rng.range(160, this.mapW - 160);
       const y = rng.range(160, this.mapH - 160);
       const h = this.sampleHeight(x, y);
       if (h > this.seaLevel + 0.03 && h < this.seaLevel + 0.17 && !cities.some((c) => Math.hypot(c.x - x, c.y - y) < 185)) {
+        const reason = classifySiteReason(x, y, h);
+        // Prefer water/coast sites for the first 4 major settlements
+        if (cities.length < 4 && !reason.includes("River") && !reason.includes("Coastal") && i < 360) continue;
         const usePaintedCap = cities.length < 2 && nbCitadel;
         const pool = cities.length < 2 ? capStamps : cities.length < 4 ? castleStamps : townStamps;
         const st = addStamp(usePaintedCap ? nbCitadel : rng.pick(pool), x, y, usePaintedCap ? 0.68 : cities.length < 2 ? 0.62 : 0.54);
+        st.siteReason = reason;
         const name = (customGazetteer?.cities?.[cities.length]) || forge.settlementName({ yNorm: y / this.mapH });
-        cities.push({ x, y, name, major: cities.length < 2 });
+        cities.push({ x, y, name, major: cities.length < 2, siteReason: reason });
         this.labels.push({
           id: `lb_${st.id}`,
           text: name,
-          x,
+          x: x + 6,
           y: y + 36,
           style: "city",
           size: cities.length < 2 ? 15 : 12,
@@ -684,7 +902,7 @@ export class CartographyEngine {
       }
     }
 
-    // Place 2–3 atmospheric ruins/landmarks
+    // Place 2-3 atmospheric ruins/landmarks
     for (let i = 0; i < 120 && placed.filter((p) => p.cat === "ruins").length < 2; i++) {
       const x = rng.range(150, this.mapW - 150);
       const y = rng.range(150, this.mapH - 150);
@@ -694,18 +912,24 @@ export class CartographyEngine {
       }
     }
 
-    // Connect nearby cities with dashed Imperial Roads
+    // Connect nearby cities via Tobler's Hiking Function Least-Cost A* Imperial Roads (with Trunk Reuse!)
+    const roadReuseSet = new Set();
     for (let i = 0; i < cities.length - 1; i++) {
       const a = cities[i];
-      const b = cities[i + 1];
-      if (Math.hypot(a.x - b.x, a.y - b.y) < 420) {
-        const mx = (a.x + b.x) * 0.5 + rng.range(-35, 35);
-        const my = (a.y + b.y) * 0.5 + rng.range(-35, 35);
-        if (this.sampleHeight(mx, my) > this.seaLevel) {
+      // Connect to nearest unlinked neighbor within 520px
+      let bestB = null;
+      let bestD = 520;
+      for (let j = i + 1; j < cities.length; j++) {
+        const d = Math.hypot(a.x - cities[j].x, a.y - cities[j].y);
+        if (d < bestD) { bestD = d; bestB = cities[j]; }
+      }
+      if (bestB) {
+        const pts = this.routeToblerRoad(a, bestB, roadReuseSet);
+        if (pts && pts.length >= 2) {
           this.splines.push({
             id: `rd_${i}`,
             type: "road",
-            points: [{ x: a.x, y: a.y + 8 }, { x: mx, y: my }, { x: b.x, y: b.y + 8 }],
+            points: pts,
             width: 2.2,
           });
         }
@@ -1044,13 +1268,18 @@ export class CartographyEngine {
   }
 
   // ==========================================================================
-  // 2C. Procedural DUNGEON BUILDER (Stone Rooms, Corridors, Walls, Torches & Purpose Rooms)
+  // 2C. Jaquays-Style ("Xandered") DUNGEON BUILDER (Blueprint Part IV & VII.5)
+  // Guaranteed >=2 Loops, >=2 Entrances, 3 Wall Styles (Dark VTT / Dyson Crosshatch / Solid Poche),
+  // Standard Architectural Doors + DM-Only Secret Doors [S] & Traps [T]!
   // ==========================================================================
-  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true } = {}) {
+  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true, wallStyle = null } = {}) {
     this.studioMode = "dungeon";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "gothic";
-    this.settings.showGrid = "square";
+    if (wallStyle) this.dungeonWallStyle = wallStyle;
+    const style = this.dungeonWallStyle || "dark_vtt";
+    this.settings.showGrid = style === "dyson_crosshatch" ? "none" : "square";
+
     const rng = new SeededRNG(this.seed);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
     const dungBatch = customDungeonBatch && customDungeonBatch.mode === "dungeon" ? customDungeonBatch : forge.generateDungeonBatch(8);
@@ -1060,73 +1289,157 @@ export class CartographyEngine {
     this.stamps = [];
     this.splines = [];
     this.labels = [];
+    this.dungeonFeatures = [];
 
-    const octx = this.modeOverlayCtx;
-    octx.clearRect(0, 0, this.mapW, this.mapH);
-
-    octx.save();
-    octx.fillStyle = "#19181A";
-    octx.fillRect(0, 0, this.mapW, this.mapH);
-    octx.strokeStyle = "rgba(255, 240, 210, 0.05)";
-    octx.lineWidth = 1;
-    for (let i = -this.mapH; i < this.mapW; i += 24) {
-      octx.beginPath();
-      octx.moveTo(i, 0);
-      octx.lineTo(i + this.mapH, this.mapH);
-      octx.stroke();
-    }
-
+    // 1. Place 8 function-sized chambers snapped to 32px (5ft) grid (varied proportions, never identical boxes)
+    const sizeProfiles = [
+      [5, 4], [7, 5], [5, 5], [8, 5],
+      [4, 4], [6, 4], [5, 6], [7, 6],
+    ];
     const rooms = [];
-    for (let tries = 0; tries < 90 && rooms.length < 8; tries++) {
-      const rw = Math.floor(rng.range(4, 9)) * 32;
-      const rh = Math.floor(rng.range(4, 7)) * 32;
+    for (let tries = 0; tries < 220 && rooms.length < 8; tries++) {
+      const prof = sizeProfiles[rooms.length % sizeProfiles.length];
+      const rw = (prof[0] + Math.floor(rng.range(-1, 2))) * 32;
+      const rh = (prof[1] + Math.floor(rng.range(-1, 2))) * 32;
       const rx = Math.floor(rng.range(4, (this.mapW - rw) / 32 - 4)) * 32;
       const ry = Math.floor(rng.range(5, (this.mapH - rh) / 32 - 4)) * 32;
-      if (rooms.some((r) => rx < r.x + r.w + 48 && rx + rw + 48 > r.x && ry < r.y + r.h + 48 && ry + rh + 48 > r.y)) {
+      if (rooms.some((r) => rx < r.x + r.w + 52 && rx + rw + 52 > r.x && ry < r.y + r.h + 52 && ry + rh + 52 > r.y)) {
         continue;
       }
-      rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: rx + rw * 0.5, cy: ry + rh * 0.5 });
+      rooms.push({ id: rooms.length, x: rx, y: ry, w: rw, h: rh, cx: rx + rw * 0.5, cy: ry + rh * 0.5 });
     }
 
-    const drawFlagstoneRect = (x, y, w, h) => {
-      octx.fillStyle = "#3E3934";
-      octx.fillRect(x - 10, y - 10, w + 20, h + 20);
-      octx.strokeStyle = "#0E0D0C";
-      octx.lineWidth = 3;
-      octx.strokeRect(x - 10, y - 10, w + 20, h + 20);
-      octx.fillStyle = "#8D8475";
-      octx.fillRect(x, y, w, h);
-      octx.strokeStyle = "rgba(35, 28, 22, 0.34)";
-      octx.lineWidth = 1;
-      for (let tx = x; tx < x + w; tx += 32) {
-        for (let ty = y; ty < y + h; ty += 32) {
-          octx.strokeRect(tx, ty, Math.min(32, x + w - tx), Math.min(32, y + h - ty));
-        }
-      }
+    // 2. Build Minimum Spanning Tree (connected spine) + >=2 Loop Shortcuts (Xandered cyclomatic E - V + 1 >= 2!)
+    const edges = [];
+    const edgeSet = new Set();
+    const addEdge = (u, v, isSecret = false) => {
+      const k = u < v ? `${u}-${v}` : `${v}-${u}`;
+      if (u === v || edgeSet.has(k)) return false;
+      edgeSet.add(k);
+      edges.push({ u, v, isSecret });
+      return true;
     };
 
-    for (let i = 1; i < rooms.length; i++) {
-      const a = rooms[i - 1];
-      const b = rooms[i];
-      const cw = 48;
-      const x1 = Math.min(a.cx, b.cx);
-      const x2 = Math.max(a.cx, b.cx);
-      const y1 = Math.min(a.cy, b.cy);
-      const y2 = Math.max(a.cy, b.cy);
-      drawFlagstoneRect(x1 - cw * 0.5, a.cy - cw * 0.5, x2 - x1 + cw, cw);
-      drawFlagstoneRect(b.cx - cw * 0.5, y1 - cw * 0.5, cw, y2 - y1 + cw);
+    if (rooms.length > 1) {
+      const inTree = new Set([0]);
+      while (inTree.size < rooms.length) {
+        let bestU = -1, bestV = -1, bestD = 1e9;
+        for (const u of inTree) {
+          for (let v = 0; v < rooms.length; v++) {
+            if (inTree.has(v)) continue;
+            const d = Math.hypot(rooms[u].cx - rooms[v].cx, rooms[u].cy - rooms[v].cy);
+            if (d < bestD) { bestD = d; bestU = u; bestV = v; }
+          }
+        }
+        if (bestU !== -1) {
+          addEdge(bestU, bestV, false);
+          inTree.add(bestV);
+        } else break;
+      }
+
+      // Add 2-3 loop shortcuts between spatially close rooms not yet directly linked!
+      const candidates = [];
+      for (let i = 0; i < rooms.length; i++) {
+        for (let j = i + 1; j < rooms.length; j++) {
+          const k = `${i}-${j}`;
+          if (!edgeSet.has(k)) {
+            candidates.push({ u: i, v: j, d: Math.hypot(rooms[i].cx - rooms[j].cx, rooms[i].cy - rooms[j].cy) });
+          }
+        }
+      }
+      candidates.sort((a, b) => a.d - b.d);
+      let loopsAdded = 0;
+      for (const cand of candidates) {
+        if (loopsAdded >= 3) break;
+        // Mark the 2nd loop as a DM-Only Secret Shortcut!
+        addEdge(cand.u, cand.v, loopsAdded === 1);
+        loopsAdded++;
+      }
     }
 
-    for (const r of rooms) {
-      drawFlagstoneRect(r.x, r.y, r.w, r.h);
-      const glow = octx.createRadialGradient(r.cx, r.cy, 12, r.cx, r.cy, Math.max(r.w, r.h) * 0.65);
-      glow.addColorStop(0, "rgba(255, 198, 108, 0.34)");
-      glow.addColorStop(1, "rgba(0, 0, 0, 0.18)");
-      octx.fillStyle = glow;
-      octx.fillRect(r.x, r.y, r.w, r.h);
+    // Verify BFS reachability from Room 0
+    const adj = Array.from({ length: rooms.length }, () => []);
+    for (const e of edges) { adj[e.u].push(e.v); adj[e.v].push(e.u); }
+    const visited = new Set([0]);
+    const q = [0];
+    while (q.length) {
+      const u = q.shift();
+      for (const v of adj[u]) {
+        if (!visited.has(v)) { visited.add(v); q.push(v); }
+      }
     }
-    octx.restore();
 
+    // 3. Generate Standard Architectural & DM-Only Dungeon Features
+    // Dual Entrances (DGN-02: Main Entry in Room 0 + Secondary Side/Sewer Entry in furthest peripheral room)
+    let secondEntryIdx = Math.min(rooms.length - 1, 2);
+    if (rooms.length > 2) {
+      let maxD = -1;
+      for (let i = 1; i < rooms.length - 1; i++) {
+        const d = Math.hypot(rooms[i].cx - rooms[0].cx, rooms[i].cy - rooms[0].cy);
+        if (d > maxD) { maxD = d; secondEntryIdx = i; }
+      }
+    }
+    if (rooms[0]) {
+      this.dungeonFeatures.push({ id: "df_ent_1", kind: "stairs_up", x: rooms[0].x + 34, y: rooms[0].y + 34, horizontal: true, dmOnly: false, note: "Main Entrance" });
+    }
+    if (rooms[secondEntryIdx]) {
+      this.dungeonFeatures.push({ id: "df_ent_2", kind: "stairs_up", x: rooms[secondEntryIdx].x + rooms[secondEntryIdx].w - 34, y: rooms[secondEntryIdx].y + 34, horizontal: true, dmOnly: false, note: "Side / Sewer Entry" });
+    }
+
+    // Doors, Portcullises, Secret Doors [S], and Traps [T] along corridors
+    edges.forEach((e, idx) => {
+      const a = rooms[e.u];
+      const b = rooms[e.v];
+      const midX = (a.cx + b.cx) * 0.5;
+      const midY = a.cy;
+      if (e.isSecret) {
+        this.dungeonFeatures.push({
+          id: `df_sec_${idx}`,
+          kind: "secret_door",
+          x: midX,
+          y: midY,
+          horizontal: true,
+          dmOnly: true,
+          note: "Secret Pivot Wall (DC 15 Investigation)",
+        });
+      } else {
+        const kind = idx % 4 === 1 ? "locked_door" : idx % 4 === 2 ? "portcullis" : "door";
+        this.dungeonFeatures.push({
+          id: `df_dr_${idx}`,
+          kind,
+          x: midX,
+          y: midY,
+          horizontal: true,
+          dmOnly: false,
+          note: kind === "locked_door" ? "Iron-Bound Door (DC 14)" : kind === "portcullis" ? "Heavy Portcullis" : "Timber Door",
+        });
+        // Add a DM-only Trap on 2 key passages
+        if (idx === 2 || idx === 4) {
+          this.dungeonFeatures.push({
+            id: `df_trp_${idx}`,
+            kind: "trap",
+            x: b.cx,
+            y: (a.cy + b.cy) * 0.5,
+            horizontal: false,
+            dmOnly: true,
+            note: idx === 2 ? "Pressure-Plate Dart Trap" : "Concealed Pit Trap (20ft)",
+          });
+        }
+      }
+    });
+
+    this.dungeonMeta = {
+      rooms,
+      edges,
+      entrances: rooms.length > 1 ? 2 : 1,
+      reachable: visited.size,
+      wallStyle: style,
+    };
+
+    // 4. Render Dungeon Architecture in the chosen Blueprint Wall Style (Dark VTT / Dyson Crosshatch / Solid Poche)
+    this.renderDungeonArchitecture();
+
+    // 5. Place Painted Dungeon Stamps & Dual-Mode Room Labels (DM Name vs. Player Numbered Key)
     const altarDef = STAMP_BY_ID["nb_dungeon_altar"] || STAMP_CATALOG.find((s) => s.category === "dungeon");
     const circleDef = STAMP_BY_ID["nb_dungeon_circle"] || altarDef;
     const stairsDef = STAMP_BY_ID["nb_dungeon_stairs"] || STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "stairs");
@@ -1136,25 +1449,26 @@ export class CartographyEngine {
     rooms.forEach((r, idx) => {
       if (autoPopulate) {
         if (idx === rooms.length - 1 && altarDef) {
-          this.stamps.push({ id: "dg_altar", stampId: altarDef.id, x: r.cx, y: r.cy + 22, scale: 0.80, rotation: 0, flipX: false, opacity: 1 });
+          this.stamps.push({ id: "dg_altar", stampId: altarDef.id, x: r.cx, y: r.cy + 22, scale: 0.78, rotation: 0, flipX: false, opacity: 1 });
         } else if (idx === rooms.length - 2 && circleDef) {
-          this.stamps.push({ id: "dg_circle", stampId: circleDef.id, x: r.cx, y: r.cy + 18, scale: 0.72, rotation: 0, flipX: false, opacity: 1 });
-        } else if (idx === 0 && stairsDef) {
-          this.stamps.push({ id: "dg_stairs", stampId: stairsDef.id, x: r.cx, y: r.cy + 14, scale: 0.74, rotation: 0, flipX: false, opacity: 1 });
+          this.stamps.push({ id: "dg_circle", stampId: circleDef.id, x: r.cx, y: r.cy + 18, scale: 0.70, rotation: 0, flipX: false, opacity: 1 });
+        } else if ((idx === 0 || idx === secondEntryIdx) && stairsDef) {
+          this.stamps.push({ id: `dg_stairs_${idx}`, stampId: stairsDef.id, x: r.cx, y: r.cy + 14, scale: 0.68, rotation: 0, flipX: false, opacity: 1 });
         } else if (pillarDef && r.w >= 192) {
           this.stamps.push(
-            { id: `dg_p1_${idx}`, stampId: pillarDef.id, x: r.x + 48, y: r.y + 52, scale: 0.58, rotation: 0, flipX: false, opacity: 1 },
-            { id: `dg_p2_${idx}`, stampId: pillarDef.id, x: r.x + r.w - 48, y: r.y + 52, scale: 0.58, rotation: 0, flipX: false, opacity: 1 }
+            { id: `dg_p1_${idx}`, stampId: pillarDef.id, x: r.x + 44, y: r.y + 48, scale: 0.54, rotation: 0, flipX: false, opacity: 1 },
+            { id: `dg_p2_${idx}`, stampId: pillarDef.id, x: r.x + r.w - 44, y: r.y + 48, scale: 0.54, rotation: 0, flipX: false, opacity: 1 }
           );
         }
       }
       this.labels.push({
         id: `dg_lb_${idx}`,
-        text: this.wrapMapLabel(roomNames[idx % roomNames.length], 16),
+        text: this.wrapMapLabel(`${idx + 1}. ${roomNames[idx % roomNames.length]}`, 17),
+        playerText: `${idx + 1}`,
         x: r.cx,
         y: r.y + r.h + 22,
         style: "city",
-        size: 13,
+        size: 12.5,
         curve: 0,
         rotation: 0,
       });
@@ -1163,6 +1477,308 @@ export class CartographyEngine {
     this.mapTitle = dungBatch.title;
     this.mapSubtitle = dungBatch.subtitle;
     this.resolveLabelCollisions();
+    this.dirtyTerrain = true;
+    this.pushHistory();
+    this.render();
+  }
+
+  renderDungeonArchitecture() {
+    if (!this.dungeonMeta || !this.dungeonMeta.rooms) return;
+    const { rooms, edges } = this.dungeonMeta;
+    const style = this.dungeonWallStyle || "dark_vtt";
+    const octx = this.modeOverlayCtx;
+    octx.clearRect(0, 0, this.mapW, this.mapH);
+    octx.save();
+
+    // Background rock mass per style (Blueprint p. 24 & WCAG 2.2 AA Palettes p. 30-31)
+    if (style === "dyson_crosshatch") {
+      octx.fillStyle = "#F7F6F2";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+    } else if (style === "solid_poche") {
+      octx.fillStyle = "#111111";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+    } else {
+      // Dark VTT Edge + Shadow
+      octx.fillStyle = "#14171C";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      octx.strokeStyle = "rgba(216, 207, 188, 0.045)";
+      octx.lineWidth = 1;
+      for (let i = -this.mapH; i < this.mapW; i += 24) {
+        octx.beginPath();
+        octx.moveTo(i, 0);
+        octx.lineTo(i + this.mapH, this.mapH);
+        octx.stroke();
+      }
+    }
+
+    // Build unified corridor + room rect list
+    const rects = [];
+    const cw = 48;
+    for (const e of edges) {
+      // In Player Handout mode, secret passages are NOT carved into the visible map!
+      if (e.isSecret && this.viewMode === "player") continue;
+      const a = rooms[e.u];
+      const b = rooms[e.v];
+      const x1 = Math.min(a.cx, b.cx);
+      const x2 = Math.max(a.cx, b.cx);
+      const y1 = Math.min(a.cy, b.cy);
+      const y2 = Math.max(a.cy, b.cy);
+      rects.push({ x: x1 - cw * 0.5, y: a.cy - cw * 0.5, w: x2 - x1 + cw, h: cw, isSecret: e.isSecret });
+      rects.push({ x: b.cx - cw * 0.5, y: y1 - cw * 0.5, w: cw, h: y2 - y1 + cw, isSecret: e.isSecret });
+    }
+    for (const r of rooms) rects.push({ x: r.x, y: r.y, w: r.w, h: r.h, isRoom: true });
+
+    // Pass 1: Dyson Crosshatch Outer Rock Band OR Dark VTT Wall Rim
+    if (style === "dyson_crosshatch") {
+      const rng = new SeededRNG(this.seed + 911);
+      octx.strokeStyle = "#3A3A3A";
+      octx.lineWidth = 1.1;
+      for (const rc of rects) {
+        const pad = 28;
+        const x0 = rc.x - pad, y0 = rc.y - pad, w0 = rc.w + pad * 2, h0 = rc.h + pad * 2;
+        // Draw alternating 3-stroke hand-inked crosshatch clusters around the outer rock band!
+        for (let gx = x0; gx < x0 + w0; gx += 16) {
+          for (let gy = y0; gy < y0 + h0; gy += 16) {
+            if (gx > rc.x - 4 && gx < rc.x + rc.w + 4 && gy > rc.y - 4 && gy < rc.y + rc.h + 4) continue;
+            const horiz = ((Math.floor(gx / 16) + Math.floor(gy / 16)) % 2) === 0;
+            const j = rng.range(-2, 2);
+            for (let s = 0; s < 3; s++) {
+              octx.beginPath();
+              if (horiz) {
+                octx.moveTo(gx + j, gy + s * 4.5 + 2);
+                octx.lineTo(gx + 13 + j, gy + s * 4.5 + 2 + rng.range(-1, 1));
+              } else {
+                octx.moveTo(gx + s * 4.5 + 2, gy + j);
+                octx.lineTo(gx + s * 4.5 + 2 + rng.range(-1, 1), gy + 13 + j);
+              }
+              octx.stroke();
+            }
+          }
+        }
+      }
+      // Heavy black architectural walls
+      octx.fillStyle = "#111111";
+      for (const rc of rects) octx.fillRect(rc.x - 6, rc.y - 6, rc.w + 12, rc.h + 12);
+    } else if (style === "solid_poche") {
+      octx.fillStyle = "#000000";
+      for (const rc of rects) octx.fillRect(rc.x - 8, rc.y - 8, rc.w + 16, rc.h + 16);
+    } else {
+      // Dark VTT crisp wall edge
+      octx.fillStyle = "#0E1013";
+      for (const rc of rects) octx.fillRect(rc.x - 10, rc.y - 10, rc.w + 20, rc.h + 20);
+      octx.strokeStyle = "#D8CFBC";
+      octx.lineWidth = 2.2;
+      for (const rc of rects) octx.strokeRect(rc.x - 4, rc.y - 4, rc.w + 8, rc.h + 8);
+    }
+
+    // Pass 2: Clean Interior Floors + 5ft Grid
+    for (const rc of rects) {
+      if (style === "dyson_crosshatch") {
+        octx.fillStyle = rc.isSecret ? "#EFECE2" : "#FFFFFF";
+        octx.fillRect(rc.x, rc.y, rc.w, rc.h);
+        octx.strokeStyle = "rgba(78, 120, 152, 0.42)"; // Classic Dyson Blue 5ft Grid (#4E7898)
+        octx.lineWidth = 0.9;
+      } else if (style === "solid_poche") {
+        octx.fillStyle = rc.isSecret ? "#DFD2B8" : "#F3E9D2";
+        octx.fillRect(rc.x, rc.y, rc.w, rc.h);
+        octx.strokeStyle = "rgba(43, 33, 24, 0.24)";
+        octx.lineWidth = 0.9;
+      } else {
+        octx.fillStyle = rc.isSecret ? "#4B443E" : "#3A404B";
+        octx.fillRect(rc.x, rc.y, rc.w, rc.h);
+        octx.strokeStyle = "rgba(216, 207, 188, 0.18)";
+        octx.lineWidth = 0.9;
+      }
+      for (let tx = rc.x; tx < rc.x + rc.w; tx += 32) {
+        for (let ty = rc.y; ty < rc.y + rc.h; ty += 32) {
+          octx.strokeRect(tx, ty, Math.min(32, rc.x + rc.w - tx), Math.min(32, rc.y + rc.h - ty));
+        }
+      }
+      if (rc.isSecret) {
+        octx.save();
+        octx.strokeStyle = "#C94A38";
+        octx.lineWidth = 1.6;
+        octx.setLineDash([5, 4]);
+        octx.strokeRect(rc.x + 2, rc.y + 2, rc.w - 4, rc.h - 4);
+        octx.restore();
+      }
+    }
+
+    // Pass 3: Warm Torchlight Radial Glow for Dark VTT
+    if (style === "dark_vtt") {
+      for (const r of rooms) {
+        const glow = octx.createRadialGradient(r.cx, r.cy, 12, r.cx, r.cy, Math.max(r.w, r.h) * 0.68);
+        glow.addColorStop(0, "rgba(255, 198, 108, 0.28)");
+        glow.addColorStop(1, "rgba(0, 0, 0, 0.16)");
+        octx.fillStyle = glow;
+        octx.fillRect(r.x, r.y, r.w, r.h);
+      }
+    }
+    octx.restore();
+  }
+
+  // ==========================================================================
+  // 2D-ALT. Procedural TOWN / VILLAGE BUILDER (Blueprint Part VII.4)
+  // Single Anchor (River Ford + Crossroads Green), Sparse Lots, Orchards & Breathing Room!
+  // ==========================================================================
+  generateVillage({ seed = cryptoSeed(), culture = "mixed", autoPopulate = true } = {}) {
+    this.studioMode = "village";
+    this.seed = Number(seed) || cryptoSeed();
+    this.culture = culture || "mixed";
+    this.dungeonFeatures = [];
+    this.dungeonMeta = null;
+    this.settings.showGrid = "none";
+
+    const rng = new SeededRNG(this.seed);
+    const forge = new GazetteerForge(cryptoSeed(), this.culture);
+    const villageName = forge.settlementName({ yNorm: 0.5 });
+
+    this.heightmap.fill(0.58);
+    this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
+    this.stamps = [];
+    this.splines = [];
+    this.labels = [];
+
+    const octx = this.modeOverlayCtx;
+    octx.clearRect(0, 0, this.mapW, this.mapH);
+    octx.save();
+
+    // Soft pastoral meadow backdrop
+    octx.fillStyle = this.theme.id === "obsidian_folio" ? "#262B22" : "#CBD4A6";
+    octx.fillRect(0, 0, this.mapW, this.mapH);
+
+    // Subtle cultivated fields & pastures around the village perimeter
+    const fieldColors = this.theme.id === "obsidian_folio"
+      ? ["rgba(110,124,78,0.22)", "rgba(138,118,74,0.22)"]
+      : ["rgba(162,178,108,0.45)", "rgba(208,188,128,0.42)", "rgba(138,162,98,0.38)"];
+    for (let i = 0; i < 9; i++) {
+      const fx = rng.range(120, this.mapW - 340);
+      const fy = rng.range(120, this.mapH - 260);
+      const fw = rng.range(160, 260);
+      const fh = rng.range(110, 170);
+      octx.save();
+      octx.translate(fx + fw * 0.5, fy + fh * 0.5);
+      octx.rotate(rng.range(-0.22, 0.22));
+      octx.fillStyle = rng.pick(fieldColors);
+      octx.fillRect(-fw * 0.5, -fh * 0.5, fw, fh);
+      // Plough furrow lines
+      octx.strokeStyle = "rgba(72, 62, 38, 0.14)";
+      octx.lineWidth = 1;
+      for (let ly = -fh * 0.45; ly < fh * 0.45; ly += 10) {
+        octx.beginPath();
+        octx.moveTo(-fw * 0.46, ly);
+        octx.lineTo(fw * 0.46, ly);
+        octx.stroke();
+      }
+      octx.strokeStyle = "rgba(68, 56, 36, 0.32)";
+      octx.lineWidth = 1.4;
+      octx.strokeRect(-fw * 0.5, -fh * 0.5, fw, fh);
+      octx.restore();
+    }
+
+    // Winding village creek flowing N-S through the eastern edge
+    const creekPts = [];
+    const creekX = this.mapW * 0.64;
+    for (let y = 20; y <= this.mapH - 20; y += 70) {
+      creekPts.push({ x: creekX + Math.sin(y * 0.008 + this.seed) * 65, y });
+    }
+    this.splines.push({ id: "vil_creek", type: "river", points: creekPts, width: 8.5 });
+
+    // Village Crossroads Green & Dirt Lanes converging on the ford/bridge
+    const gx = this.mapW * 0.46;
+    const gy = this.mapH * 0.50;
+    octx.fillStyle = "rgba(182, 162, 122, 0.72)";
+    octx.beginPath();
+    octx.ellipse(gx, gy, 74, 52, 0, 0, Math.PI * 2);
+    octx.fill();
+    octx.strokeStyle = "rgba(86, 68, 44, 0.42)";
+    octx.lineWidth = 2;
+    octx.stroke();
+
+    // Dirt roads radiating out from the crossroads green (including across the creek bridge)
+    const lanes = [
+      [{ x: 60, y: gy + rng.range(-80, 80) }, { x: gx - 160, y: gy - 15 }, { x: gx, y: gy }],
+      [{ x: gx, y: gy }, { x: creekX, y: gy + 12 }, { x: this.mapW - 60, y: gy + rng.range(-60, 60) }],
+      [{ x: gx + rng.range(-60, 60), y: 60 }, { x: gx - 18, y: gy - 140 }, { x: gx, y: gy }],
+      [{ x: gx, y: gy }, { x: gx + 24, y: gy + 180 }, { x: gx + rng.range(-80, 80), y: this.mapH - 60 }],
+    ];
+    lanes.forEach((pts, i) => {
+      this.splines.push({ id: `vil_rd_${i}`, type: "road", points: pts, width: 3.4 });
+    });
+
+    // Timber bridge across the creek
+    octx.fillStyle = "#8C633E";
+    octx.strokeStyle = "#2A1E12";
+    octx.lineWidth = 2;
+    octx.fillRect(creekX - 28, gy - 6, 56, 32);
+    octx.strokeRect(creekX - 28, gy - 6, 56, 32);
+    octx.restore();
+
+    // Sparse, breathing-room village buildings (Inn, Smithy, Mill, Chapel, Cottages, Woodland)
+    const cottageDef = STAMP_BY_ID["nb_topdown_cottage"] || STAMP_BY_ID["nb_city_block"];
+    const manorDef = STAMP_BY_ID["nb_topdown_manor"] || cottageDef;
+    const pavilionDef = STAMP_BY_ID["nb_topdown_pavilion"] || cottageDef;
+    const forestDef = STAMP_BY_ID["nb_forest_pine"] || STAMP_CATALOG.find((s) => s.category === "forests");
+
+    const landmarks = [
+      { name: "THE GOLDEN SHEAF INN", def: manorDef, x: gx - 120, y: gy - 78, scale: 0.66 },
+      { name: "VILLAGE SMITHY", def: pavilionDef, x: gx + 108, y: gy - 82, scale: 0.56 },
+      { name: "OLD CREEK MILL", def: cottageDef, x: creekX - 74, y: gy + 112, scale: 0.62 },
+      { name: "CHAPEL OF DAWN", def: manorDef, x: gx - 135, y: gy + 125, scale: 0.60 },
+    ];
+
+    if (autoPopulate) {
+      landmarks.forEach((lm, idx) => {
+        if (lm.def) {
+          this.stamps.push({ id: `vil_lm_${idx}`, stampId: lm.def.id, x: lm.x, y: lm.y, scale: lm.scale, rotation: 0, flipX: idx % 2 === 1, opacity: 1 });
+        }
+      });
+
+      // 8-10 scattered farmstead cottages with generous yards
+      const placed = landmarks.map((l) => ({ x: l.x, y: l.y }));
+      for (let i = 0; i < 60 && placed.length < 13; i++) {
+        const ang = rng.range(0, Math.PI * 2);
+        const dist = rng.range(165, 340);
+        const cx = gx + Math.cos(ang) * dist * 1.25;
+        const cy = gy + Math.sin(ang) * dist * 0.85;
+        if (cx < 130 || cx > this.mapW - 130 || cy < 130 || cy > this.mapH - 130) continue;
+        if (Math.abs(cx - creekX) < 70) continue;
+        if (placed.some((p) => Math.hypot(p.x - cx, p.y - cy) < 105)) continue;
+        placed.push({ x: cx, y: cy });
+        if (cottageDef) {
+          this.stamps.push({
+            id: `vil_cot_${i}`,
+            stampId: cottageDef.id,
+            x: cx,
+            y: cy,
+            scale: rng.range(0.46, 0.58),
+            rotation: rng.pick([0, 90, -90, 180]),
+            flipX: rng.next() > 0.5,
+            opacity: 1,
+          });
+        }
+      }
+
+      // Perimeter woodland groves & orchard trees
+      for (let i = 0; i < 22; i++) {
+        const ang = rng.range(0, Math.PI * 2);
+        const dist = rng.range(380, 660);
+        const tx = gx + Math.cos(ang) * dist * 1.15;
+        const ty = gy + Math.sin(ang) * dist * 0.72;
+        if (tx > 80 && tx < this.mapW - 80 && ty > 100 && ty < this.mapH - 90 && forestDef) {
+          this.stamps.push({ id: `vil_tr_${i}`, stampId: forestDef.id, x: tx, y: ty, scale: rng.range(0.42, 0.60), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
+        }
+      }
+    }
+
+    this.mapTitle = `VILLAGE OF ${villageName.toUpperCase()}`;
+    this.mapSubtitle = "Crossroads Hamlet & Creek Ford Folio";
+    this.labels.push({ id: "vil_lb_green", text: "VILLAGE GREEN", x: gx, y: gy, style: "region", size: 13, curve: 0, rotation: 0 });
+    landmarks.forEach((lm, idx) => {
+      this.labels.push({ id: `vil_lb_${idx}`, text: this.wrapMapLabel(lm.name, 16), x: lm.x, y: lm.y + 42, style: "city", size: 11.5, curve: 0, rotation: 0 });
+    });
+    this.resolveLabelCollisions();
+
     this.dirtyTerrain = true;
     this.pushHistory();
     this.render();
@@ -1338,12 +1954,44 @@ export class CartographyEngine {
       }
 
       if (reachedSea && pts.length >= 6) {
+        const smoothed = smoothChaikin(pts);
         this.splines.push({
           id: `rv_${Date.now()}_${riversMade}`,
           type: "river",
-          points: smoothChaikin(pts),
-          width: 5.2,
+          points: smoothed,
+          width: 4.8,
         });
+
+        // Spawn 1-2 delicate tributary creeks joining the main trunk for dendritic watershed realism!
+        if (smoothed.length >= 10) {
+          const joinIdx = Math.floor(smoothed.length * rng.range(0.28, 0.56));
+          const joinPt = smoothed[joinIdx];
+          const trunkAng = Math.atan2(
+            smoothed[Math.min(smoothed.length - 1, joinIdx + 2)].y - smoothed[Math.max(0, joinIdx - 2)].y,
+            smoothed[Math.min(smoothed.length - 1, joinIdx + 2)].x - smoothed[Math.max(0, joinIdx - 2)].x
+          );
+          const side = rng.next() > 0.5 ? 1 : -1;
+          const tribAng = trunkAng - side * rng.range(0.75, 1.25) + Math.PI;
+          const tribPts = [joinPt];
+          let tx = joinPt.x, ty = joinPt.y;
+          for (let ts = 0; ts < 5; ts++) {
+            const ang = tribAng + rng.range(-0.28, 0.28);
+            const nx = tx + Math.cos(ang) * 18;
+            const ny = ty + Math.sin(ang) * 18;
+            if (nx < 55 || nx > this.mapW - 55 || ny < 55 || ny > this.mapH - 55) break;
+            if (this.sampleHeight(nx, ny) < this.seaLevel + 0.03) break;
+            tx = nx; ty = ny;
+            tribPts.unshift({ x: tx, y: ty });
+          }
+          if (tribPts.length >= 3) {
+            this.splines.push({
+              id: `rv_trib_${Date.now()}_${riversMade}`,
+              type: "river",
+              points: smoothChaikin(tribPts),
+              width: 2.1,
+            });
+          }
+        }
         riversMade++;
       }
     }
@@ -1652,12 +2300,20 @@ export class CartographyEngine {
       this.drawStamps(ctx);
     }
 
-    // Layer 7B: Unified Aged Parchment Multiply Overglaze + Subtle Folio Spine Crease (Compendium p. 29)
-    ctx.save();
-    ctx.globalCompositeOperation = "multiply";
-    ctx.globalAlpha = this.theme.id === "obsidian_folio" ? 0.08 : 0.22;
-    ctx.drawImage(this.parchmentCanvas, 0, 0);
-    ctx.restore();
+    // Layer 7A: Standard Dungeon Architectural Doors + DM-Only Secret Doors [S] & Traps [T]
+    if (this.studioMode === "dungeon" && this.dungeonFeatures?.length) {
+      this.drawDungeonFeatures(ctx);
+    }
+
+    // Layer 7B: Unified Aged Parchment Multiply Overglaze + Subtle Folio Spine Crease
+    // (Skip overglaze on Dyson Ink Crosshatch so floors stay crisp #FFFFFF)
+    if (!(this.studioMode === "dungeon" && this.dungeonWallStyle === "dyson_crosshatch")) {
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      ctx.globalAlpha = this.theme.id === "obsidian_folio" ? 0.08 : 0.22;
+      ctx.drawImage(this.parchmentCanvas, 0, 0);
+      ctx.restore();
+    }
 
     ctx.save();
     const foldGrad = ctx.createLinearGradient(this.mapW * 0.5 - 24, 0, this.mapW * 0.5 + 24, 0);
@@ -1674,7 +2330,7 @@ export class CartographyEngine {
       this.drawLabels(ctx);
     }
 
-    // Layer 9: Aged Paper Vignette + Ornate Cartographic Border + Compass + Scalebar + Cartouche
+    // Layer 9: Aged Paper Vignette + Ornate Cartographic Border + Compass + Scalebar + Dynamic Legend
     this.drawVignette(ctx);
     if (this.settings.showFrame) {
       this.drawOrnateFrame(ctx);
@@ -1684,6 +2340,9 @@ export class CartographyEngine {
     }
     if (this.settings.showScaleBar) {
       this.drawScaleBar(ctx, 76, this.mapH - 72);
+    }
+    if (this.settings.showLegend) {
+      this.drawMapLegend(ctx, 62, this.mapH - 116);
     }
 
     // Brush preview ring
@@ -1774,26 +2433,61 @@ export class CartographyEngine {
       ctx.lineJoin = "round";
 
       if (sp.type === "river") {
-        // Source-to-mouth tapered river with dark bank outline + inner water highlight!
+        // Painterly 4-pass cartographic river: floodplain depression -> delicate sepia bank ->
+        // ocean-harmonized exponentially tapered water -> sunlit watercolor center shimmer!
         const n = sp.points.length;
+        const maxW = sp.width || 4.8;
+        const [smR, smG, smB] = theme.seaMid;
+        const [ssR, ssG, ssB] = theme.seaShallow;
+        const waterCol = `rgb(${Math.round((smR * 0.55 + ssR * 0.45))}, ${Math.round((smG * 0.55 + ssG * 0.45))}, ${Math.round((smB * 0.55 + ssB * 0.45))})`;
+
+        const widthAt = (t) => {
+          const base = 0.65 + Math.pow(t, 1.45) * maxW;
+          const estuary = t > 0.86 ? ((t - 0.86) / 0.14) * maxW * 0.42 : 0;
+          return base + estuary;
+        };
+
+        // Pass 1: Soft floodplain valley shadow grounding the river into parchment
+        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(0,0,0,0.30)" : "rgba(48,36,22,0.16)";
         for (let i = 0; i < n - 1; i++) {
-          const t = (i + 1) / (n - 1);
-          const w = 1.4 + t * (sp.width || 5.5);
-          const p0 = sp.points[i];
-          const p1 = sp.points[i + 1];
-
-          ctx.strokeStyle = theme.coastInk;
-          ctx.lineWidth = w + 1.8;
+          const t = (i + 0.5) / (n - 1);
+          ctx.lineWidth = widthAt(t) + 3.8;
           ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
+          ctx.moveTo(sp.points[i].x, sp.points[i].y);
+          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
           ctx.stroke();
+        }
 
-          ctx.strokeStyle = theme.riverColor;
-          ctx.lineWidth = w;
+        // Pass 2: Delicate sepia riverbank contour (never a thick black snake border!)
+        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(214,181,110,0.35)" : "rgba(38,28,18,0.40)";
+        for (let i = 0; i < n - 1; i++) {
+          const t = (i + 0.5) / (n - 1);
+          ctx.lineWidth = widthAt(t) + 0.9;
           ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
+          ctx.moveTo(sp.points[i].x, sp.points[i].y);
+          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
+          ctx.stroke();
+        }
+
+        // Pass 3: Ocean-harmonized tapered river water
+        ctx.strokeStyle = waterCol;
+        for (let i = 0; i < n - 1; i++) {
+          const t = (i + 0.5) / (n - 1);
+          ctx.lineWidth = widthAt(t);
+          ctx.beginPath();
+          ctx.moveTo(sp.points[i].x, sp.points[i].y);
+          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
+          ctx.stroke();
+        }
+
+        // Pass 4: Delicate sunlit watercolor center shimmer along wider lower reaches
+        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(180,215,235,0.22)" : "rgba(235,248,252,0.36)";
+        for (let i = Math.floor(n * 0.25); i < n - 1; i++) {
+          const t = (i + 0.5) / (n - 1);
+          ctx.lineWidth = Math.max(0.5, widthAt(t) * 0.28);
+          ctx.beginPath();
+          ctx.moveTo(sp.points[i].x, sp.points[i].y);
+          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
           ctx.stroke();
         }
       } else {
@@ -1826,19 +2520,53 @@ export class CartographyEngine {
         ctx.stroke();
       }
 
-      // Highlight selected spline
+      // Highlight selected spline + draw draggable brass control-point handles!
       if (this.selectedEntity && this.selectedEntity.kind === "spline" && this.selectedEntity.id === sp.id) {
         ctx.strokeStyle = "#F5C451";
         ctx.lineWidth = (sp.width || 3) + 4;
-        ctx.globalAlpha = 0.45;
+        ctx.globalAlpha = 0.40;
         ctx.setLineDash([]);
         ctx.beginPath();
         ctx.moveTo(sp.points[0].x, sp.points[0].y);
         for (let i = 1; i < sp.points.length; i++) ctx.lineTo(sp.points[i].x, sp.points[i].y);
         ctx.stroke();
+
+        ctx.globalAlpha = 1;
+        const handles = this.getSplineHandles(sp);
+        for (const h of handles) {
+          ctx.fillStyle = h.idx === 0 ? "#5ec27a" : h.idx === sp.points.length - 1 ? "#49a6b8" : "#F5C451";
+          ctx.strokeStyle = "#18130c";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(h.pt.x, h.pt.y, h.idx === 0 || h.idx === sp.points.length - 1 ? 6.5 : 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
+  }
+
+  getSplineHandles(sp) {
+    if (!sp || !sp.points || sp.points.length < 2) return [];
+    const n = sp.points.length;
+    const step = Math.max(1, Math.floor((n - 1) / 6));
+    const indices = new Set([0, n - 1]);
+    for (let i = step; i < n - 1; i += step) indices.add(i);
+    return [...indices].sort((a, b) => a - b).map((idx) => ({ idx, pt: sp.points[idx] }));
+  }
+
+  hitTestSplineHandle(mapX, mapY) {
+    if (!this.selectedEntity || this.selectedEntity.kind !== "spline") return null;
+    const sp = this.splines.find((s) => s.id === this.selectedEntity.id);
+    if (!sp) return null;
+    const rad = 14 / Math.max(0.3, this.camera.zoom);
+    for (const h of this.getSplineHandles(sp)) {
+      if (Math.hypot(mapX - h.pt.x, mapY - h.pt.y) <= rad) {
+        return { spline: sp, index: h.idx };
+      }
+    }
+    return null;
   }
 
   drawStamps(ctx) {
@@ -1881,12 +2609,99 @@ export class CartographyEngine {
     }
   }
 
+  setViewMode(mode) {
+    this.viewMode = mode === "player" ? "player" : "dm";
+    if (this.studioMode === "dungeon") this.renderDungeonArchitecture();
+    this.render();
+  }
+
+  setDungeonWallStyle(style) {
+    if (!["dark_vtt", "dyson_crosshatch", "solid_poche"].includes(style)) return;
+    this.dungeonWallStyle = style;
+    if (this.studioMode === "dungeon") {
+      this.settings.showGrid = style === "dyson_crosshatch" ? "none" : "square";
+      this.renderDungeonArchitecture();
+      this.render();
+    }
+  }
+
+  drawDungeonFeatures(ctx) {
+    const isPlayer = this.viewMode === "player";
+    const isLight = this.dungeonWallStyle === "dyson_crosshatch" || this.dungeonWallStyle === "solid_poche";
+    ctx.save();
+    for (const f of this.dungeonFeatures) {
+      if (isPlayer && f.dmOnly) continue; // Blueprint DGN-07: Player view strips secrets & traps!
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      if (f.kind === "door" || f.kind === "locked_door") {
+        ctx.fillStyle = f.kind === "locked_door" ? "#B8863B" : "#C9A26B";
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-10, -5, 20, 10);
+        ctx.strokeRect(-10, -5, 20, 10);
+        if (f.kind === "locked_door") {
+          ctx.fillStyle = "#111111";
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (f.kind === "portcullis") {
+        ctx.strokeStyle = isLight ? "#111111" : "#D8CFBC";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-12, 0); ctx.lineTo(12, 0);
+        ctx.stroke();
+        for (let bx = -10; bx <= 10; bx += 5) {
+          ctx.fillStyle = isLight ? "#111111" : "#D8CFBC";
+          ctx.beginPath(); ctx.arc(bx, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (f.kind === "secret_door") {
+        // DM-Only Secret Door [S] badge
+        ctx.fillStyle = "#C94A38";
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 11px 'Cinzel', sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("S", 0, 0.5);
+      } else if (f.kind === "trap") {
+        // DM-Only Trap [T] diamond badge
+        ctx.fillStyle = "#D47A2A";
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -11); ctx.lineTo(11, 0); ctx.lineTo(0, 11); ctx.lineTo(-11, 0);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#111111";
+        ctx.font = "700 10px 'Cinzel', sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("T", 0, 0.5);
+      } else if (f.kind === "stairs_up") {
+        ctx.strokeStyle = isLight ? "#111111" : "#E5D8BF";
+        ctx.lineWidth = 1.8;
+        for (let i = -8; i <= 8; i += 4) {
+          ctx.beginPath(); ctx.moveTo(i, -9); ctx.lineTo(i, 9); ctx.stroke();
+        }
+        ctx.strokeRect(-11, -10, 22, 20);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   drawLabels(ctx) {
     const theme = this.theme;
+    const isPlayer = this.viewMode === "player";
     for (const lb of this.labels) {
+      if (isPlayer && lb.dmOnly) continue;
       ctx.save();
       ctx.translate(lb.x, lb.y);
-      if (lb.rotation) ctx.rotate(lb.rotation);
+      // Imhof Typography Rule: clamp label rotation to [-90deg, +90deg] so text is never upside down
+      if (lb.rotation) {
+        const clamped = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, lb.rotation));
+        ctx.rotate(clamped);
+      }
 
       const isOcean = lb.style === "ocean";
       const isKingdom = lb.style === "kingdom";
@@ -1899,10 +2714,12 @@ export class CartographyEngine {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      const fill = isOcean ? theme.oceanLabelColor : isKingdom ? theme.accent : theme.ink;
-      const halo = isOcean ? theme.oceanLabelHalo : theme.labelHalo;
+      const isDyson = this.studioMode === "dungeon" && this.dungeonWallStyle === "dyson_crosshatch";
+      const fill = isDyson ? "#111111" : isOcean ? theme.oceanLabelColor : isKingdom ? theme.accent : theme.ink;
+      const halo = isDyson ? "rgba(255,255,255,0.92)" : isOcean ? theme.oceanLabelHalo : theme.labelHalo;
 
-      const text = lb.text || "";
+      // Blueprint DGN-07: Player Handout shows clean room numbers instead of DM room names!
+      const text = (isPlayer && lb.playerText) ? lb.playerText : (lb.text || "");
       const lines = text.split(/\r?\n/);
       const lineH = lb.size * 1.18;
       const startY = -((lines.length - 1) * lineH) * 0.5;
@@ -2123,9 +2940,97 @@ export class CartographyEngine {
     ctx.fillStyle = t.ink;
     ctx.font = "700 10px 'Cinzel', Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText("0", x, y - 7);
-    ctx.fillText("100", x + segW * 2, y - 7);
-    ctx.fillText("200 LEAGUES", x + segW * 4 - 4, y - 7);
+    if (this.studioMode === "dungeon") {
+      ctx.fillText("0", x, y - 7);
+      ctx.fillText("15", x + segW * 2, y - 7);
+      ctx.fillText("30 FT (5FT/SQ)", x + segW * 4 - 12, y - 7);
+    } else if (this.studioMode === "city" || this.studioMode === "village") {
+      ctx.fillText("0", x, y - 7);
+      ctx.fillText("100", x + segW * 2, y - 7);
+      ctx.fillText("200 YARDS", x + segW * 4 - 6, y - 7);
+    } else {
+      ctx.fillText("0", x, y - 7);
+      ctx.fillText("100", x + segW * 2, y - 7);
+      ctx.fillText("200 LEAGUES", x + segW * 4 - 4, y - 7);
+    }
+    ctx.restore();
+  }
+
+  // Blueprint MRG-03: Dynamic Map Legend listing ONLY symbols actually used on the current map!
+  drawMapLegend(ctx, x, bottomY) {
+    const t = this.theme;
+    const items = [];
+    const seen = new Set();
+
+    // Collect distinct stamp categories actually present on the canvas
+    for (const st of this.stamps) {
+      const def = STAMP_BY_ID[st.stampId];
+      if (!def || seen.has(def.category)) continue;
+      seen.add(def.category);
+      const labelMap = {
+        mountains: "Mountain Peaks",
+        hills: "Highlands & Hills",
+        forests: "Woodlands & Timber",
+        settlements: "Cities & Keeps",
+        cities: "Cities & Keeps",
+        castles: "Fortresses",
+        topdown: "District Buildings",
+        ruins: "Ancient Ruins",
+        nautical: "Sea Vessels & Hazards",
+        dungeon: "Dungeon Fixtures",
+      };
+      items.push({ kind: "dot", color: t.accent, text: labelMap[def.category] || def.category });
+      if (items.length >= 5) break;
+    }
+
+    if (this.splines.some((s) => s.type === "river")) items.push({ kind: "river", color: t.riverColor, text: "River & Tributaries" });
+    if (this.splines.some((s) => s.type === "road")) items.push({ kind: "road", color: t.roadColor, text: "Imperial Road / Lane" });
+    if (this.studioMode === "dungeon") {
+      items.push({ kind: "door", color: "#C9A26B", text: "Door / Portcullis" });
+      if (this.viewMode === "dm") {
+        items.push({ kind: "secret", color: "#C94A38", text: "[S] Secret  [T] Trap (DM)" });
+      }
+    }
+    if (!items.length) return;
+
+    const rowH = 20;
+    const boxW = 232;
+    const boxH = 32 + items.length * rowH;
+    const topY = bottomY - boxH;
+
+    ctx.save();
+    ctx.fillStyle = t.id === "obsidian_folio" ? "rgba(24,20,17,0.90)" : "rgba(245,236,214,0.92)";
+    ctx.strokeStyle = t.ink;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x, topY, boxW, boxH);
+    ctx.strokeRect(x, topY, boxW, boxH);
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(x + 4, topY + 4, boxW - 8, boxH - 8);
+
+    ctx.fillStyle = t.ink;
+    ctx.font = "700 11px 'Cinzel', Georgia, serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(this.viewMode === "player" ? "MAP KEY (PLAYER)" : "CARTOGRAPHIC KEY", x + 12, topY + 17);
+
+    items.forEach((it, idx) => {
+      const ry = topY + 34 + idx * rowH;
+      if (it.kind === "river") {
+        ctx.strokeStyle = it.color; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + 12, ry); ctx.lineTo(x + 30, ry); ctx.stroke();
+      } else if (it.kind === "road") {
+        ctx.strokeStyle = it.color; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(x + 12, ry); ctx.lineTo(x + 30, ry); ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (it.kind === "secret") {
+        ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(x + 21, ry, 5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = it.color; ctx.fillRect(x + 15, ry - 4, 12, 8);
+      }
+      ctx.fillStyle = t.ink;
+      ctx.font = "600 10.5px 'Cinzel', Georgia, serif";
+      ctx.fillText(it.text, x + 38, ry);
+    });
     ctx.restore();
   }
 

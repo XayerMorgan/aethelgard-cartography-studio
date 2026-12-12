@@ -212,9 +212,18 @@
           <div class="preset-pills" id="studioModeBtns">
             <button class="preset-pill active" id="btnModeWorld" title="Generate Continental World Atlas">🌍 World</button>
             <button class="preset-pill" id="btnModeCity" title="Generate Walled Medieval City & Harbor">🏰 City</button>
-            <button class="preset-pill" id="btnModeDungeon" title="Generate 5ft Tactical Dungeon Battlemap">🗝 Dungeon</button>
+            <button class="preset-pill" id="btnModeVillage" title="Generate Crossroads Hamlet & Creek Ford Village">🏡 Village</button>
+            <button class="preset-pill" id="btnModeDungeon" title="Generate Xandered 5ft Tactical Dungeon Battlemap">🗝 Dungeon</button>
           </div>
-          <p class="helper-copy" style="font-size:12px;">Click <strong>City</strong> for a walled town &amp; harbor, or <strong>Dungeon</strong> for a torchlit 5ft tactical delve — composed with Nano-Banana Painted LEGO blocks!</p>
+          <div class="field" style="margin-top:6px;">
+            <label for="dungeonWallStyleSelect">Dungeon Wall Style (Blueprint p. 24)</label>
+            <select id="dungeonWallStyleSelect">
+              <option value="dark_vtt">Dark VTT Edge + Torchlight</option>
+              <option value="dyson_crosshatch">Dyson Ink Crosshatch + Blue 5ft Grid</option>
+              <option value="solid_poche">Classic Solid Black Poché</option>
+            </select>
+          </div>
+          <p class="helper-copy" style="font-size:12px;">Switch between <strong>World</strong>, <strong>City</strong>, <strong>Village</strong>, or <strong>Xandered Dungeon</strong> (with guaranteed ≥2 loops, dual entrances &amp; DM/Player layers).</p>
         </div>
 
         <div class="section-card">
@@ -337,6 +346,7 @@
         <span>Zoom: <strong id="hudZoom">100%</strong></span>
         <span>Stamps: <strong id="hudStamps">0</strong></span>
         <button class="hud-pill-btn active" id="btnHudToggleObjects" title="Toggle Objects / Stamps Layer ON or OFF (Clean Rooms / Terrain View)">👁 Objects: ON</button>
+        <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)">🛡 View: DM</button>
         <span>Space+Drag: Pan</span>
       </div>
     </section>
@@ -394,6 +404,7 @@
         <!-- Stamp Editor Card -->
         <div class="section-card hidden" id="inspStamp">
           <div class="section-title"><span id="edStampTitle">Edit Stamp</span></div>
+          <div id="edStampSiteReason" class="helper-copy hidden" style="font-size:11.5px;color:#e8c56b;background:rgba(214,181,110,0.08);padding:6px 8px;border-radius:6px;border:1px solid rgba(214,181,110,0.22);margin-bottom:6px;"></div>
           <div class="field">
             <label for="edStampSwap">Change / Swap Object</label>
             <select id="edStampSwap" title="Swap this placed object to any other painted LEGO stamp"></select>
@@ -426,18 +437,31 @@
         <!-- Spline Editor Card -->
         <div class="section-card hidden" id="inspSpline">
           <div class="section-title"><span>Edit River / Road / Border</span></div>
+          <p class="helper-copy" style="font-size:11.5px;">Drag any <strong>brass handle</strong> to reshape, or drag the <strong>river body</strong> to move it.</p>
           <div class="field">
             <label for="edSplineType">Spline Kind</label>
             <select id="edSplineType">
-              <option value="river">Tapered River</option>
+              <option value="river">Tapered Painted River</option>
               <option value="road">Dashed Imperial Road</option>
               <option value="border">Political Realm Border</option>
             </select>
           </div>
           <div class="field">
-            <div class="field-row"><label for="edSplineW">Stroke Width</label><strong id="valEdSplineW" class="val-readout">4.0 px</strong></div>
-            <input type="range" id="edSplineW" min="1.2" max="12" step="0.4" value="4" />
+            <div class="field-row"><label for="edSplineW">Stroke Width</label><strong id="valEdSplineW" class="val-readout">4.8 px</strong></div>
+            <input type="range" id="edSplineW" min="1.2" max="12" step="0.4" value="4.8" />
           </div>
+          <div class="field">
+            <label>Adjust River / Path Length</label>
+            <div class="field-row">
+              <button class="btn btn-sm" id="btnSplineExtEnd" style="flex:1;justify-content:center;" title="Extend downstream mouth">+ Extend Mouth</button>
+              <button class="btn btn-sm" id="btnSplineTrimEnd" style="flex:1;justify-content:center;" title="Shorten downstream mouth">− Trim Mouth</button>
+            </div>
+            <div class="field-row" style="margin-top:4px;">
+              <button class="btn btn-sm" id="btnSplineExtStart" style="flex:1;justify-content:center;" title="Extend upstream source">+ Extend Source</button>
+              <button class="btn btn-sm" id="btnSplineTrimStart" style="flex:1;justify-content:center;" title="Shorten upstream source">− Trim Source</button>
+            </div>
+          </div>
+          <button class="btn btn-lg-block" id="btnSplineSmooth">〰 Smooth River Curve</button>
           <button class="btn btn-danger-outline btn-lg-block" id="btnDelSpline">🗑 Delete Spline</button>
         </div>
 
@@ -554,6 +578,18 @@
           <button class="btn btn-sm" id="btnCharlieGreet" style="justify-content:center;">🎙 Hear Professor Charlie</button>
         </div>
 
+        <div class="section-card" id="auditCard">
+          <div class="section-title">
+            <span>Cartographic Quality Audit</span>
+            <span id="auditScoreBadge" class="count-badge">100%</span>
+          </div>
+          <div id="auditList" style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;"></div>
+          <div class="field-row" style="margin-top:8px;">
+            <button class="btn btn-sm" id="btnRunAudit" style="flex:1;justify-content:center;">🔍 Re-Audit</button>
+            <button class="btn btn-primary btn-sm" id="btnAutoRepair" style="flex:1;justify-content:center;">⚡ Auto-Repair</button>
+          </div>
+        </div>
+
         <div class="section-card">
           <div class="section-title"><span>Cartographic Layers</span></div>
           <label class="toggle-row"><span>Show Objects / Stamps Layer</span><input type="checkbox" id="lyrStamps" checked /></label>
@@ -563,7 +599,8 @@
           <label class="toggle-row"><span>Navigator Rhumb Lines</span><input type="checkbox" id="lyrRhumb" checked /></label>
           <label class="toggle-row"><span>Ornate Border &amp; Cartouche</span><input type="checkbox" id="lyrFrame" checked /></label>
           <label class="toggle-row"><span>Corner Compass Rose</span><input type="checkbox" id="lyrCompass" checked /></label>
-          <label class="toggle-row"><span>Scale Bar (Leagues)</span><input type="checkbox" id="lyrScale" checked /></label>
+          <label class="toggle-row"><span>Scale Bar (Auto Units)</span><input type="checkbox" id="lyrScale" checked /></label>
+          <label class="toggle-row"><span>Dynamic Map Legend / Key</span><input type="checkbox" id="lyrLegend" /></label>
         </div>
 
         <div class="section-card">
@@ -939,10 +976,19 @@
       </div>
 
       <div class="export-body">
-        <label class="toggle-row" style="background:var(--bg-2);padding:9px 12px;border-radius:8px;border:1px solid var(--border);">
-          <span>👁 Include Objects / Stamps Layer (Uncheck for Clean Rooms / Terrain Only)</span>
-          <input type="checkbox" id="chkExportObjects" checked />
-        </label>
+        <div class="field-row" style="gap:10px;align-items:stretch;">
+          <label class="toggle-row" style="flex:1;background:var(--bg-2);padding:9px 12px;border-radius:8px;border:1px solid var(--border);">
+            <span>👁 Include Objects / Stamps Layer</span>
+            <input type="checkbox" id="chkExportObjects" checked />
+          </label>
+          <div class="field" style="flex:1;margin:0;background:var(--bg-2);padding:7px 12px;border-radius:8px;border:1px solid var(--border);">
+            <label for="expViewMode" style="margin-bottom:3px;">Export Audience (Blueprint DGN-07)</label>
+            <select id="expViewMode">
+              <option value="dm">🛡 DM Annotated (Secrets, Traps &amp; Room Names)</option>
+              <option value="player">🗺 Player Handout (Secrets Hidden, Numbered Keys)</option>
+            </select>
+          </div>
+        </div>
 
         <div class="export-grid">
           <button class="export-card" id="expBtnPng">
