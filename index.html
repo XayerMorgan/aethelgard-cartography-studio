@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aethelgard Cartography Studio — Fantasy Mapmaker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Studio Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-crest">✦</div>
+      <div>
+        <h1>AETHELGARD CARTOGRAPHY STUDIO</h1>
+        <span>Painted Atlas &amp; Pen-and-Ink Engine • 318 Stencils • Local AI</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn btn-primary" id="btnNewRealm" title="Open Stepped Folio Startup Console">✦ New Folio</button>
+      <button class="btn" id="btnQuickClear" title="Instant Clear to Blank Slate (Undoable with Ctrl+Z)" style="border-color:#7d3328;color:#f3b0a6;">⟳ Clear &amp; Start Over</button>
+      <select id="themeSelect" title="Cartographic Style Model">
+        <option value="sovereign_atlas">Sovereign Painted Atlas</option>
+        <option value="world_of_wonder">World of Wonder Atlas</option>
+        <option value="chronicler_vellum">Chronicler's Ink &amp; Vellum</option>
+        <option value="draftsman_ink">Draftsman's Architectural Ink</option>
+        <option value="obsidian_folio">Obsidian Folio / Nightfall</option>
+      </select>
+      <button class="btn" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="btn" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
+      <button class="btn" id="btnFit" title="Fit Map to Screen">⛶ Fit</button>
+      <button class="btn" id="btnSaveJson" title="Save Project JSON">💾 Save</button>
+      <button class="btn" id="btnLoadJson" title="Load Project JSON">📂 Load</button>
+      <input type="file" id="fileLoadJson" accept=".json,.fmap.json" class="hidden" />
+      <button class="btn" id="btnCopyPng" title="Copy high-res map image to clipboard">📋 Copy</button>
+      <button class="btn btn-primary" id="btnExportPng">🖼 Export PNG</button>
+      <a class="btn" href="./help.html" target="_blank" title="Open Cartographer's Field Guide" style="text-decoration:none;">?</a>
+    </div>
+  </header>
+
+  <!-- 4-Column Cartographer Workspace: Visio Tool Rail | Stencil Drawer | Canvas | Inspector & AI -->
+  <main class="workspace">
+    <!-- 1. VISIO-STYLE FANTASY VERTICAL TOOL RAIL -->
+    <nav class="tool-rail" aria-label="Cartographer Tool Palette">
+      <button class="rail-btn" data-tool="select" title="Select, Move & Edit Anything (V) — Double-click any text to edit inline">
+        <span class="rail-key">V</span><span class="rail-ico">✦</span><span class="rail-lbl">Select</span>
+      </button>
+      <button class="rail-btn active" data-tool="stamp" title="Stamp & Scatter Stencils (S)">
+        <span class="rail-key">S</span><span class="rail-ico">⛰</span><span class="rail-lbl">Stamp</span>
+      </button>
+      <button class="rail-btn" data-tool="label" title="Place or Edit Calligraphic Text (T)">
+        <span class="rail-key">T</span><span class="rail-ico">✒</span><span class="rail-lbl">Text</span>
+      </button>
+      <div class="rail-divider"></div>
+      <button class="rail-btn" data-tool="land_raise" title="Raise Continent / Sculpt Land (L)">
+        <span class="rail-key">L</span><span class="rail-ico">▲</span><span class="rail-lbl">Land+</span>
+      </button>
+      <button class="rail-btn" data-tool="land_lower" title="Carve Sea / Lower Coastline (O)">
+        <span class="rail-key">O</span><span class="rail-ico">▼</span><span class="rail-lbl">Sea-</span>
+      </button>
+      <button class="rail-btn" data-tool="biome_paint" title="Watercolor Biome Wash (B)">
+        <span class="rail-key">B</span><span class="rail-ico">🎨</span><span class="rail-lbl">Biome</span>
+      </button>
+      <div class="rail-divider"></div>
+      <button class="rail-btn" data-tool="river" title="Draw Tapered River Spline (R)">
+        <span class="rail-key">R</span><span class="rail-ico">〰</span><span class="rail-lbl">River</span>
+      </button>
+      <button class="rail-btn" data-tool="road" title="Draw Dashed Imperial Road (P)">
+        <span class="rail-key">P</span><span class="rail-ico">⋯</span><span class="rail-lbl">Road</span>
+      </button>
+      <button class="rail-btn" data-tool="border" title="Draw Realm Political Border (K)">
+        <span class="rail-key">K</span><span class="rail-ico">⬡</span><span class="rail-lbl">Border</span>
+      </button>
+      <div class="rail-divider"></div>
+      <button class="rail-btn" data-tool="eraser" title="Erase Stamps & Labels (E)">
+        <span class="rail-key">E</span><span class="rail-ico">🧹</span><span class="rail-lbl">Erase</span>
+      </button>
+    </nav>
+
+    <!-- 2. STENCIL VAULT & BRUSH DRAWER -->
+    <aside class="panel">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-left-tab="stamps">Stencils (318)</button>
+        <button class="panel-tab" data-left-tab="terrain">Brushes</button>
+        <button class="panel-tab" data-left-tab="worldgen">Worldgen</button>
+      </div>
+
+      <!-- TAB: STENCILS -->
+      <div class="panel-body" id="left-stamps">
+        <div class="section-card">
+          <div class="section-title">
+            <span>Stamp Brush</span>
+            <span id="stampCountBadge" style="color:var(--muted);font-family:Inter;">318 objects</span>
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Stamp Scale</label><span id="valStampScale">0.78×</span></div>
+            <input type="range" id="stampScale" min="0.30" max="1.80" step="0.04" value="0.78" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Scatter Spacing</label><span id="valScatter">46 px</span></div>
+            <input type="range" id="scatterSpacing" min="20" max="140" step="2" value="46" />
+          </div>
+          <div class="toggle-row">
+            <span>Randomize Variant &amp; Flip</span>
+            <input type="checkbox" id="chkRandomVariant" checked />
+          </div>
+        </div>
+
+        <div class="section-card" style="flex:1;">
+          <div class="section-title"><span>Hand-Inked Stencil Library</span></div>
+          <input type="text" id="stampSearch" placeholder="Search 318 stencils (volcano, pine, keep...)" />
+          <div class="cat-pills" id="catPills"></div>
+          <div class="stamp-grid" id="stampGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB: BRUSHES & BIOMES -->
+      <div class="panel-body hidden" id="left-terrain">
+        <div class="section-card">
+          <div class="section-title"><span>Brush Geometry</span></div>
+          <div class="field">
+            <div class="field-row"><label>Brush Radius</label><span id="valBrushRadius">52 px</span></div>
+            <input type="range" id="brushRadius" min="16" max="160" step="4" value="52" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Sculpt Strength</label><span id="valBrushStrength">0.06</span></div>
+            <input type="range" id="brushStrength" min="0.01" max="0.16" step="0.01" value="0.06" />
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Watercolor Biome Washes</span></div>
+          <div class="biome-grid" id="biomeGrid"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>New Text Default Style</span></div>
+          <div class="field">
+            <label>Preset</label>
+            <select id="labelStyleSelect">
+              <option value="kingdom">Kingdom / Realm (Arched Crimson)</option>
+              <option value="ocean">Ocean / Sea (Arched Italic)</option>
+              <option value="region">Mountain / Region</option>
+              <option value="city">City / Settlement</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Arch Curvature</label><span id="valLabelCurve">0.12</span></div>
+            <input type="range" id="labelCurve" min="-0.30" max="0.30" step="0.02" value="0.12" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: WORLDGEN -->
+      <div class="panel-body hidden" id="left-worldgen">
+        <div class="section-card">
+          <div class="section-title"><span>Procedural World Generator</span></div>
+          <div class="field">
+            <label>Landmass Archetype</label>
+            <select id="wgArchetype">
+              <option value="crown_spine">Crown Spine &amp; Eastern Isles</option>
+              <option value="sundered_continents">World of Wonder (Twin Continents &amp; Maelstrom)</option>
+              <option value="western_sea">Western Sea &amp; Vast Mainland</option>
+              <option value="twin_realms">Twin Realms &amp; Strait</option>
+              <option value="shattered_isles">Shattered Archipelago</option>
+              <option value="ring_sea">Ring Continent &amp; Inland Sea</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Naming Culture &amp; Historical Era</label>
+            <select id="wgCulture">
+              <option value="mixed">Cosmopolitan (Blended by Biome)</option>
+              <option value="medieval">Classic Fantasy &amp; High Medieval</option>
+              <option value="elven">Sylvan High-Elven (Syllabic)</option>
+              <option value="dwarven">Deepforge Dwarven (Runic)</option>
+              <option value="roman">Imperial Classical (Roman / Antiquity)</option>
+              <option value="nordic">Nordic Frostfjord (Skaldic)</option>
+              <option value="celtic">Celtic Mythic Isles (Brythonic)</option>
+              <option value="desert">Astral Sultanate (Sands &amp; Trade)</option>
+              <option value="gothic">Gothic Barony (Dark Fantasy)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>World Seed</label>
+            <div class="field-row">
+              <input type="number" id="wgSeed" value="4207" />
+              <button class="btn btn-sm" id="btnRandomSeed" title="Roll Random Seed">🎲</button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span>Fresh Seed Each Generation</span>
+            <input type="checkbox" id="wgFreshSeed" checked />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Sea Level (Live Coastline)</label><span id="valSeaLevel">0.46</span></div>
+            <input type="range" id="wgSeaLevel" min="0.28" max="0.64" step="0.01" value="0.46" />
+          </div>
+          <div class="toggle-row">
+            <span>Auto-Populate Mountains, Forests, Cities</span>
+            <input type="checkbox" id="wgAutoPop" checked />
+          </div>
+          <button class="btn btn-primary" id="btnGenerateWorld" style="justify-content:center;">🌍 Generate New World</button>
+          <button class="btn" id="btnRerollNames" style="justify-content:center;">✒ Reroll All Map Names (Keep Terrain)</button>
+          <button class="btn" id="btnClearStamps" style="justify-content:center;">🗑 Clear Stamps &amp; Splines Only</button>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Cartouche &amp; Title</span></div>
+          <div class="field">
+            <label>Map Title</label>
+            <input type="text" id="inpMapTitle" value="UNCHARTED REALM" />
+          </div>
+          <div class="field">
+            <label>Subtitle</label>
+            <input type="text" id="inpMapSubtitle" value="Blank Cartographer's Folio" />
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 3. CENTER VIEWPORT -->
+    <section class="viewport">
+      <canvas id="mapCanvas"></canvas>
+
+      <!-- Floating Inline Text Editor (Double-click any label or click with Text tool) -->
+      <div class="inline-text-editor hidden" id="inlineTextEditor">
+        <input type="text" id="inlineTextInput" placeholder="TYPE INSCRIPTION..." />
+        <button class="btn btn-primary btn-sm" id="inlineTextOk">✓</button>
+        <button class="btn btn-sm" id="inlineTextCancel">✕</button>
+      </div>
+
+      <div class="hud-bar">
+        <span>Tool: <strong id="hudTool">Stamp</strong></span>
+        <span>Zoom: <strong id="hudZoom">100%</strong></span>
+        <span>Stamps: <strong id="hudStamps">0</strong></span>
+        <span>Double-Click Text to Edit • Space+Drag: Pan</span>
+      </div>
+    </section>
+
+    <!-- 4. RIGHT PANEL: Live Inspector | AI Cartographer | Layers & FX -->
+    <aside class="panel panel-right">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-right-tab="inspector">Inspector</button>
+        <button class="panel-tab" data-right-tab="ai">AI Hook</button>
+        <button class="panel-tab" data-right-tab="layers">Layers</button>
+      </div>
+
+      <!-- TAB: LIVE OBJECT & TEXT INSPECTOR -->
+      <div class="panel-body" id="right-inspector">
+        <div class="section-card" id="inspEmpty">
+          <div class="section-title"><span>Live Element Inspector</span></div>
+          <p style="margin:0;color:var(--muted);font-size:12px;line-height:1.45;">
+            Choose <strong>Select (V)</strong> and click any <strong>Text Label</strong>, <strong>Stamp</strong>, <strong>River/Road</strong>, or the <strong>Title Cartouche</strong> to edit it live.
+            <br /><br />
+            <em>Tip:</em> Double-click any label on the map at any time to edit its text inline!
+          </p>
+        </div>
+
+        <!-- Label Editor Card -->
+        <div class="section-card hidden" id="inspLabel">
+          <div class="section-title"><span>Edit Calligraphic Label</span></div>
+          <div class="field">
+            <label>Inscription Text</label>
+            <input type="text" id="edLabelText" />
+          </div>
+          <div class="field">
+            <label>Typography Style</label>
+            <select id="edLabelStyle">
+              <option value="kingdom">Kingdom / Realm</option>
+              <option value="ocean">Ocean / Sea (Italic)</option>
+              <option value="region">Mountain / Region</option>
+              <option value="city">City / Settlement</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Font Size</label><span id="valEdLabelSize">18 px</span></div>
+            <input type="range" id="edLabelSize" min="10" max="44" step="1" value="18" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Arch Curvature</label><span id="valEdLabelCurve">0.00</span></div>
+            <input type="range" id="edLabelCurve" min="-0.35" max="0.35" step="0.02" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Rotation</label><span id="valEdLabelRot">0°</span></div>
+            <input type="range" id="edLabelRot" min="-90" max="90" step="2" value="0" />
+          </div>
+          <button class="btn" id="btnDelLabel" style="border-color:var(--danger);color:#f09084;justify-content:center;">🗑 Delete Label</button>
+        </div>
+
+        <!-- Stamp Editor Card -->
+        <div class="section-card hidden" id="inspStamp">
+          <div class="section-title"><span id="edStampTitle">Edit Stamp</span></div>
+          <div class="field">
+            <div class="field-row"><label>Scale</label><span id="valEdStampScale">0.80×</span></div>
+            <input type="range" id="edStampScale" min="0.25" max="2.40" step="0.04" value="0.80" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Rotation</label><span id="valEdStampRot">0°</span></div>
+            <input type="range" id="edStampRot" min="-180" max="180" step="5" value="0" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Opacity</label><span id="valEdStampOp">100%</span></div>
+            <input type="range" id="edStampOp" min="0.2" max="1" step="0.05" value="1" />
+          </div>
+          <div class="field-row">
+            <button class="btn" id="btnFlipStamp" style="flex:1;justify-content:center;">⇄ Flip</button>
+            <button class="btn" id="btnDupStamp" style="flex:1;justify-content:center;">⧉ Duplicate</button>
+          </div>
+          <button class="btn" id="btnDelStamp" style="border-color:var(--danger);color:#f09084;justify-content:center;">🗑 Delete Stamp</button>
+        </div>
+
+        <!-- Spline Editor Card -->
+        <div class="section-card hidden" id="inspSpline">
+          <div class="section-title"><span>Edit River / Road / Border</span></div>
+          <div class="field">
+            <label>Spline Kind</label>
+            <select id="edSplineType">
+              <option value="river">Tapered River</option>
+              <option value="road">Dashed Imperial Road</option>
+              <option value="border">Political Realm Border</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Stroke Width</label><span id="valEdSplineW">4.0 px</span></div>
+            <input type="range" id="edSplineW" min="1.2" max="12" step="0.4" value="4" />
+          </div>
+          <button class="btn" id="btnDelSpline" style="border-color:var(--danger);color:#f09084;justify-content:center;">🗑 Delete Spline</button>
+        </div>
+
+        <!-- Cartouche Editor Card -->
+        <div class="section-card hidden" id="inspCartouche">
+          <div class="section-title"><span>Edit Map Title Cartouche</span></div>
+          <div class="field">
+            <label>Realm Title</label>
+            <input type="text" id="edCartTitle" />
+          </div>
+          <div class="field">
+            <label>Cartographer Subtitle</label>
+            <input type="text" id="edCartSub" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: AI CARTOGRAPHER -->
+      <div class="panel-body hidden" id="right-ai">
+        <div class="section-card">
+          <div class="section-title">
+            <span>LM Studio Local Hook</span>
+            <span id="aiStatusPill" style="font-size:10px;color:var(--muted);">Idle</span>
+          </div>
+          <div class="field">
+            <label>Endpoint Preset</label>
+            <select id="lmEndpointPreset">
+              <option value="http://192.168.4.152:1234/v1">LAN LM Studio (192.168.4.152)</option>
+              <option value="http://127.0.0.1:1234/v1">Localhost LM Studio (127.0.0.1)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Base URL</label>
+            <div class="field-row">
+              <input type="text" id="lmBaseUrl" value="http://192.168.4.152:1234/v1" />
+              <button class="btn btn-sm" id="btnTestLm">Test</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Loaded Model</label>
+            <select id="lmModelSelect">
+              <option value="">(Click Test to query models — or Local Engine)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Describe Your World</span></div>
+          <div class="cat-pills" id="aiPresetChips">
+            <button class="cat-pill" data-ai-preset="World of Wonder twin painted continents flanking a great sea with a central maelstrom, frozen northern crown, emerald forests, golden southern deserts, and grand citadels">⚔ World of Wonder</button>
+            <button class="cat-pill" data-ai-preset="Imperial Roman Mediterranean empire with marble ports, inland sea, legions, and classical provinces">🏛 Roman</button>
+            <button class="cat-pill" data-ai-preset="Frozen Nordic fjord kingdom with glacial mountains, dark pine taiga, and northern longships">❄ Nordic</button>
+            <button class="cat-pill" data-ai-preset="Sylvan High-Elven coastal realm of luminous forests, starlit spires, and misty islands">🌿 Elven</button>
+            <button class="cat-pill" data-ai-preset="Deepforge Dwarven mountain strongholds, runic gates, iron crags, and volcanic peaks">⚒ Dwarven</button>
+            <button class="cat-pill" data-ai-preset="Sunscorched desert sultanate of golden dunes, oasis trade cities, mesas, and spice straits">☀ Desert</button>
+            <button class="cat-pill" data-ai-preset="Cursed Gothic barony of shadowed marshes, ruined keeps, standing stones, and pale mists">🕯 Gothic</button>
+          </div>
+          <textarea id="aiPromptInput" placeholder="Describe any genre, historical era, or geography — click a preset chip above or write your own brief..."></textarea>
+          <button class="btn btn-primary" id="btnAiGenerate" style="justify-content:center;">✨ Craft Map via AI Cartographer</button>
+          <div id="aiLoreBox" class="lore-box hidden"></div>
+        </div>
+
+        <div class="section-card" style="flex:1;">
+          <div class="section-title">
+            <span>AI Transaction Log</span>
+            <button class="btn btn-sm" id="btnClearLog">Clear</button>
+          </div>
+          <div class="tx-log" id="aiTxLog">
+            <div class="tx-item" style="color:var(--muted);">Ready. Local LM Studio hook with deterministic cartographic fallback.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: LAYERS & ATMOSPHERE -->
+      <div class="panel-body hidden" id="right-layers">
+        <div class="section-card">
+          <div class="section-title"><span>Cartographic Layers</span></div>
+          <div class="toggle-row"><span>Hand-Inked Stamps</span><input type="checkbox" id="lyrStamps" checked /></div>
+          <div class="toggle-row"><span>Rivers, Roads &amp; Borders</span><input type="checkbox" id="lyrSplines" checked /></div>
+          <div class="toggle-row"><span>Calligraphic Labels</span><input type="checkbox" id="lyrLabels" checked /></div>
+          <div class="toggle-row"><span>Ocean Coastal Ripples</span><input type="checkbox" id="lyrRipples" checked /></div>
+          <div class="toggle-row"><span>Navigator Rhumb Lines</span><input type="checkbox" id="lyrRhumb" checked /></div>
+          <div class="toggle-row"><span>Ornate Border &amp; Cartouche</span><input type="checkbox" id="lyrFrame" checked /></div>
+          <div class="toggle-row"><span>Corner Compass Rose</span><input type="checkbox" id="lyrCompass" checked /></div>
+          <div class="toggle-row"><span>Scale Bar (Leagues)</span><input type="checkbox" id="lyrScale" checked /></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Grid &amp; Atmosphere</span></div>
+          <div class="field">
+            <label>Map Grid Overlay</label>
+            <select id="gridSelect">
+              <option value="none">None (Pure Atlas)</option>
+              <option value="hex">Hex Crawl Grid</option>
+              <option value="square">Tactical Square Grid</option>
+              <option value="graticule">Lat / Lon Graticule</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Parchment Aging Vignette</label><span id="valVignette">75%</span></div>
+            <input type="range" id="rngVignette" min="0" max="1" step="0.05" value="0.75" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Coastal Ripple Intensity</label><span id="valRipple">100%</span></div>
+            <input type="range" id="rngRipple" min="0" max="1.5" step="0.1" value="1.0" />
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ILLUMINATED FANTASY-LCARS STEPPED STARTUP CONSOLE -->
+  <div class="modal-backdrop" id="startupModal">
+    <div class="lcars-console" role="dialog" aria-modal="true" aria-labelledby="lcarsHeading">
+      <!-- Top-Left Curved Brass Elbow -->
+      <div class="lcars-elbow">
+        <span>ASTROLABE SEQ-04</span>
+        <strong>FOLIO ENGINE</strong>
+      </div>
+
+      <!-- Top Telemetry Bar -->
+      <div class="lcars-top">
+        <div class="lcars-top-title" id="lcarsHeading">ROYAL CARTOGRAPHIC INITIATION</div>
+        <div class="lcars-telemetry">
+          <span class="lcars-pill-tag" id="lcarsStepBadge">STEP 01 / 04</span>
+          <button class="btn btn-sm" id="btnCloseStartup" title="Close">✕</button>
+        </div>
+      </div>
+
+      <!-- Left Stepped Pill Rail -->
+      <div class="lcars-rail">
+        <button class="lcars-step-btn active" data-step="1"><span>01 • ORIGIN</span><span>▸</span></button>
+        <button class="lcars-step-btn" data-step="2"><span>02 • STYLE</span><span>▸</span></button>
+        <button class="lcars-step-btn" data-step="3"><span>03 • NAMES</span><span>▸</span></button>
+        <button class="lcars-step-btn" data-step="4"><span>04 • ENGAGE</span><span>✦</span></button>
+        <div class="lcars-rail-spacer"></div>
+        <button class="lcars-quick-btn" id="btnQuickBlankRail">⚡ Instant Blank Slate</button>
+      </div>
+
+      <!-- Main Step Stage -->
+      <div class="lcars-stage">
+        <!-- STEP 1: ORIGIN -->
+        <div class="lcars-pane" id="wizStep1">
+          <h3>STEP 01 • SELECT CANVAS ORIGIN</h3>
+          <p>Choose whether to sculpt from a pure blank parchment slate, conjure a fresh procedural realm, or open a curated showcase atlas.</p>
+          <div class="origin-grid">
+            <button class="origin-card selected" data-origin="blank_sea">
+              <strong>🌊 Blank Open Sea</strong>
+              <span>Pristine slate-blue ocean ready for sculpting continents, islands, and coastlines from scratch.</span>
+            </button>
+            <button class="origin-card" data-origin="blank_land">
+              <strong>📜 Blank Parchment Land</strong>
+              <span>Pure aged vellum sheet with zero water — ideal for regional realms, marches, or hand-drawn towns.</span>
+            </button>
+            <button class="origin-card" data-origin="procedural">
+              <strong>🌍 Procedural / AI Realm</strong>
+              <span>Generate domain-warped coastlines, mountain spines, rivers, forests, and fortified citadels automatically.</span>
+            </button>
+            <button class="origin-card" data-origin="sample">
+              <strong>🗺 Sample Showcase Atlas</strong>
+              <span>Load the curated <em>Realms of Valdren</em> reference folio to inspect, remix, or edit immediately.</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: STYLE & RELIEF -->
+        <div class="lcars-pane hidden" id="wizStep2">
+          <h3>STEP 02 • CARTOGRAPHIC STYLE MODEL &amp; TOPOGRAPHY</h3>
+          <p>Select your illuminated rendering palette and, for generative realms, the tectonic landmass archetype.</p>
+          <div class="field">
+            <label>Style Model</label>
+            <select id="wizTheme">
+              <option value="sovereign_atlas">Sovereign Painted Atlas (Painted Parchment &amp; Deep Cerulean Sea)</option>
+              <option value="world_of_wonder">World of Wonder (Vibrant Painted Continents &amp; Turquoise Seas)</option>
+              <option value="chronicler_vellum">Chronicler's Ink &amp; Vellum (Aged Calfskin &amp; Iron-Gall Ink)</option>
+              <option value="draftsman_ink">Draftsman's Architectural Ink (Crisp Ivory &amp; Sun-Cast Shadows)</option>
+              <option value="obsidian_folio">Obsidian Folio / Nightfall (Charred Vellum &amp; Gilded Brass)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field" style="flex:1;">
+              <label>Naming Culture &amp; Era</label>
+              <select id="wizCulture">
+                <option value="mixed">Cosmopolitan (Blended by Biome)</option>
+                <option value="medieval">Classic Fantasy &amp; High Medieval</option>
+                <option value="elven">Sylvan High-Elven (Syllabic)</option>
+                <option value="dwarven">Deepforge Dwarven (Runic)</option>
+                <option value="roman">Imperial Classical (Roman / Antiquity)</option>
+                <option value="nordic">Nordic Frostfjord (Skaldic)</option>
+                <option value="celtic">Celtic Mythic Isles (Brythonic)</option>
+                <option value="desert">Astral Sultanate (Sands &amp; Trade)</option>
+                <option value="gothic">Gothic Barony (Dark Fantasy)</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;">
+              <label>Landmass Archetype (Procedural)</label>
+              <select id="wizArch">
+                <option value="crown_spine">Crown Spine &amp; Eastern Isles</option>
+                <option value="sundered_continents">World of Wonder (Twin Continents &amp; Maelstrom)</option>
+                <option value="western_sea">Western Sea &amp; Vast Mainland</option>
+                <option value="twin_realms">Twin Realms &amp; Strait</option>
+                <option value="shattered_isles">Shattered Archipelago</option>
+                <option value="ring_sea">Ring Continent &amp; Inland Sea</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-row"><label>Sea Level</label><span id="valWizSea">0.46</span></div>
+            <input type="range" id="wizSea" min="0.30" max="0.62" step="0.01" value="0.46" />
+          </div>
+        </div>
+
+        <!-- STEP 3: EMBEDDED FANTASY NAME FORGE & AI BRIEF -->
+        <div class="lcars-pane hidden" id="wizStep3">
+          <div class="field-row">
+            <h3 style="margin:0;">STEP 03 • FANTASY NAME FORGE &amp; BRIEF</h3>
+            <button class="btn btn-primary btn-sm" id="btnWizRollAll">🎲 Roll Fresh Gazetteer</button>
+          </div>
+          <p>Roll syllable-synthesized Elven, Dwarven, Roman, Celtic, or Classic Fantasy names before charting — click any name chip below to reroll it individually.</p>
+
+          <div class="field-row">
+            <div class="field" style="flex:1;">
+              <label>Map Title</label>
+              <div class="field-row">
+                <input type="text" id="wizTitle" value="UNCHARTED REALM" />
+                <button class="btn btn-sm" id="btnWizRollTitle" title="Reroll Realm Title">🎲</button>
+              </div>
+            </div>
+            <div class="field" style="flex:1;">
+              <label>Subtitle Inscription</label>
+              <input type="text" id="wizSub" value="Charted by the Royal Cartographers' Guild" />
+            </div>
+          </div>
+
+          <div class="name-forge-deck">
+            <div class="name-forge-meta" id="wizGeoChips"></div>
+            <div>
+              <label style="display:block;margin-bottom:4px;">Generated Settlements (Click any chip to reroll)</label>
+              <div class="nf-city-pills" id="wizCityChips"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Optional AI Realm Brief (Used when Origin = Procedural / AI Realm)</label>
+            <textarea id="wizPrompt" style="min-height:48px;" placeholder="Leave blank to use the rolled Name Forge batch above, or describe a custom world for local LM Studio..."></textarea>
+          </div>
+        </div>
+
+        <!-- STEP 4: LAUNCH TELEMETRY -->
+        <div class="lcars-pane hidden" id="wizStep4">
+          <h3>STEP 04 • CONFIRM FOLIO PARAMETERS &amp; ENGAGE</h3>
+          <p>All parameters below remain 100% editable inside the studio. Click <strong>Engage Folio Engine</strong> to enter the drafting table.</p>
+          <div class="lcars-summary-box" id="wizSummary"></div>
+        </div>
+      </div>
+
+      <!-- Bottom LCARS Footer Bar -->
+      <div class="lcars-footer-left">LOCAL-FIRST • 318 STENCILS</div>
+      <div class="lcars-footer-right">
+        <button class="btn" id="btnWizBack">◂ Previous Step</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="btnWizNext">Next Step ▸</button>
+          <button class="btn btn-primary" id="btnWizEngage">✦ Engage Folio Engine</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

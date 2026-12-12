@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cartographer's Field Guide — Aethelgard Cartography Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-0: #11100e;
+      --bg-1: #191714;
+      --bg-2: #221f1b;
+      --border: #3a342c;
+      --brass: #d4af5f;
+      --text: #ece4d5;
+      --muted: #a69c8b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 22px 64px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--brass);
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      gap: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-family: "Cinzel Decorative", "Cinzel", Georgia, serif;
+      color: var(--brass);
+      font-size: 24px;
+      letter-spacing: 0.06em;
+    }
+    h2 {
+      font-family: "Cinzel", Georgia, serif;
+      color: var(--brass);
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      margin: 0 0 10px;
+      text-transform: uppercase;
+    }
+    .back-btn {
+      background: linear-gradient(180deg, #cfa64e 0%, #9b762a 100%);
+      color: #14100a;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .card p, .card li {
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .card strong { color: var(--text); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--brass);
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+    kbd {
+      background: var(--bg-2);
+      border: 1px solid #52483b;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: var(--brass);
+    }
+    ul { padding-left: 18px; margin: 6px 0; }
+    footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>CARTOGRAPHER'S FIELD GUIDE</h1>
+        <div style="color:var(--muted);font-size:13px;">Aethelgard Cartography Studio — Local-First Fantasy Atlas Workbench (MIT License)</div>
+      </div>
+      <a class="back-btn" href="./index.html">◂ Return to Studio</a>
+    </header>
+
+    <div class="card">
+      <h2>1. Stepped Startup Console (Astrolabe Sequence)</h2>
+      <p>Click <strong>✦ New Folio</strong> anytime to launch the 4-step initiation console:</p>
+      <ul>
+        <li><strong>Step 01 • Origin:</strong> Start on a <em>Blank Open Sea</em>, <em>Blank Parchment Land</em>, a fresh <em>Procedural / AI Realm</em>, or the <em>Sample Showcase Atlas</em>. Use <strong>⚡ Instant Blank Slate</strong> on the left rail for a 1-click empty canvas.</li>
+        <li><strong>Step 02 • Style &amp; Topography:</strong> Pick from 5 original illuminated styles (<em>Sovereign Painted Atlas, World of Wonder Atlas, Chronicler's Ink &amp; Vellum, Draftsman's Architectural Ink, Obsidian Folio</em>), 9 naming cultures, and 6 landmass archetypes (including <em>World of Wonder Twin Continents &amp; Maelstrom</em>).</li>
+        <li><strong>Step 03 • Fantasy Name Forge:</strong> Roll unique syllable-synthesized names across 9 cultures before charting. Click <strong>🎲 Roll Fresh Gazetteer</strong> for a brand-new set or click any individual Sea, Realm, Peak, Wood, or Settlement chip to reroll just that name.</li>
+        <li><strong>Step 04 • Engage:</strong> Review your parameters and enter the drafting table.</li>
+      </ul>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>2. Editing Anything Live</h2>
+        <ul>
+          <li><strong>Inline Text Editing:</strong> Double-click any map label (or click with <kbd>T</kbd>) to open the floating calligraphic editor. Press <kbd>Enter</kbd> to save or <kbd>Esc</kbd> to cancel.</li>
+          <li><strong>Live Inspector:</strong> Choose <strong>Select (<kbd>V</kbd>)</strong> and click any <em>Label, Stamp, River/Road/Border, or Title Cartouche</em> to edit text, arch curvature, font size, scale, rotation, opacity, flip, duplicate, or delete.</li>
+          <li><strong>Full Undo / Redo:</strong> <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> restores terrain sculpting, painted marsh/biome washes, stamps, splines, labels, title, and style theme (up to 30 steps).</li>
+          <li><strong>Clear &amp; Start Over:</strong> Click <strong>⟳ Clear &amp; Start Over</strong> in the top bar for an instant blank slate (undoable with <kbd>Ctrl+Z</kbd>).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>3. Local-First AI Cartographer</h2>
+        <ul>
+          <li><strong>Auto-Connect on Startup:</strong> Automatically probes your LAN LM Studio (<code>192.168.4.152:1234/v1</code>) and Localhost (<code>127.0.0.1:1234/v1</code>), selecting the highest-ranked chat/instruct model automatically.</li>
+          <li><strong>Genre Preset Chips:</strong> Use the 1-click chips (<em>World of Wonder, Roman, Nordic, Elven, Dwarven, Desert, Gothic</em>) or write your own realm brief.</li>
+          <li><strong>Transparent Fallback:</strong> Every generation displays a Blueprint Summary Card showing whether it ran via <em>LM Studio Live</em> or the <em>Local Rule Engine</em>.</li>
+          <li><strong>Exports:</strong> Click <strong>📋 Copy</strong> to copy a clean <code>3200×2000</code> PNG to your clipboard, <strong>🖼 Export PNG</strong> to download, or <strong>💾 Save / 📂 Load</strong> for <code>.fmap.json</code> projects.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Keyboard Shortcuts &amp; Tool Rail</h2>
+      <table>
+        <thead>
+          <tr><th>Key</th><th>Tool / Action</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><kbd>V</kbd></td><td>Select / Edit</td><td>Click to select &amp; drag stamps or labels; double-click text to edit inline.</td></tr>
+          <tr><td><kbd>S</kbd></td><td>Stamp / Scatter</td><td>Click to place a stencil, or hold &amp; drag to scatter-paint mountains and forests.</td></tr>
+          <tr><td><kbd>T</kbd></td><td>Text / Label</td><td>Click anywhere to place a new arched calligraphic inscription.</td></tr>
+          <tr><td><kbd>L</kbd> / <kbd>O</kbd></td><td>Land+ / Sea-</td><td>Sculpt coastlines, islands, bays, and inland seas directly on the heightfield.</td></tr>
+          <tr><td><kbd>B</kbd></td><td>Biome Wash</td><td>Paint watercolor terrain washes (Plains, Ochre, Desert, Tundra, Mire &amp; Marsh, Ash).</td></tr>
+          <tr><td><kbd>R</kbd> / <kbd>P</kbd> / <kbd>K</kbd></td><td>River / Road / Border</td><td>Click-drag smooth tapered rivers, dashed imperial roads, or realm borders.</td></tr>
+          <tr><td><kbd>E</kbd></td><td>Eraser</td><td>Brush-erase stamps and labels cleanly.</td></tr>
+          <tr><td><kbd>Space + Drag</kbd></td><td>Pan / Zoom</td><td>Pan canvas (or Middle-Click drag); Scroll Wheel zooms smoothly toward cursor.</td></tr>
+          <tr><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Undo / Redo</td><td>Full-state undo/redo including painted marsh &amp; biome washes.</td></tr>
+          <tr><td><kbd>Del</kbd></td><td>Delete</td><td>Delete the currently selected stamp, label, or spline.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      <span>Aethelgard Cartography Studio • 100% Local-First &amp; Original IP</span>
+      <span>Released under the MIT License</span>
+    </footer>
+  </div>
+</body>
+</html>
