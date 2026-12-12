@@ -433,13 +433,14 @@ export class GazetteerForge {
     });
   }
 
-  // Generate a complete preview gazetteer batch for the LCARS Name Forge!
+  // Generate a complete preview gazetteer batch for World Atlas mode
   generatePreviewBatch(cityCount = 7) {
     const cities = [];
     for (let i = 0; i < cityCount; i++) {
       cities.push(this.settlementName({ yNorm: (i + 1) / (cityCount + 1) }));
     }
     return {
+      mode: "world",
       title: this.realmTitle(),
       subtitle: this.subtitle(),
       sea: this.oceanLabel(0.45),
@@ -447,6 +448,109 @@ export class GazetteerForge {
       mountains: this.mountainRangeLabel(0.40),
       forest: this.forestLabel(0.60),
       cities,
+    };
+  }
+
+  // ==========================================================================
+  // City Builder Name Forge (Wards, Markets, Taverns, Inns, Guilds, Temples)
+  // ==========================================================================
+
+  cityTitle() {
+    const cul = this.resolveCulture({ yNorm: 0.5 });
+    const root = this.synthesizeSyllableName(cul).toUpperCase();
+    const prefixes = ["CITY OF", "FREE PORT OF", "CROWN CHARTER OF", "WALLED BURG OF", "GRAND CITADEL OF", "HIGH HAVEN OF"];
+    return this.unique(() => `${this.rng.pick(prefixes)} ${root}`);
+  }
+
+  cityWardName(slot = 0) {
+    const adjs = ["SILVERSMITH", "LANTERN", "HIGHSTONE", "MERCHANT", "COPPERGATE", "OLD HARBOR", "IVORY", "BELLTOWER", "VELVET", "IRONWORK", "SUNDIAL", "COBBLER"];
+    const nouns = ["WARD", "QUARTER", "DISTRICT", "ROW", "COMMONS", "SQUARE", "QUAY", "PRECINCT"];
+    const fixedNouns = ["CITADEL", "WARD", "MARKET", "HARBOR QUAY"];
+    const noun = slot < fixedNouns.length ? fixedNouns[slot] : this.rng.pick(nouns);
+    return this.unique(() => `${this.rng.pick(adjs)} ${noun}`);
+  }
+
+  cityTavernName() {
+    const adjs = ["GILDED", "RUSTY", "LAUGHING", "SILVER", "COPPER", "WANDERING", "DRUNKEN", "SCARLET", "SLEEPING", "BRAZEN", "VELVET", "HOLLOW"];
+    const nouns = ["ANCHOR", "STAG", "GRIFFIN", "LANTERN", "TANKARD", "WYVERN", "COMPASS", "BOAR", "CROWN", "HARP", "RAVEN", "BARREL"];
+    const kinds = ["TAVERN", "INN", "ALEHOUSE", "TAPROOM"];
+    return this.unique(() => `THE ${this.rng.pick(adjs)} ${this.rng.pick(nouns)} ${this.rng.pick(kinds)}`);
+  }
+
+  cityEstablishmentName(idx = 0) {
+    if (idx === 0 || idx === 1) return this.cityTavernName();
+    const guilds = ["IRONFOUNDERS' GUILDHALL", "NAVIGATORS' EXCHANGE", "MASONS' CHAPTER", "WEAVERS' HALL", "SHIPWRIGHTS' YARD", "CARTOGRAPHERS' GUILD"];
+    const trades = ["APOTHECARY'S ROW", "BLACKSMITH'S ANVIL", "SPICE & SILK BAZAAR", "CLOCKMAKER'S ARCADE", "ROYAL MINT & ASSAY", "SCRIBE'S CLOISTER"];
+    const civic = ["CATHEDRAL OF THE DAWN", "WATCHMAN'S BARRACKS", "GRAND ASTROLABE ARCHIVE", "HARBORMASTER'S CUSTOMS", "TEMPLE OF THE TIDES", "MAGISTRATE'S COURT"];
+    if (idx === 2 || idx === 3) return this.unique(() => this.rng.pick(guilds));
+    if (idx === 4 || idx === 5) return this.unique(() => this.rng.pick(trades));
+    return this.unique(() => this.rng.pick(civic));
+  }
+
+  generateCityBatch(venueCount = 8) {
+    const venues = [];
+    for (let i = 0; i < venueCount; i++) {
+      venues.push(this.cityEstablishmentName(i));
+    }
+    return {
+      mode: "city",
+      title: this.cityTitle(),
+      subtitle: "Walled Sovereign Charter, Wards & Establishments",
+      citadel: this.cityWardName(0),
+      ward: this.cityWardName(1),
+      market: this.cityWardName(2),
+      harbor: this.cityWardName(3),
+      venues,
+    };
+  }
+
+  // ==========================================================================
+  // Dungeon Builder Name Forge (Wings, Sectors & Purpose-Built Chambers)
+  // ==========================================================================
+
+  dungeonTitle() {
+    const cul = this.resolveCulture({ yNorm: 0.6 });
+    const root = this.synthesizeSyllableName(cul).toUpperCase();
+    const prefixes = ["VAULTS OF", "CATACOMBS OF", "SUNKEN CRYPT OF", "LABYRINTH OF", "DELVE OF", "FORGOTTEN SANCTUM OF"];
+    return this.unique(() => `${this.rng.pick(prefixes)} ${root}`);
+  }
+
+  dungeonWingName(slot = 0) {
+    const adjs = ["WEEPING", "FLOODED", "ASHEN", "FORGOTTEN", "CURSED", "IRONBOUND", "WHISPERING", "OBSIDIAN", "SUNKEN", "SHATTERED"];
+    const sectors = ["ENTRY CRYPT", "NORTH WING", "DEEP OSSUARY", "INNER SANCTUM"];
+    const noun = slot < sectors.length ? sectors[slot] : "PASSAGE";
+    return this.unique(() => `${this.rng.pick(adjs)} ${noun}`);
+  }
+
+  dungeonRoomName(idx = 0) {
+    const pools = [
+      ["ENTRY STAIRWELL", "COLLAPSED VESTIBULE", "WATCHMAN'S GATEHOUSE", "IRON PORTCULLIS HALL"],
+      ["GUARD BARRACKS", "SOLDIERS' QUARTERS", "GARRISON MESS HALL", "RUSTED ARMORY"],
+      ["SUNKEN CISTERN", "FLOODED WELL ROOM", "SUBTERRANEAN AQUEDUCT", "MOSSY DRAINAGE BASIN"],
+      ["HALL OF PILLARS", "STATUE GALLERY", "COLLAPSED COLONNADE", "ECHOING NAVE"],
+      ["ALCHEMIST'S LABORATORY", "POTION STOREROOM", "DISTILLERY WORKROOM", "APOTHECARY VAULT"],
+      ["WARDEN'S STUDY", "FORGOTTEN LIBRARY", "SCRIPTORIUM", "TORTURE & INTERROGATION CELL"],
+      ["ROYAL TREASURY VAULT", "GILDED RELIQUARY", "BONE OSSUARY", "CATACOMB NICHE"],
+      ["ARCANE SUMMONING SANCTUM", "ALTAR OF THE ECLIPSE", "HIGH RITUAL CHAMBER", "FORBIDDEN SHRINE"],
+    ];
+    const pool = pools[idx % pools.length];
+    return this.unique(() => this.rng.pick(pool));
+  }
+
+  generateDungeonBatch(roomCount = 8) {
+    const rooms = [];
+    for (let i = 0; i < roomCount; i++) {
+      rooms.push(this.dungeonRoomName(i));
+    }
+    return {
+      mode: "dungeon",
+      title: this.dungeonTitle(),
+      subtitle: "5ft Tactical Battlemap • Torchlit Delve & Chambers",
+      entry: this.dungeonWingName(0),
+      wing: this.dungeonWingName(1),
+      depths: this.dungeonWingName(2),
+      sanctum: this.dungeonWingName(3),
+      rooms,
     };
   }
 }

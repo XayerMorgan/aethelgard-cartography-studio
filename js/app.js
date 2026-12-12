@@ -788,7 +788,12 @@ const ORIGIN_NAMES = {
 function rollWizGazetteer(updateTitleInputs = true) {
   const culture = el("wizCulture")?.value || "mixed";
   const forge = new GazetteerForge(cryptoSeed(), culture);
-  const batch = forge.generatePreviewBatch(7);
+  const mode = uiState.wizOrigin === "city" ? "city" : uiState.wizOrigin === "dungeon" ? "dungeon" : "world";
+  const batch = mode === "city"
+    ? forge.generateCityBatch(8)
+    : mode === "dungeon"
+      ? forge.generateDungeonBatch(8)
+      : forge.generatePreviewBatch(7);
   uiState.wizGazetteer = batch;
   if (updateTitleInputs) {
     el("wizTitle").value = batch.title;
@@ -804,12 +809,48 @@ function renderWizNameForge() {
   const cityBox = el("wizCityChips");
   if (!geoBox || !cityBox) return;
 
-  const geoDefs = [
-    ["sea", "Sea", (f) => f.oceanLabel(0.45)],
-    ["kingdom", "Realm", (f) => f.kingdomLabel(0.30)],
-    ["mountains", "Peaks", (f) => f.mountainRangeLabel(0.40)],
-    ["forest", "Wood", (f) => f.forestLabel(0.60)],
-  ];
+  const mode = batch.mode || "world";
+  const step4Head = document.querySelector("#wizStep4 h3");
+  const step4ListLbl = document.querySelector("#wizStep4 .name-forge-deck label");
+
+  let geoDefs;
+  let itemList;
+  let itemRerollFn;
+
+  if (mode === "city") {
+    if (step4Head) step4Head.textContent = "STEP 04 • CITY NAME FORGE (WARDS, TAVERNS & GUILDS)";
+    if (step4ListLbl) step4ListLbl.textContent = "City Taverns, Inns, Guildhalls & Buildings (Click any chip to reroll)";
+    geoDefs = [
+      ["citadel", "Citadel", (f) => f.cityWardName(0)],
+      ["ward", "Ward", (f) => f.cityWardName(1)],
+      ["market", "Market", (f) => f.cityWardName(2)],
+      ["harbor", "Harbor", (f) => f.cityWardName(3)],
+    ];
+    itemList = batch.venues || [];
+    itemRerollFn = (f, idx) => f.cityEstablishmentName(idx);
+  } else if (mode === "dungeon") {
+    if (step4Head) step4Head.textContent = "STEP 04 • DUNGEON NAME FORGE (WINGS & CHAMBERS)";
+    if (step4ListLbl) step4ListLbl.textContent = "Purpose-Built Dungeon Chambers & Rooms (Click any chip to reroll)";
+    geoDefs = [
+      ["entry", "Entry", (f) => f.dungeonWingName(0)],
+      ["wing", "Wing", (f) => f.dungeonWingName(1)],
+      ["depths", "Depths", (f) => f.dungeonWingName(2)],
+      ["sanctum", "Sanctum", (f) => f.dungeonWingName(3)],
+    ];
+    itemList = batch.rooms || [];
+    itemRerollFn = (f, idx) => f.dungeonRoomName(idx);
+  } else {
+    if (step4Head) step4Head.textContent = "STEP 04 • WORLD NAME FORGE & AI BRIEF";
+    if (step4ListLbl) step4ListLbl.textContent = "Generated Settlements (Click any chip to reroll)";
+    geoDefs = [
+      ["sea", "Sea", (f) => f.oceanLabel(0.45)],
+      ["kingdom", "Realm", (f) => f.kingdomLabel(0.30)],
+      ["mountains", "Peaks", (f) => f.mountainRangeLabel(0.40)],
+      ["forest", "Wood", (f) => f.forestLabel(0.60)],
+    ];
+    itemList = batch.cities || [];
+    itemRerollFn = (f, idx) => f.settlementName({ yNorm: (idx + 1) / 8 });
+  }
 
   geoBox.innerHTML = "";
   for (const [key, label, fn] of geoDefs) {
@@ -826,14 +867,14 @@ function renderWizNameForge() {
   }
 
   cityBox.innerHTML = "";
-  batch.cities.forEach((name, idx) => {
+  itemList.forEach((name, idx) => {
     const btn = document.createElement("button");
     btn.className = "nf-chip";
-    btn.title = "Click to reroll this settlement";
+    btn.title = "Click to reroll this entry";
     btn.innerHTML = `<span>${name}</span><span>🎲</span>`;
     btn.onclick = () => {
       const f = new GazetteerForge(cryptoSeed(), el("wizCulture").value);
-      batch.cities[idx] = f.settlementName({ yNorm: (idx + 1) / 8 });
+      itemList[idx] = itemRerollFn(f, idx);
       renderWizNameForge();
     };
     cityBox.appendChild(btn);
@@ -1026,8 +1067,9 @@ function setWizStep(step) {
     showWizCharlieTip(uiState.wizStep);
   }
 
-  if (uiState.wizStep === 4 && !uiState.wizGazetteer) {
-    rollWizGazetteer(uiState.wizOrigin === "procedural" || uiState.wizOrigin === "sample");
+  const expectedMode = uiState.wizOrigin === "city" ? "city" : uiState.wizOrigin === "dungeon" ? "dungeon" : "world";
+  if (uiState.wizStep === 4 && (!uiState.wizGazetteer || uiState.wizGazetteer.mode !== expectedMode)) {
+    rollWizGazetteer(true);
   }
 
   if (uiState.wizStep === 5) {
@@ -1182,12 +1224,14 @@ function initStartupWizard() {
         setTool("stamp");
       } else if (uiState.wizOrigin === "city") {
         engine.setTheme(el("wizCityStyle")?.value || "sovereign_atlas");
-        engine.generateCity({ seed: cryptoSeed(), culture });
+        const cBatch = uiState.wizGazetteer?.mode === "city" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
+        engine.generateCity({ seed: cryptoSeed(), culture, customCityBatch: cBatch });
         uiState.activeCategory = "painted";
         setTool("select");
       } else if (uiState.wizOrigin === "dungeon") {
         engine.setTheme(el("wizDungeonStyle")?.value || "obsidian_folio");
-        engine.generateDungeon({ seed: cryptoSeed(), culture });
+        const dBatch = uiState.wizGazetteer?.mode === "dungeon" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
+        engine.generateDungeon({ seed: cryptoSeed(), culture, customDungeonBatch: dBatch });
         uiState.activeCategory = "painted";
         setTool("select");
       } else if (uiState.wizOrigin === "sample") {

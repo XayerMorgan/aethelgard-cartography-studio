@@ -801,15 +801,16 @@ export class CartographyEngine {
   }
 
   // ==========================================================================
-  // 2B. Procedural CITY BUILDER (Walls, Bastions, Streets, Docks & Painted LEGO Blocks)
+  // 2B. Procedural CITY BUILDER (Walls, Bastions, Streets, Docks & Diverse Painted Buildings)
   // ==========================================================================
-  generateCity({ seed = cryptoSeed(), culture = "medieval" } = {}) {
+  generateCity({ seed = cryptoSeed(), culture = "medieval", customCityBatch = null } = {}) {
     this.studioMode = "city";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "medieval";
     this.settings.showGrid = "none";
     const rng = new SeededRNG(this.seed);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
+    const cityBatch = customCityBatch && customCityBatch.mode === "city" ? customCityBatch : forge.generateCityBatch(8);
 
     const gw = this.gridW, gh = this.gridH;
     for (let gy = 0; gy < gh; gy++) {
@@ -919,39 +920,71 @@ export class CartographyEngine {
 
     const keepDef = STAMP_BY_ID["nb_city_keep"] || STAMP_CATALOG.find((s) => s.category === "topdown");
     const blockDef = STAMP_BY_ID["nb_city_block"] || STAMP_CATALOG.find((s) => s.category === "topdown");
+    const manorDef = STAMP_BY_ID["nb_topdown_manor"] || blockDef;
+    const cottageDef = STAMP_BY_ID["nb_topdown_cottage"] || blockDef;
+    const towerDef = STAMP_BY_ID["nb_topdown_tower"] || blockDef;
+    const pavilionDef = STAMP_BY_ID["nb_topdown_pavilion"] || blockDef;
     const forestDef = STAMP_BY_ID["nb_forest_pine"] || STAMP_CATALOG.find((s) => s.category === "forests");
     const shipDef = STAMP_BY_ID["nb_longship"] || STAMP_CATALOG.find((s) => s.category === "nautical");
+    const caravelDef = STAMP_BY_ID["nb_nautical_caravel"] || shipDef;
 
     if (keepDef) {
-      this.stamps.push({ id: `ct_keep`, stampId: keepDef.id, x: cx, y: cy + 32, scale: 1.08, rotation: 0, flipX: false, opacity: 1 });
+      this.stamps.push({ id: `ct_keep`, stampId: keepDef.id, x: cx, y: cy + 32, scale: 1.06, rotation: 0, flipX: false, opacity: 1 });
     }
+    // Market pavilions around the central plaza edge
+    if (pavilionDef) {
+      this.stamps.push(
+        { id: "ct_pav_1", stampId: pavilionDef.id, x: cx - 108, y: cy + 88, scale: 0.56, rotation: 0, flipX: false, opacity: 1 },
+        { id: "ct_pav_2", stampId: pavilionDef.id, x: cx + 108, y: cy + 88, scale: 0.56, rotation: 0, flipX: true, opacity: 1 }
+      );
+    }
+    // Painted bastion towers on the 4 main cardinal wall corners
+    if (towerDef) {
+      for (let i = 0; i < wallPts.length; i += 2) {
+        const p = wallPts[i];
+        this.stamps.push({ id: `ct_twr_${i}`, stampId: towerDef.id, x: p.x, y: p.y + 12, scale: 0.56, rotation: 0, flipX: false, opacity: 1 });
+      }
+    }
+
+    // Diverse ring of Noble Manors, Guildhalls, Merchant Blocks, and Harbor/Tavern Cottages!
     const placedBlocks = [];
+    const venueSpots = [];
     for (let ring = 0; ring < 2; ring++) {
-      const rDist = ring === 0 ? 175 : 265;
-      const count = ring === 0 ? 8 : 12;
+      const rDist = ring === 0 ? 178 : 268;
+      const count = ring === 0 ? 8 : 13;
       for (let i = 0; i < count; i++) {
-        const ang = (i / count) * Math.PI * 2 + ring * 0.25 + rng.range(-0.08, 0.08);
+        const ang = (i / count) * Math.PI * 2 + ring * 0.25 + rng.range(-0.07, 0.07);
         const bx = cx + Math.cos(ang) * rDist * 1.18;
         const by = cy + Math.sin(ang) * rDist * 0.86;
         if (placedBlocks.some((b) => Math.hypot(b.x - bx, b.y - by) < 92)) continue;
         placedBlocks.push({ x: bx, y: by });
-        if (blockDef) {
+
+        // Pick varied architectural LEGO types by district ring & angle!
+        let chosen = blockDef;
+        if (ring === 0 && i % 2 === 0 && manorDef) chosen = manorDef;
+        else if (ring === 1 && by > cy + 80 && cottageDef) chosen = cottageDef;
+        else if (ring === 1 && i % 3 === 0 && cottageDef) chosen = cottageDef;
+
+        if (chosen) {
           this.stamps.push({
             id: `ct_blk_${ring}_${i}`,
-            stampId: blockDef.id,
+            stampId: chosen.id,
             x: bx,
             y: by + 26,
-            scale: rng.range(0.68, 0.86),
+            scale: rng.range(0.66, 0.84),
             rotation: rng.pick([0, 90, -90, 180]),
             flipX: rng.next() > 0.5,
             opacity: 1,
           });
+          if (venueSpots.length < 4 && (ring === 1 || i % 2 === 1)) {
+            venueSpots.push({ x: bx, y: by });
+          }
         }
       }
     }
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 14; i++) {
       const ang = rng.range(0, Math.PI * 2);
-      const dist = rng.range(410, 620);
+      const dist = rng.range(420, 620);
       const fx = cx + Math.cos(ang) * dist * 1.15;
       const fy = cy + Math.sin(ang) * dist * 0.72;
       if (fx > 90 && fx < this.mapW - 90 && fy > 110 && fy < this.mapH * 0.74 && forestDef) {
@@ -959,19 +992,35 @@ export class CartographyEngine {
       }
     }
     if (shipDef) {
-      this.stamps.push({ id: "ct_ship_1", stampId: shipDef.id, x: cx - 150, y: this.mapH * 0.89, scale: 0.78, rotation: 0, flipX: false, opacity: 0.92 });
-      this.stamps.push({ id: "ct_ship_2", stampId: shipDef.id, x: cx + 185, y: this.mapH * 0.90, scale: 0.74, rotation: 0, flipX: true, opacity: 0.92 });
+      this.stamps.push({ id: "ct_ship_1", stampId: shipDef.id, x: cx - 155, y: this.mapH * 0.89, scale: 0.76, rotation: 0, flipX: false, opacity: 0.92 });
+      this.stamps.push({ id: "ct_ship_2", stampId: caravelDef.id, x: cx + 185, y: this.mapH * 0.90, scale: 0.76, rotation: 0, flipX: true, opacity: 0.92 });
     }
 
-    const cityName = forge.settlementName({ yNorm: 0.45 });
-    this.mapTitle = `CITY OF ${cityName}`;
-    this.mapSubtitle = "Walled Sovereign Charter & Harbor Plan";
+    this.mapTitle = cityBatch.title;
+    this.mapSubtitle = cityBatch.subtitle;
     this.labels.push(
-      { id: "ct_lb_1", text: "ROYAL CITADEL", x: cx, y: cy - 88, style: "kingdom", size: 17, curve: 0, rotation: 0 },
-      { id: "ct_lb_2", text: "MERCHANT WARD", x: cx - 230, y: cy - 35, style: "region", size: 14, curve: 0, rotation: 0 },
-      { id: "ct_lb_3", text: "ARTISAN QUARTER", x: cx + 235, y: cy - 20, style: "region", size: 14, curve: 0, rotation: 0 },
-      { id: "ct_lb_4", text: "HARBOR QUAY", x: cx, y: this.mapH * 0.84, style: "ocean", size: 18, curve: 0.08, rotation: 0 }
+      { id: "ct_lb_1", text: cityBatch.citadel, x: cx, y: cy - 92, style: "kingdom", size: 17, curve: 0, rotation: 0 },
+      { id: "ct_lb_2", text: cityBatch.ward, x: cx - 255, y: cy - 55, style: "region", size: 14, curve: 0, rotation: 0 },
+      { id: "ct_lb_3", text: cityBatch.market, x: cx + 255, y: cy - 45, style: "region", size: 14, curve: 0, rotation: 0 },
+      { id: "ct_lb_4", text: cityBatch.harbor, x: cx, y: this.mapH * 0.84, style: "ocean", size: 18, curve: 0.08, rotation: 0 }
     );
+    // Place key Taverns, Guildhalls & Establishments from the City Name Forge!
+    venueSpots.forEach((pt, idx) => {
+      const vName = cityBatch.venues?.[idx];
+      if (vName) {
+        this.labels.push({
+          id: `ct_vn_${idx}`,
+          text: vName,
+          x: pt.x,
+          y: pt.y + 42,
+          style: "city",
+          size: 11.5,
+          curve: 0,
+          rotation: 0,
+        });
+      }
+    });
+    this.resolveLabelCollisions();
 
     this.dirtyTerrain = true;
     this.pushHistory();
@@ -979,15 +1028,16 @@ export class CartographyEngine {
   }
 
   // ==========================================================================
-  // 2C. Procedural DUNGEON BUILDER (Stone Rooms, Corridors, Walls, Torches & Painted Altar)
+  // 2C. Procedural DUNGEON BUILDER (Stone Rooms, Corridors, Walls, Torches & Purpose Rooms)
   // ==========================================================================
-  generateDungeon({ seed = cryptoSeed(), culture = "gothic" } = {}) {
+  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null } = {}) {
     this.studioMode = "dungeon";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "gothic";
     this.settings.showGrid = "square";
     const rng = new SeededRNG(this.seed);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
+    const dungBatch = customDungeonBatch && customDungeonBatch.mode === "dungeon" ? customDungeonBatch : forge.generateDungeonBatch(8);
 
     this.heightmap.fill(0.55);
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
@@ -1062,13 +1112,16 @@ export class CartographyEngine {
     octx.restore();
 
     const altarDef = STAMP_BY_ID["nb_dungeon_altar"] || STAMP_CATALOG.find((s) => s.category === "dungeon");
-    const stairsDef = STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "stairs");
-    const pillarDef = STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "pillar");
+    const circleDef = STAMP_BY_ID["nb_dungeon_circle"] || altarDef;
+    const stairsDef = STAMP_BY_ID["nb_dungeon_stairs"] || STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "stairs");
+    const pillarDef = STAMP_BY_ID["nb_dungeon_pillar"] || STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "pillar");
 
-    const roomNames = ["ENTRY CRYPT", "GUARD BARRACKS", "SUNKEN CISTERN", "HALL OF PILLARS", "ALCHEMIST VAULT", "OSSUARY", "WARDEN'S STUDY", "ARCANE SANCTUM"];
+    const roomNames = dungBatch.rooms || ["ENTRY CRYPT", "GUARD BARRACKS", "SUNKEN CISTERN", "HALL OF PILLARS", "ALCHEMIST'S LABORATORY", "WARDEN'S STUDY", "ROYAL TREASURY VAULT", "ARCANE SANCTUM"];
     rooms.forEach((r, idx) => {
       if (idx === rooms.length - 1 && altarDef) {
         this.stamps.push({ id: "dg_altar", stampId: altarDef.id, x: r.cx, y: r.cy + 22, scale: 0.96, rotation: 0, flipX: false, opacity: 1 });
+      } else if (idx === rooms.length - 2 && circleDef) {
+        this.stamps.push({ id: "dg_circle", stampId: circleDef.id, x: r.cx, y: r.cy + 18, scale: 0.84, rotation: 0, flipX: false, opacity: 1 });
       } else if (idx === 0 && stairsDef) {
         this.stamps.push({ id: "dg_stairs", stampId: stairsDef.id, x: r.cx, y: r.cy + 14, scale: 0.85, rotation: 0, flipX: false, opacity: 1 });
       } else if (pillarDef && r.w >= 192) {
@@ -1089,9 +1142,9 @@ export class CartographyEngine {
       });
     });
 
-    const dName = forge.settlementName({ yNorm: 0.6 });
-    this.mapTitle = `VAULTS OF ${dName}`;
-    this.mapSubtitle = "5ft Tactical Battlemap • Torchlit Delve";
+    this.mapTitle = dungBatch.title;
+    this.mapSubtitle = dungBatch.subtitle;
+    this.resolveLabelCollisions();
     this.dirtyTerrain = true;
     this.pushHistory();
     this.render();
