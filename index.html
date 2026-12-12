@@ -260,7 +260,7 @@
             <input type="range" id="wgSeaLevel" min="0.28" max="0.64" step="0.01" value="0.46" />
           </div>
           <label class="toggle-row">
-            <span>Auto-Populate Mountains, Forests, Cities</span>
+            <span>Auto-Populate Objects (Uncheck = Rooms / Terrain Only)</span>
             <input type="checkbox" id="wgAutoPop" checked />
           </label>
           <button class="btn btn-primary btn-lg-block" id="btnGenerateWorld">🌍 Generate New World</button>
@@ -291,6 +291,18 @@
         <input type="text" id="inlineTextInput" placeholder="TYPE INSCRIPTION..." />
         <button class="btn btn-primary btn-sm" id="inlineTextOk">✓</button>
         <button class="btn btn-sm" id="inlineTextCancel">✕</button>
+      </div>
+
+      <!-- Floating On-Canvas Quick Stamp Toolbar (Size / Rotate / Flip / Swap / Delete) -->
+      <div class="stamp-quick-bar hidden" id="stampQuickBar" aria-label="Selected Object Quick Actions">
+        <button class="gbtn gbtn-icon" id="qbSmaller" title="Shrink Object ([)">−</button>
+        <span class="qb-scale" id="qbScaleVal">0.75×</span>
+        <button class="gbtn gbtn-icon" id="qbLarger" title="Enlarge Object (])">+</button>
+        <button class="gbtn gbtn-icon" id="qbRotate" title="Rotate +45°">↻</button>
+        <button class="gbtn gbtn-icon" id="qbFlip" title="Flip Horizontal">⇄</button>
+        <button class="gbtn btn-sm" id="qbSwap" title="Change / Swap to Another Painted Object">🔄 Change</button>
+        <button class="gbtn gbtn-icon" id="qbDup" title="Duplicate Object">⧉</button>
+        <button class="gbtn gbtn-icon gbtn-danger" id="qbDelete" title="Delete Object (Del)">🗑</button>
       </div>
 
       <!-- PROFESSOR CHARLIE 10-STEP INTERACTIVE WIZARD TUTORIAL OVERLAY (Toggleable from Top Bar) -->
@@ -379,8 +391,18 @@
         <div class="section-card hidden" id="inspStamp">
           <div class="section-title"><span id="edStampTitle">Edit Stamp</span></div>
           <div class="field">
-            <div class="field-row"><label for="edStampScale">Scale</label><strong id="valEdStampScale" class="val-readout">0.80×</strong></div>
-            <input type="range" id="edStampScale" min="0.25" max="2.40" step="0.04" value="0.80" />
+            <label for="edStampSwap">Change / Swap Object</label>
+            <select id="edStampSwap" title="Swap this placed object to any other painted LEGO stamp"></select>
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="edStampScale">Scale (Drag corner handle or slider)</label><strong id="valEdStampScale" class="val-readout">0.75×</strong></div>
+            <input type="range" id="edStampScale" min="0.15" max="2.40" step="0.03" value="0.75" />
+            <div class="preset-pills" style="margin-top:4px;">
+              <button class="preset-pill" data-stamp-size="0.35">XS</button>
+              <button class="preset-pill" data-stamp-size="0.55">S</button>
+              <button class="preset-pill" data-stamp-size="0.80">M</button>
+              <button class="preset-pill" data-stamp-size="1.15">L</button>
+            </div>
           </div>
           <div class="field">
             <div class="field-row"><label for="edStampRot">Rotation</label><strong id="valEdStampRot" class="val-readout">0°</strong></div>
@@ -394,7 +416,7 @@
             <button class="btn" id="btnFlipStamp" style="flex:1;justify-content:center;">⇄ Flip</button>
             <button class="btn" id="btnDupStamp" style="flex:1;justify-content:center;">⧉ Duplicate</button>
           </div>
-          <button class="btn btn-danger-outline btn-lg-block" id="btnDelStamp">🗑 Delete Stamp</button>
+          <button class="btn btn-danger-outline btn-lg-block" id="btnDelStamp">🗑 Delete Object</button>
         </div>
 
         <!-- Spline Editor Card -->
@@ -530,7 +552,7 @@
 
         <div class="section-card">
           <div class="section-title"><span>Cartographic Layers</span></div>
-          <label class="toggle-row"><span>Hand-Inked Stamps</span><input type="checkbox" id="lyrStamps" checked /></label>
+          <label class="toggle-row"><span>Show Objects / Stamps Layer</span><input type="checkbox" id="lyrStamps" checked /></label>
           <label class="toggle-row"><span>Rivers, Roads &amp; Borders</span><input type="checkbox" id="lyrSplines" checked /></label>
           <label class="toggle-row"><span>Calligraphic Labels</span><input type="checkbox" id="lyrLabels" checked /></label>
           <label class="toggle-row"><span>Ocean Coastal Ripples</span><input type="checkbox" id="lyrRipples" checked /></label>

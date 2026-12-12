@@ -596,7 +596,7 @@ export class CartographyEngine {
       if (h > this.seaLevel + 0.21 && !tooClose(x, y, 48)) {
         const usePainted = nbMtn && this.culture !== "desert" && rng.next() < 0.72;
         const s = usePainted ? nbMtn : rng.pick(mtnPool);
-        addStamp(s, x, y, usePainted ? rng.range(0.68, 0.96) : rng.range(0.62, 0.92));
+        addStamp(s, x, y, usePainted ? rng.range(0.50, 0.72) : rng.range(0.50, 0.72));
         if (peakStarts.length < 6) peakStarts.push({ x, y });
       }
     }
@@ -656,7 +656,7 @@ export class CartographyEngine {
             : this.culture === "nordic" || y < this.mapH * 0.45
               ? pineStamps
               : oakStamps;
-        addStamp(usePaintedForest ? nbForest : rng.pick(pool), x, y, usePaintedForest ? rng.range(0.56, 0.80) : rng.range(0.50, 0.74));
+        addStamp(usePaintedForest ? nbForest : rng.pick(pool), x, y, usePaintedForest ? rng.range(0.46, 0.64) : rng.range(0.46, 0.64));
         if (forestSpots.length < 4) forestSpots.push({ x, y });
       }
     }
@@ -670,7 +670,7 @@ export class CartographyEngine {
       if (h > this.seaLevel + 0.03 && h < this.seaLevel + 0.17 && !cities.some((c) => Math.hypot(c.x - x, c.y - y) < 185)) {
         const usePaintedCap = cities.length < 2 && nbCitadel;
         const pool = cities.length < 2 ? capStamps : cities.length < 4 ? castleStamps : townStamps;
-        const st = addStamp(usePaintedCap ? nbCitadel : rng.pick(pool), x, y, usePaintedCap ? 0.90 : cities.length < 2 ? 0.78 : 0.64);
+        const st = addStamp(usePaintedCap ? nbCitadel : rng.pick(pool), x, y, usePaintedCap ? 0.68 : cities.length < 2 ? 0.62 : 0.54);
         const name = (customGazetteer?.cities?.[cities.length]) || forge.settlementName({ yNorm: y / this.mapH });
         cities.push({ x, y, name, major: cities.length < 2 });
         this.labels.push({
@@ -803,7 +803,7 @@ export class CartographyEngine {
   // ==========================================================================
   // 2B. Procedural CITY BUILDER (Walls, Bastions, Streets, Docks & Diverse Painted Buildings)
   // ==========================================================================
-  generateCity({ seed = cryptoSeed(), culture = "medieval", customCityBatch = null } = {}) {
+  generateCity({ seed = cryptoSeed(), culture = "medieval", customCityBatch = null, autoPopulate = true } = {}) {
     this.studioMode = "city";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "medieval";
@@ -928,6 +928,8 @@ export class CartographyEngine {
     const shipDef = STAMP_BY_ID["nb_longship"] || STAMP_CATALOG.find((s) => s.category === "nautical");
     const caravelDef = STAMP_BY_ID["nb_nautical_caravel"] || shipDef;
 
+    const venueSpots = [];
+    if (autoPopulate) {
     if (keepDef) {
       this.stamps.push({ id: `ct_keep`, stampId: keepDef.id, x: cx, y: cy + 32, scale: 1.06, rotation: 0, flipX: false, opacity: 1 });
     }
@@ -948,7 +950,6 @@ export class CartographyEngine {
 
     // Diverse ring of Noble Manors, Guildhalls, Merchant Blocks, and Harbor/Tavern Cottages!
     const placedBlocks = [];
-    const venueSpots = [];
     for (let ring = 0; ring < 2; ring++) {
       const rDist = ring === 0 ? 178 : 268;
       const count = ring === 0 ? 8 : 13;
@@ -971,7 +972,7 @@ export class CartographyEngine {
             stampId: chosen.id,
             x: bx,
             y: by + 26,
-            scale: rng.range(0.66, 0.84),
+            scale: rng.range(0.56, 0.72),
             rotation: rng.pick([0, 90, -90, 180]),
             flipX: rng.next() > 0.5,
             opacity: 1,
@@ -988,12 +989,13 @@ export class CartographyEngine {
       const fx = cx + Math.cos(ang) * dist * 1.15;
       const fy = cy + Math.sin(ang) * dist * 0.72;
       if (fx > 90 && fx < this.mapW - 90 && fy > 110 && fy < this.mapH * 0.74 && forestDef) {
-        this.stamps.push({ id: `ct_tr_${i}`, stampId: forestDef.id, x: fx, y: fy, scale: rng.range(0.65, 0.92), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
+        this.stamps.push({ id: `ct_tr_${i}`, stampId: forestDef.id, x: fx, y: fy, scale: rng.range(0.52, 0.72), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
       }
     }
     if (shipDef) {
-      this.stamps.push({ id: "ct_ship_1", stampId: shipDef.id, x: cx - 155, y: this.mapH * 0.89, scale: 0.76, rotation: 0, flipX: false, opacity: 0.92 });
-      this.stamps.push({ id: "ct_ship_2", stampId: caravelDef.id, x: cx + 185, y: this.mapH * 0.90, scale: 0.76, rotation: 0, flipX: true, opacity: 0.92 });
+      this.stamps.push({ id: "ct_ship_1", stampId: shipDef.id, x: cx - 155, y: this.mapH * 0.89, scale: 0.68, rotation: 0, flipX: false, opacity: 0.92 });
+      this.stamps.push({ id: "ct_ship_2", stampId: caravelDef.id, x: cx + 185, y: this.mapH * 0.90, scale: 0.68, rotation: 0, flipX: true, opacity: 0.92 });
+    }
     }
 
     this.mapTitle = cityBatch.title;
@@ -1030,7 +1032,7 @@ export class CartographyEngine {
   // ==========================================================================
   // 2C. Procedural DUNGEON BUILDER (Stone Rooms, Corridors, Walls, Torches & Purpose Rooms)
   // ==========================================================================
-  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null } = {}) {
+  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true } = {}) {
     this.studioMode = "dungeon";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "gothic";
@@ -1118,17 +1120,19 @@ export class CartographyEngine {
 
     const roomNames = dungBatch.rooms || ["ENTRY CRYPT", "GUARD BARRACKS", "SUNKEN CISTERN", "HALL OF PILLARS", "ALCHEMIST'S LABORATORY", "WARDEN'S STUDY", "ROYAL TREASURY VAULT", "ARCANE SANCTUM"];
     rooms.forEach((r, idx) => {
-      if (idx === rooms.length - 1 && altarDef) {
-        this.stamps.push({ id: "dg_altar", stampId: altarDef.id, x: r.cx, y: r.cy + 22, scale: 0.96, rotation: 0, flipX: false, opacity: 1 });
-      } else if (idx === rooms.length - 2 && circleDef) {
-        this.stamps.push({ id: "dg_circle", stampId: circleDef.id, x: r.cx, y: r.cy + 18, scale: 0.84, rotation: 0, flipX: false, opacity: 1 });
-      } else if (idx === 0 && stairsDef) {
-        this.stamps.push({ id: "dg_stairs", stampId: stairsDef.id, x: r.cx, y: r.cy + 14, scale: 0.85, rotation: 0, flipX: false, opacity: 1 });
-      } else if (pillarDef && r.w >= 192) {
-        this.stamps.push(
-          { id: `dg_p1_${idx}`, stampId: pillarDef.id, x: r.x + 48, y: r.y + 52, scale: 0.68, rotation: 0, flipX: false, opacity: 1 },
-          { id: `dg_p2_${idx}`, stampId: pillarDef.id, x: r.x + r.w - 48, y: r.y + 52, scale: 0.68, rotation: 0, flipX: false, opacity: 1 }
-        );
+      if (autoPopulate) {
+        if (idx === rooms.length - 1 && altarDef) {
+          this.stamps.push({ id: "dg_altar", stampId: altarDef.id, x: r.cx, y: r.cy + 22, scale: 0.80, rotation: 0, flipX: false, opacity: 1 });
+        } else if (idx === rooms.length - 2 && circleDef) {
+          this.stamps.push({ id: "dg_circle", stampId: circleDef.id, x: r.cx, y: r.cy + 18, scale: 0.72, rotation: 0, flipX: false, opacity: 1 });
+        } else if (idx === 0 && stairsDef) {
+          this.stamps.push({ id: "dg_stairs", stampId: stairsDef.id, x: r.cx, y: r.cy + 14, scale: 0.74, rotation: 0, flipX: false, opacity: 1 });
+        } else if (pillarDef && r.w >= 192) {
+          this.stamps.push(
+            { id: `dg_p1_${idx}`, stampId: pillarDef.id, x: r.x + 48, y: r.y + 52, scale: 0.58, rotation: 0, flipX: false, opacity: 1 },
+            { id: `dg_p2_${idx}`, stampId: pillarDef.id, x: r.x + r.w - 48, y: r.y + 52, scale: 0.58, rotation: 0, flipX: false, opacity: 1 }
+          );
+        }
       }
       this.labels.push({
         id: `dg_lb_${idx}`,
@@ -1676,12 +1680,21 @@ export class CartographyEngine {
       if (st.flipX) ctx.scale(-1, 1);
       ctx.drawImage(sprite, -dw * 0.5, -dh * 0.72, dw, dh);
 
-      // Selection ring
+      // Selection ring + brass corner resize handle!
       if (this.selectedEntity && this.selectedEntity.kind === "stamp" && this.selectedEntity.id === st.id) {
         ctx.strokeStyle = "#F5C451";
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
         ctx.strokeRect(-dw * 0.5, -dh * 0.72, dw, dh);
+        ctx.setLineDash([]);
+        // Bottom-right drag-to-resize handle
+        const hx = dw * 0.5;
+        const hy = dh * 0.28;
+        ctx.fillStyle = "#F5C451";
+        ctx.strokeStyle = "#18130c";
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(hx - 6, hy - 6, 12, 12);
+        ctx.strokeRect(hx - 6, hy - 6, 12, 12);
       }
       ctx.restore();
     }
@@ -1993,6 +2006,22 @@ export class CartographyEngine {
     this.selectedEntity = null;
     this.dirtyTerrain = true;
     this.render();
+  }
+
+  hitTestResizeHandle(mapX, mapY) {
+    if (!this.selectedEntity || this.selectedEntity.kind !== "stamp") return null;
+    const st = this.stamps.find((s) => s.id === this.selectedEntity.id);
+    if (!st) return null;
+    const def = STAMP_BY_ID[st.stampId];
+    if (!def) return null;
+    const dw = def.baseWidth * st.scale;
+    const dh = def.baseHeight * st.scale;
+    const hx = st.x + dw * 0.5;
+    const hy = st.y + dh * 0.28;
+    if (Math.hypot(mapX - hx, mapY - hy) <= 18 / Math.max(0.3, this.camera.zoom)) {
+      return st;
+    }
+    return null;
   }
 
   hitTest(mapX, mapY) {

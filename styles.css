@@ -483,6 +483,30 @@ html, body {
   opacity: 0.9;
 }
 
+/* Floating On-Canvas Stamp Quick-Action Toolbar */
+.stamp-quick-bar {
+  position: fixed;
+  z-index: 880;
+  background: rgba(20, 17, 13, 0.96);
+  border: 2px solid var(--brass);
+  border-radius: 10px;
+  padding: 5px 7px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  backdrop-filter: blur(6px);
+}
+
+.qb-scale {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--brass);
+  min-width: 42px;
+  text-align: center;
+}
+
 /* Inline Floating Canvas Text Editor */
 .inline-text-editor {
   position: fixed;

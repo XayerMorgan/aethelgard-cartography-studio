@@ -32,6 +32,9 @@ const uiState = {
   lastPan: { x: 0, y: 0 },
   lastScatterPos: null,
   draggingSelected: false,
+  resizingStamp: null,
+  resizeStartDist: 1,
+  resizeStartScale: 1,
   dragOffset: { x: 0, y: 0 },
   inlineEditTarget: null, // { mode: 'new'|'edit', labelId?, x, y }
   wizStep: 1,
@@ -295,11 +298,64 @@ function closeInlineTextEditor() {
 // Live Object & Text Inspector (Edit Anything Selected)
 // ============================================================================
 
+function updateStampQuickBar() {
+  const bar = el("stampQuickBar");
+  if (!bar) return;
+  const sel = engine.selectedEntity;
+  if (!sel || sel.kind !== "stamp") {
+    bar.classList.add("hidden");
+    return;
+  }
+  const st = engine.stamps.find((s) => s.id === sel.id);
+  const def = st ? STAMP_BY_ID[st.stampId] : null;
+  if (!st || !def) {
+    bar.classList.add("hidden");
+    return;
+  }
+  const scr = engine.mapToScreen(st.x, st.y - def.baseHeight * st.scale * 0.78);
+  const clampedX = Math.max(100, Math.min(window.innerWidth - 360, scr.x - 155));
+  const clampedY = Math.max(58, Math.min(window.innerHeight - 96, scr.y - 46));
+  bar.style.left = `${clampedX}px`;
+  bar.style.top = `${clampedY}px`;
+  if (el("qbScaleVal")) el("qbScaleVal").textContent = `${Number(st.scale || 0.75).toFixed(2)}×`;
+  bar.classList.remove("hidden");
+}
+
+function populateStampSwapDropdown() {
+  const sel = el("edStampSwap");
+  if (!sel || sel.options.length > 0) return;
+  const painted = STAMP_CATALOG.filter((s) => s.category === "painted");
+  const ogPainted = document.createElement("optgroup");
+  ogPainted.label = "🎨 Painted LEGO Objects (45)";
+  for (const s of painted) {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = s.name.split(": ")[1] || s.name;
+    ogPainted.appendChild(opt);
+  }
+  sel.appendChild(ogPainted);
+
+  for (const cat of STAMP_CATEGORIES) {
+    if (cat.id === "painted") continue;
+    const og = document.createElement("optgroup");
+    og.label = `${cat.icon} ${cat.name}`;
+    const items = STAMP_CATALOG.filter((s) => s.category === cat.id).slice(0, 16);
+    for (const s of items) {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.name;
+      og.appendChild(opt);
+    }
+    sel.appendChild(og);
+  }
+}
+
 function refreshInspector() {
   const sel = engine.selectedEntity;
   ["inspEmpty", "inspLabel", "inspStamp", "inspSpline", "inspCartouche", "inspCompass"].forEach((id) => {
     if (el(id)) el(id).classList.add("hidden");
   });
+  updateStampQuickBar();
 
   if (!sel) {
     el("inspEmpty").classList.remove("hidden");
@@ -332,8 +388,20 @@ function refreshInspector() {
     if (!st) return el("inspEmpty").classList.remove("hidden");
     const def = STAMP_BY_ID[st.stampId];
     el("inspStamp").classList.remove("hidden");
-    el("edStampTitle").textContent = def ? def.name : "Edit Stamp";
+    populateStampSwapDropdown();
+    if (el("edStampSwap")) {
+      if (![...el("edStampSwap").options].some((o) => o.value === st.stampId)) {
+        const extra = document.createElement("option");
+        extra.value = st.stampId;
+        extra.textContent = def ? def.name : st.stampId;
+        el("edStampSwap").appendChild(extra);
+      }
+      el("edStampSwap").value = st.stampId;
+    }
+    el("edStampTitle").textContent = def ? (def.name.split(": ")[1] || def.name) : "Edit Stamp";
     el("edStampScale").value = String(st.scale || 0.8);
+    el("valEdStampScale").textContent = `${Number(st.scale || 0.8).toFixed(2)}×`;
+    updateStampQuickBar();
     el("valEdStampScale").textContent = `${(st.scale || 0.8).toFixed(2)}×`;
     el("edStampRot").value = String(st.rotation || 0);
     el("valEdStampRot").textContent = `${st.rotation || 0}°`;
@@ -391,13 +459,55 @@ function initInspectorBindings() {
   el("btnDelLabel").onclick = deleteSelected;
 
   // Stamp live edits
-  el("edStampScale").oninput = (e) => {
-    const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
-    if (st) {
-      st.scale = parseFloat(e.target.value);
-      el("valEdStampScale").textContent = `${st.scale.toFixed(2)}×`;
+  const getSelStamp = () => engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
+  const applyStampScale = (newScale, pushHist = false) => {
+    const st = getSelStamp();
+    if (!st) return;
+    st.scale = Math.max(0.15, Math.min(2.40, newScale));
+    el("edStampScale").value = String(st.scale);
+    el("valEdStampScale").textContent = `${st.scale.toFixed(2)}×`;
+    updateStampQuickBar();
+    if (pushHist) { engine.pushHistory(); updateHud(); }
+    engine.render();
+  };
+
+  el("edStampScale").oninput = (e) => applyStampScale(parseFloat(e.target.value), false);
+
+  if (el("edStampSwap")) {
+    el("edStampSwap").onchange = (e) => {
+      const st = getSelStamp();
+      if (!st) return;
+      st.stampId = e.target.value;
+      const def = STAMP_BY_ID[st.stampId];
+      if (def) el("edStampTitle").textContent = def.name.split(": ")[1] || def.name;
+      engine.pushHistory();
+      atelierAudio.playSfx("stamp", 120);
+      updateStampQuickBar();
       engine.render();
-    }
+    };
+  }
+
+  document.querySelectorAll("[data-stamp-size]").forEach((btn) => {
+    btn.addEventListener("click", () => applyStampScale(parseFloat(btn.dataset.stampSize), true));
+  });
+
+  if (el("qbSmaller")) el("qbSmaller").onclick = () => { const st = getSelStamp(); if (st) applyStampScale(st.scale * 0.84, true); };
+  if (el("qbLarger")) el("qbLarger").onclick = () => { const st = getSelStamp(); if (st) applyStampScale(st.scale * 1.18, true); };
+  if (el("qbRotate")) el("qbRotate").onclick = () => {
+    const st = getSelStamp();
+    if (!st) return;
+    st.rotation = ((st.rotation || 0) + 45 + 180) % 360 - 180;
+    el("edStampRot").value = String(st.rotation);
+    el("valEdStampRot").textContent = `${st.rotation}°`;
+    engine.pushHistory();
+    engine.render();
+  };
+  if (el("qbFlip")) el("qbFlip").onclick = () => el("btnFlipStamp").click();
+  if (el("qbDup")) el("qbDup").onclick = () => el("btnDupStamp").click();
+  if (el("qbDelete")) el("qbDelete").onclick = () => deleteSelected();
+  if (el("qbSwap")) el("qbSwap").onclick = () => {
+    switchRightTab("inspector");
+    el("edStampSwap")?.focus();
   };
   el("edStampRot").oninput = (e) => {
     const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
@@ -622,6 +732,13 @@ canvas.addEventListener("pointerdown", (e) => {
     eraseStampsNear(pos.x, pos.y, uiState.brushRadius);
     engine.render();
   } else if (uiState.tool === "select") {
+    const resizeTarget = engine.hitTestResizeHandle(pos.x, pos.y);
+    if (resizeTarget) {
+      uiState.resizingStamp = resizeTarget;
+      uiState.resizeStartDist = Math.max(12, Math.hypot(pos.x - resizeTarget.x, pos.y - resizeTarget.y));
+      uiState.resizeStartScale = resizeTarget.scale || 0.75;
+      return;
+    }
     const hit = engine.hitTest(pos.x, pos.y);
     engine.selectedEntity = hit ? { kind: hit.kind, id: hit.id } : null;
     if (hit && (hit.kind === "stamp" || hit.kind === "label" || hit.kind === "compass")) {
@@ -677,6 +794,14 @@ canvas.addEventListener("pointermove", (e) => {
   } else if (uiState.tool === "eraser") {
     eraseStampsNear(pos.x, pos.y, uiState.brushRadius);
     engine.render();
+  } else if (uiState.resizingStamp) {
+    const st = uiState.resizingStamp;
+    const dist = Math.max(10, Math.hypot(pos.x - st.x, pos.y - st.y));
+    st.scale = Math.max(0.15, Math.min(2.40, uiState.resizeStartScale * (dist / uiState.resizeStartDist)));
+    if (el("edStampScale")) el("edStampScale").value = String(st.scale);
+    if (el("valEdStampScale")) el("valEdStampScale").textContent = `${st.scale.toFixed(2)}×`;
+    updateStampQuickBar();
+    engine.render();
   } else if (uiState.draggingSelected && engine.selectedEntity) {
     if (engine.selectedEntity.kind === "compass") {
       engine.compass.x = Math.max(40, Math.min(engine.mapW - 40, pos.x - uiState.dragOffset.x));
@@ -688,6 +813,7 @@ canvas.addEventListener("pointermove", (e) => {
       if (ent) {
         ent.x = pos.x - uiState.dragOffset.x;
         ent.y = pos.y - uiState.dragOffset.y;
+        updateStampQuickBar();
         engine.render();
       }
     }
@@ -708,7 +834,9 @@ canvas.addEventListener("pointerup", () => {
   }
   uiState.isPointerDown = false;
   uiState.draggingSelected = false;
+  uiState.resizingStamp = null;
   uiState.lastScatterPos = null;
+  updateStampQuickBar();
 });
 
 canvas.addEventListener("wheel", (e) => {
@@ -760,6 +888,10 @@ window.addEventListener("keydown", (e) => {
     if (engine.redo()) syncUiFromEngine();
   } else if (e.key === "Delete" || e.key === "Backspace") {
     deleteSelected();
+  } else if (e.key === "[" && engine.selectedEntity?.kind === "stamp") {
+    el("qbSmaller")?.click();
+  } else if (e.key === "]" && engine.selectedEntity?.kind === "stamp") {
+    el("qbLarger")?.click();
   } else if (!e.ctrlKey && !e.metaKey && TOOL_HOTKEYS[e.key.toLowerCase()]) {
     setTool(TOOL_HOTKEYS[e.key.toLowerCase()]);
   }
@@ -1338,7 +1470,7 @@ function initControls() {
   }
   if (el("btnModeCity")) {
     el("btnModeCity").onclick = () => {
-      engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true });
       syncUiFromEngine();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
@@ -1347,7 +1479,7 @@ function initControls() {
   }
   if (el("btnModeDungeon")) {
     el("btnModeDungeon").onclick = () => {
-      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true });
       syncUiFromEngine();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
