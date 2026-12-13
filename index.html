@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aethelgard Cartography Studio v2.8.0 — Fantasy Mapmaker</title>
+  <title>Aethelgard Cartography Studio v2.8.1 — Fantasy Mapmaker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
           <h1>AETHELGARD</h1>
-          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.8.0</span>
+          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.8.1</span>
         </div>
         <span>Cartography Studio</span>
       </div>
@@ -112,31 +112,31 @@
       <button class="rail-btn rail-gold" data-tool="label" title="Place or Edit Calligraphic Text (T)">
         <span class="rail-key">T</span><span class="rail-ico">✒</span><span class="rail-lbl">Text</span>
       </button>
-      <div class="rail-divider"></div>
-      <button class="rail-btn rail-emerald" data-tool="land_raise" title="Raise Continent / Sculpt Land (L)">
+      <div class="rail-divider" data-modes="world,city,village"></div>
+      <button class="rail-btn rail-emerald" data-tool="land_raise" data-modes="world,city,village" title="Raise Continent / Sculpt Land (L)">
         <span class="rail-key">L</span><span class="rail-ico">▲</span><span class="rail-lbl">Land+</span>
       </button>
-      <button class="rail-btn rail-emerald" data-tool="land_lower" title="Carve Sea / Lower Coastline (O)">
+      <button class="rail-btn rail-emerald" data-tool="land_lower" data-modes="world,city,village" title="Carve Sea / Lower Coastline (O)">
         <span class="rail-key">O</span><span class="rail-ico">▼</span><span class="rail-lbl">Sea-</span>
       </button>
-      <button class="rail-btn rail-emerald" data-tool="biome_paint" title="Watercolor Biome Wash (B)">
+      <button class="rail-btn rail-emerald" data-tool="biome_paint" data-modes="world,city,village" title="Watercolor Biome Wash (B)">
         <span class="rail-key">B</span><span class="rail-ico">🎨</span><span class="rail-lbl">Biome</span>
       </button>
-      <div class="rail-divider"></div>
-      <button class="rail-btn rail-teal" data-tool="river" title="Draw Tapered River Spline (R)">
+      <div class="rail-divider" data-modes="world,city,village"></div>
+      <button class="rail-btn rail-teal" data-tool="river" data-modes="world,city,village" title="Draw Tapered River Spline (R)">
         <span class="rail-key">R</span><span class="rail-ico">〰</span><span class="rail-lbl">River</span>
       </button>
-      <button class="rail-btn rail-teal" data-tool="road" title="Draw Dashed Imperial Road (P)">
+      <button class="rail-btn rail-teal" data-tool="road" data-modes="world,city,village" title="Draw Dashed Imperial Road (P)">
         <span class="rail-key">P</span><span class="rail-ico">⋯</span><span class="rail-lbl">Road</span>
       </button>
-      <button class="rail-btn rail-teal" data-tool="border" title="Draw Realm Political Border (K)">
+      <button class="rail-btn rail-teal" data-tool="border" data-modes="world" title="Draw Realm Political Border (K)">
         <span class="rail-key">K</span><span class="rail-ico">⬡</span><span class="rail-lbl">Border</span>
       </button>
       <div class="rail-divider"></div>
-      <button class="rail-btn rail-gold" data-tool="plot" title="Interactive Plot Brush — Trace a polygon to auto-fill Forests, Markets, Farms or Lakes (G) · Press Tab to re-roll">
+      <button class="rail-btn rail-gold" data-tool="plot" data-modes="world,city,village" title="Interactive Plot Brush — Trace a polygon to auto-fill Forests, Markets, Farms or Lakes (G) · Press Tab to re-roll">
         <span class="rail-key">G</span><span class="rail-ico">⬢</span><span class="rail-lbl">Plot</span>
       </button>
-      <button class="rail-btn rail-gold" data-tool="wallpath" title="Architectural Path Brush — Draw Stone Walls with Bastion Towers, Palisades or Building-Lined Avenues (W)">
+      <button class="rail-btn rail-gold" data-tool="wallpath" data-modes="world,city,village,dungeon" title="Architectural Path Brush — Draw Stone Walls with Bastion Towers, Palisades or Building-Lined Avenues (W)">
         <span class="rail-key">W</span><span class="rail-ico">🏰</span><span class="rail-lbl">Wall</span>
       </button>
       <div class="rail-divider"></div>
@@ -182,28 +182,59 @@
         </div>
       </div>
 
-      <!-- TAB: BRUSHES & BIOMES -->
+      <!-- TAB: CONTEXTUAL TOOL OPTIONS (Shows ONLY controls for the currently active tool!) -->
       <div class="panel-body hidden" id="left-terrain">
-        <div class="section-card">
-          <div class="section-title"><span>Brush Geometry</span></div>
+        <!-- Tip shown only when Select / Stamp is active and user opens Brushes tab -->
+        <div class="section-card hidden" data-tools="select,stamp">
+          <div class="section-title"><span>Contextual Tool Options</span></div>
+          <p class="helper-copy" style="font-size:12px;">Click any brush on the left rail — <strong>Land+</strong>, <strong>Sea-</strong>, <strong>Biome</strong>, <strong>River</strong>, <strong>Road</strong>, <strong>Plot</strong>, <strong>Wall</strong>, <strong>Text</strong>, or <strong>Erase</strong> — to open only the controls for that tool.</p>
+          <a class="btn btn-sm" href="./help.html" target="_blank" style="justify-content:center;text-decoration:none;">📖 Open Cartographer's Field Guide</a>
+        </div>
+
+        <!-- Brush Radius (shared ONLY by Land+, Sea-, Biome, Eraser) -->
+        <div class="section-card" data-tools="land_raise,land_lower,biome_paint,eraser">
+          <div class="section-title"><span id="brushCardHeading">Brush Size</span></div>
           <div class="field">
             <div class="field-row"><label for="brushRadius">Brush Radius</label><strong id="valBrushRadius" class="val-readout">52 px</strong></div>
             <input type="range" id="brushRadius" min="16" max="160" step="4" value="52" />
           </div>
-          <div class="field">
-            <div class="field-row"><label for="brushStrength">Sculpt Strength</label><strong id="valBrushStrength" class="val-readout">0.06</strong></div>
+          <div class="field" data-tools="land_raise,land_lower">
+            <div class="field-row"><label for="brushStrength">Elevation Speed</label><strong id="valBrushStrength" class="val-readout">0.06</strong></div>
             <input type="range" id="brushStrength" min="0.01" max="0.16" step="0.01" value="0.06" />
           </div>
+          <p class="helper-copy" data-tools="land_raise,land_lower" style="font-size:11.5px;margin-top:4px;">
+            <strong>How Elevation Works:</strong> Click &amp; drag with <strong>Land+ (L)</strong> to lift islands out of the sea, or <strong>Sea- (O)</strong> to carve bays &amp; straits below sea level. Every stroke is undoable with <strong>Ctrl+Z</strong>.
+          </p>
         </div>
 
-        <div class="section-card">
-          <div class="section-title"><span>Watercolor Biome Washes</span></div>
+        <!-- Watercolor Biome Washes (ONLY when Biome tool is active!) -->
+        <div class="section-card" data-tools="biome_paint">
+          <div class="section-title">
+            <span>Watercolor Biome Washes</span>
+            <a href="./help.html" target="_blank" style="font-size:10.5px;color:var(--gold);text-decoration:none;">Help ↗</a>
+          </div>
+          <p class="helper-copy" style="font-size:11.5px;">Pick a watercolor wash below and paint over land. Choose <strong>Erase Wash</strong> to scrub spots away, press <strong>Ctrl+Z</strong> to undo a stroke, or clear every biome wash at once:</p>
           <div class="biome-grid" id="biomeGrid"></div>
+          <button class="btn btn-danger-outline btn-lg-block" id="btnClearAllBiomes" style="margin-top:8px;">🧹 Erase ALL Biome Washes (Undoable)</button>
         </div>
 
-        <div class="section-card">
-          <div class="section-title"><span>Interactive Plot Brush (Auto-Fill)</span></div>
-          <p class="helper-copy" style="font-size:11px;">Choose <strong>Plot (G)</strong>, click corners on the map, then <strong>Double-Click / Right-Click / Enter</strong> to auto-fill!</p>
+        <!-- Spline Guide (ONLY when River, Road, or Border tool is active!) -->
+        <div class="section-card" data-tools="river,road,border">
+          <div class="section-title">
+            <span id="splineToolHeading">River / Road / Border Tool</span>
+            <a href="./help.html" target="_blank" style="font-size:10.5px;color:var(--gold);text-decoration:none;">Help ↗</a>
+          </div>
+          <p class="helper-copy" style="font-size:11.5px;">Click and drag on the map to draw a smooth tapered spline. Release to finish (<strong>Ctrl+Z</strong> undoes it). Switch to <strong>Select (V)</strong> and click any river or road to drag its brass handles, change width, smooth, or delete it.</p>
+          <button class="btn btn-sm" id="btnSwitchSelectFromSpline" style="width:100%;justify-content:center;">✦ Switch to Select (V) to Edit Drawn Paths</button>
+        </div>
+
+        <!-- Interactive Plot Brush (ONLY when Plot tool is active!) -->
+        <div class="section-card" data-tools="plot">
+          <div class="section-title">
+            <span>Interactive Plot Brush</span>
+            <a href="./help.html" target="_blank" style="font-size:10.5px;color:var(--gold);text-decoration:none;">Help ↗</a>
+          </div>
+          <p class="helper-copy" style="font-size:11.5px;"><strong>1.</strong> Click 3+ corners on the map to outline a region.<br/><strong>2.</strong> <strong>Double-Click</strong>, <strong>Right-Click</strong>, or press <strong>Enter</strong> to auto-fill it!</p>
           <div class="field">
             <label for="plotKindSelect">Plot Biome / District Preset</label>
             <select id="plotKindSelect">
@@ -218,15 +249,23 @@
             <div class="field-row"><label for="rngPlotDensity">Fill Density</label><strong id="valPlotDensity" class="val-readout">100%</strong></div>
             <input type="range" id="rngPlotDensity" min="0.4" max="1.8" step="0.1" value="1.0" />
           </div>
+          <div id="plotStatusMsg" class="helper-copy" style="font-size:11px;color:#e8c56b;background:rgba(214,181,110,0.08);padding:5px 8px;border-radius:6px;border:1px solid rgba(214,181,110,0.22);margin-bottom:6px;">
+            Ready: Click 3+ corners on the map, or click Quick-Place below.
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnPlotQuickPlace" style="width:100%;justify-content:center;margin-bottom:6px;">✨ Quick-Place Plot at Map Center</button>
           <div class="field-row">
-            <button class="btn btn-sm" id="btnPlotReroll" style="flex:1;justify-content:center;" title="Randomize the last Plot (Hotkey: Tab)">🎲 Re-Roll (Tab)</button>
+            <button class="btn btn-sm" id="btnPlotReroll" style="flex:1;justify-content:center;" title="Randomize the active Plot (Hotkey: Tab)">🎲 Re-Roll (Tab)</button>
             <button class="btn btn-sm" id="btnPlotDetach" style="flex:1;justify-content:center;" title="Convert Plot objects into free editable stamps">✂ Detach All</button>
           </div>
         </div>
 
-        <div class="section-card">
-          <div class="section-title"><span>Wall &amp; Architectural Path Brush</span></div>
-          <p class="helper-copy" style="font-size:11px;">Choose <strong>Wall (W)</strong> and click-drag or click points. Hold <strong>Shift</strong> on release to auto-line buildings!</p>
+        <!-- Wall & Architectural Path Brush (ONLY when Wall tool is active!) -->
+        <div class="section-card" data-tools="wallpath">
+          <div class="section-title">
+            <span>Wall &amp; Architectural Path</span>
+            <a href="./help.html" target="_blank" style="font-size:10.5px;color:var(--gold);text-decoration:none;">Help ↗</a>
+          </div>
+          <p class="helper-copy" style="font-size:11.5px;">Click and drag on the map to draw a wall or avenue. Hold <strong>Shift</strong> when releasing to auto-line buildings along the path!</p>
           <div class="field">
             <label for="wallPathTypeSelect">Path Architecture Style</label>
             <select id="wallPathTypeSelect">
@@ -240,8 +279,10 @@
           <label class="toggle-row"><span>Auto-Line Houses Along Path</span><input type="checkbox" id="chkWallAutoBuild" /></label>
         </div>
 
-        <div class="section-card">
-          <div class="section-title"><span>New Text Default Style</span></div>
+        <!-- New Text Default Style (ONLY when Text tool is active!) -->
+        <div class="section-card" data-tools="label">
+          <div class="section-title"><span>Calligraphic Text Tool</span></div>
+          <p class="helper-copy" style="font-size:11.5px;">Click anywhere on the map to type a new label (supports multi-line Enter). Double-click any existing label to edit it inline.</p>
           <div class="field">
             <label for="labelStyleSelect">Preset</label>
             <select id="labelStyleSelect">
@@ -256,6 +297,14 @@
             <input type="range" id="labelCurve" min="-0.30" max="0.30" step="0.02" value="0.12" />
           </div>
         </div>
+
+        <!-- Universal Eraser (ONLY when Erase tool is active!) -->
+        <div class="section-card" data-tools="eraser">
+          <div class="section-title"><span>Universal Eraser</span></div>
+          <p class="helper-copy" style="font-size:11.5px;">Drag over stamps, labels, or dungeon symbols to erase them. Turn on the switch below to also scrub biome washes under your brush:</p>
+          <label class="toggle-row"><span>Also Erase Biome Washes Under Brush</span><input type="checkbox" id="chkEraseBiomes" checked /></label>
+          <button class="btn btn-danger-outline btn-lg-block" id="btnEraserClearBiomes" style="margin-top:6px;">🧹 Clear ALL Biome Washes (Undoable)</button>
+        </div>
       </div>
 
       <!-- TAB: WORLDGEN / BUILDERS -->
@@ -268,7 +317,7 @@
             <button class="preset-pill" id="btnModeVillage" title="Generate Crossroads Hamlet & Creek Ford Village">🏡 Village</button>
             <button class="preset-pill" id="btnModeDungeon" title="Generate Xandered 5ft Tactical Dungeon Battlemap">🗝 Dungeon</button>
           </div>
-          <div class="field" style="margin-top:6px;">
+          <div class="field" data-modes="city" style="margin-top:6px;">
             <label for="cityPlanSelect">Medieval Town / City Plan</label>
             <select id="cityPlanSelect">
               <option value="random">🎲 Random Plan Every Roll (6 Plans)</option>
@@ -280,7 +329,7 @@
               <option value="cliff_acropolis">⛰ Hilltop Acropolis &amp; Terraced Town</option>
             </select>
           </div>
-          <div class="field" style="margin-top:6px;">
+          <div class="field" data-modes="dungeon" style="margin-top:6px;">
             <label for="dungeonPlanSelect">Dungeon Architectural Plan</label>
             <select id="dungeonPlanSelect">
               <option value="random">🎲 Random Plan Every Roll (6 Plans)</option>
@@ -292,7 +341,7 @@
               <option value="dwarven_forge">⚒ Deepforge Halls &amp; Clockwork Vaults</option>
             </select>
           </div>
-          <div class="field" style="margin-top:6px;">
+          <div class="field" data-modes="dungeon" style="margin-top:6px;">
             <label for="dungeonWallStyleSelect">Dungeon Wall Style (Blueprint p. 24)</label>
             <select id="dungeonWallStyleSelect">
               <option value="dark_vtt">Dark VTT Edge + Torchlight</option>
@@ -304,8 +353,8 @@
         </div>
 
         <div class="section-card">
-          <div class="section-title"><span>Procedural World Generator</span></div>
-          <div class="field">
+          <div class="section-title"><span id="wgCardHeading">Procedural Generator Settings</span></div>
+          <div class="field" data-modes="world">
             <label for="wgArchetype">Landmass Archetype</label>
             <select id="wgArchetype">
               <option value="crown_spine">Crown Spine &amp; Eastern Isles</option>
@@ -341,7 +390,7 @@
             <span>Fresh Seed Each Generation</span>
             <input type="checkbox" id="wgFreshSeed" checked />
           </label>
-          <div class="field">
+          <div class="field" data-modes="world,city,village">
             <div class="field-row"><label for="wgSeaLevel">Sea Level (Live Coastline)</label><strong id="valSeaLevel" class="val-readout">0.46</strong></div>
             <input type="range" id="wgSeaLevel" min="0.28" max="0.64" step="0.01" value="0.46" />
           </div>
@@ -349,8 +398,8 @@
             <span>Auto-Populate Objects (Uncheck = Rooms / Terrain Only)</span>
             <input type="checkbox" id="wgAutoPop" checked />
           </label>
-          <button class="btn btn-primary btn-lg-block" id="btnGenerateWorld">🌍 Generate New World</button>
-          <button class="btn btn-lg-block" id="btnGenRivers">〰 Generate Hydrological Rivers</button>
+          <button class="btn btn-primary btn-lg-block" id="btnGenerateWorld" data-modes="world">🌍 Generate New World</button>
+          <button class="btn btn-lg-block" id="btnGenRivers" data-modes="world">〰 Generate Hydrological Rivers</button>
           <button class="btn btn-lg-block" id="btnRerollNames">✒ Reroll All Map Names</button>
           <button class="btn btn-lg-block" id="btnClearStamps">🗑 Clear Stamps &amp; Splines</button>
         </div>
@@ -424,6 +473,7 @@
         <span>Stamps: <strong id="hudStamps">0</strong></span>
         <button class="hud-pill-btn active" id="btnHudToggleObjects" title="Toggle Objects / Stamps Layer ON or OFF (Clean Rooms / Terrain View)">👁 Objects: ON</button>
         <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)">🛡 View: DM</button>
+        <button class="hud-pill-btn" id="btnHudGridCodes" title="Universally toggle Grid Coordinate Numbering (A1, B2...) ON or OFF">🔢 Grid Codes: OFF</button>
         <button class="hud-pill-btn" id="btnHudLaser" title="Toggle Tabletop / VTT Spectator Laser Pointer">🔴 Laser: OFF</button>
         <span>Space+Drag: Pan</span>
       </div>
@@ -572,6 +622,29 @@
             <input type="range" id="edCompassRot" min="-180" max="180" step="5" value="0" />
           </div>
           <button class="btn btn-lg-block" id="btnResetCompass">🧭 Reset to Corner</button>
+        </div>
+
+        <!-- Editable Dungeon Architectural Symbol Card ([T] Trap, [S] Secret Door, Doors, Portcullis, Stairs) -->
+        <div class="section-card hidden" id="inspDungeonFeat">
+          <div class="section-title"><span id="edDgnFeatTitle">Dungeon Symbol</span></div>
+          <p id="edDgnFeatDesc" class="helper-copy" style="font-size:11.5px;color:#e8c56b;background:rgba(214,181,110,0.08);padding:6px 8px;border-radius:6px;border:1px solid rgba(214,181,110,0.22);margin-bottom:6px;"></p>
+          <div class="field">
+            <label for="edDgnFeatKind">Symbol Type</label>
+            <select id="edDgnFeatKind">
+              <option value="trap">🔶 [T] Concealed Trap (DM-Only)</option>
+              <option value="secret_door">🔴 [S] Secret Door (DM-Only)</option>
+              <option value="door">🚪 Standard Wooden Door</option>
+              <option value="locked_door">🔐 Locked Vault Door</option>
+              <option value="portcullis">⛓ Iron Portcullis Gate</option>
+              <option value="stairs_up">🪜 Entrance / Exit Stairs</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="edDgnFeatNote">DM Note / Encounter Hint</label>
+            <input type="text" id="edDgnFeatNote" placeholder="e.g. Poison Dart Trap (DC 14)..." />
+          </div>
+          <label class="toggle-row"><span>DM-Only (Hidden in Player View)</span><input type="checkbox" id="edDgnFeatDmOnly" /></label>
+          <button class="btn btn-danger-outline btn-lg-block" id="btnDelDgnFeat" style="margin-top:6px;">🗑 Delete Symbol</button>
         </div>
       </div>
 
@@ -756,11 +829,11 @@
           <div class="field">
             <label for="gridLabelSelect">Cell / Hex Coordinate Code</label>
             <select id="gridLabelSelect">
+              <option value="none" selected>Grid Lines Only (No Codes)</option>
               <option value="alpha_num">Alpha-Numeric (A1, B2, C3...)</option>
               <option value="numeric_xy">Hex-Crawl 4-Digit (0101, 0203...)</option>
               <option value="xy_coords">X,Y Coordinates (1,1 · 2,3...)</option>
               <option value="sequential">Sequential Numbers (1, 2, 3...)</option>
-              <option value="none">Grid Lines Only (No Codes)</option>
             </select>
           </div>
           <div class="field-row">
@@ -783,7 +856,7 @@
             <div class="field-row"><label for="rngGridOp">Grid Opacity</label><strong id="valGridOp" class="val-readout">42%</strong></div>
             <input type="range" id="rngGridOp" min="0.10" max="1.0" step="0.05" value="0.42" />
           </div>
-          <label class="toggle-row"><span>X / Y Edge Axis Rulers (A,B,C / 1,2,3)</span><input type="checkbox" id="chkGridRulers" checked /></label>
+          <label class="toggle-row"><span>X / Y Edge Axis Rulers (A,B,C / 1,2,3)</span><input type="checkbox" id="chkGridRulers" /></label>
         </div>
 
         <div class="section-card">

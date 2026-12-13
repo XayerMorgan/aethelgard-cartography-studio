@@ -361,11 +361,11 @@ export class CartographyEngine {
     // Atmosphere, Lighting & Pro Grid settings
     this.settings = {
       showGrid: "none", // none | square | hex | graticule
-      gridLabels: "alpha_num", // none | alpha_num (A1) | numeric_xy (0101) | xy_coords ((1,1)) | sequential (1..N)
+      gridLabels: "none", // none | alpha_num (A1) | numeric_xy (0101) | xy_coords ((1,1)) | sequential (1..N)
       gridColor: "#261B12",
       gridOpacity: 0.42,
       gridSize: 48,
-      gridAxisRulers: true,
+      gridAxisRulers: false,
       shadowAngle: 135,
       shadowLength: 9,
       shadowOpacity: 0.36,
@@ -2117,6 +2117,7 @@ export class CartographyEngine {
 
     this.mapTitle = dungBatch.title;
     this.mapSubtitle = `${themePool.subtitle} — ${dungBatch.subtitle}`;
+    this.settings.showRhumbLines = false;
     this.resolveLabelCollisions();
     this.dirtyTerrain = true;
     this.pushHistory();
@@ -3764,6 +3765,16 @@ export class CartographyEngine {
         }
         ctx.strokeRect(-11, -10, 22, 20);
       }
+      // Golden selection highlight ring when selected!
+      if (this.selectedEntity && this.selectedEntity.kind === "dungeon_feature" && this.selectedEntity.id === f.id) {
+        ctx.strokeStyle = "#F5C451";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.restore();
     }
     ctx.restore();
@@ -4126,6 +4137,7 @@ export class CartographyEngine {
       labels: JSON.parse(JSON.stringify(this.labels)),
       plots: JSON.parse(JSON.stringify(this.plots)),
       groups: JSON.parse(JSON.stringify(this.groups)),
+      dungeonFeatures: JSON.parse(JSON.stringify(this.dungeonFeatures || [])),
       seaLevel: this.seaLevel,
       mapTitle: this.mapTitle,
       mapSubtitle: this.mapSubtitle,
@@ -4173,6 +4185,7 @@ export class CartographyEngine {
     this.labels = JSON.parse(JSON.stringify(snap.labels));
     this.plots = snap.plots ? JSON.parse(JSON.stringify(snap.plots)) : [];
     if (snap.groups) this.groups = JSON.parse(JSON.stringify(snap.groups));
+    if (snap.dungeonFeatures) this.dungeonFeatures = JSON.parse(JSON.stringify(snap.dungeonFeatures));
     this.seaLevel = snap.seaLevel;
     if (typeof snap.mapTitle === "string") this.mapTitle = snap.mapTitle;
     if (typeof snap.mapSubtitle === "string") this.mapSubtitle = snap.mapSubtitle;
@@ -4227,6 +4240,17 @@ export class CartographyEngine {
       const halfH = (lines.length * lb.size * 1.18) * 0.55 + 10;
       if (Math.abs(mapX - lb.x) < halfW && Math.abs(mapY - lb.y) < halfH) {
         return { kind: "label", id: lb.id, entity: lb };
+      }
+    }
+    // 2B. Check editable Dungeon Architectural Symbols ([T] Trap, [S] Secret Door, Doors, Portcullis, Stairs)
+    if (this.studioMode === "dungeon" && this.dungeonFeatures?.length) {
+      const isPlayer = this.viewMode === "player";
+      for (let i = this.dungeonFeatures.length - 1; i >= 0; i--) {
+        const f = this.dungeonFeatures[i];
+        if (isPlayer && f.dmOnly) continue;
+        if (Math.hypot(mapX - f.x, mapY - f.y) <= 18) {
+          return { kind: "dungeon_feature", id: f.id, entity: f };
+        }
       }
     }
     // 3. Check stamps (topmost first, skipping hidden or locked groups!)
@@ -4338,6 +4362,7 @@ export class CartographyEngine {
       labels: this.labels,
       plots: this.plots,
       groups: this.groups,
+      dungeonFeatures: this.dungeonFeatures,
     });
   }
 
@@ -4358,6 +4383,7 @@ export class CartographyEngine {
     this.labels = data.labels || [];
     this.plots = data.plots || [];
     if (Array.isArray(data.groups) && data.groups.length) this.groups = data.groups;
+    if (Array.isArray(data.dungeonFeatures)) this.dungeonFeatures = data.dungeonFeatures;
     clearStampCache();
     this.dirtyParchment = true;
     this.dirtyTerrain = true;

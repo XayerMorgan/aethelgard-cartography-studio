@@ -128,13 +128,35 @@ function setTool(toolName) {
   engine.brushPreview.visible = ["land_raise", "land_lower", "biome_paint", "eraser"].includes(toolName);
   engine.brushPreview.radius = uiState.brushRadius;
 
-  if (["land_raise", "land_lower", "biome_paint", "river", "road", "border", "plot", "wallpath"].includes(toolName)) {
+  if (["land_raise", "land_lower", "biome_paint", "river", "road", "border", "plot", "wallpath", "label", "eraser"].includes(toolName)) {
     switchLeftTab("terrain");
   } else if (toolName === "stamp") {
     switchLeftTab("stamps");
   }
   if (toolName !== "plot" && engine.activePlot) {
     engine.activePlot = null;
+  }
+
+  // 1-to-1 Contextual Tool Drawer: show ONLY cards belonging to the active tool!
+  document.querySelectorAll("#left-terrain [data-tools]").forEach((node) => {
+    const allowed = (node.dataset.tools || "").split(",").map((s) => s.trim());
+    node.classList.toggle("hidden", !allowed.includes(toolName));
+  });
+  if (el("brushCardHeading")) {
+    el("brushCardHeading").textContent = toolName === "land_raise"
+      ? "Raise Land Brush"
+      : toolName === "land_lower"
+        ? "Lower Sea Brush"
+        : toolName === "eraser"
+          ? "Eraser Brush Size"
+          : "Biome Wash Brush Size";
+  }
+  if (el("splineToolHeading")) {
+    el("splineToolHeading").textContent = toolName === "river"
+      ? "Tapered River Tool"
+      : toolName === "road"
+        ? "Imperial Road Tool"
+        : "Political Border Tool";
   }
 
   canvas.style.cursor = toolName === "select" ? "default" : toolName === "label" ? "text" : "crosshair";
@@ -371,7 +393,7 @@ function populateStampSwapDropdown() {
 
 function refreshInspector() {
   const sel = engine.selectedEntity;
-  ["inspEmpty", "inspLabel", "inspStamp", "inspSpline", "inspCartouche", "inspCompass"].forEach((id) => {
+  ["inspEmpty", "inspLabel", "inspStamp", "inspSpline", "inspCartouche", "inspCompass", "inspDungeonFeat"].forEach((id) => {
     if (el(id)) el(id).classList.add("hidden");
   });
   updateStampQuickBar();
@@ -446,6 +468,24 @@ function refreshInspector() {
     el("inspCartouche").classList.remove("hidden");
     el("edCartTitle").value = engine.mapTitle || "";
     el("edCartSub").value = engine.mapSubtitle || "";
+  } else if (sel.kind === "dungeon_feature") {
+    const f = (engine.dungeonFeatures || []).find((d) => d.id === sel.id);
+    if (!f) return el("inspEmpty").classList.remove("hidden");
+    el("inspDungeonFeat").classList.remove("hidden");
+    const INFO = {
+      trap: { title: "Concealed Trap [T]", desc: "DM-only hazard marker (orange diamond with 'T'). Hidden automatically when you switch to Player View. Drag on the map to reposition, change its type below, or delete it." },
+      secret_door: { title: "Secret Door [S]", desc: "DM-only hidden passage marker (crimson circle with 'S'). Hidden automatically in Player View. Drag to reposition or delete it." },
+      door: { title: "Wooden Door", desc: "Standard dungeon chamber doorway. Drag on the map to reposition or swap to Locked Door / Portcullis." },
+      locked_door: { title: "Locked Vault Door", desc: "Reinforced locked door with keyhole dot. Drag to reposition or edit below." },
+      portcullis: { title: "Iron Portcullis", desc: "Barred iron grate gate across a corridor. Drag to reposition or edit below." },
+      stairs_up: { title: "Entrance / Exit Stairs", desc: "Architectural dungeon entry/exit stairwell. Drag to reposition or delete below." },
+    };
+    const meta = INFO[f.kind] || { title: "Dungeon Symbol", desc: "Editable dungeon marker." };
+    if (el("edDgnFeatTitle")) el("edDgnFeatTitle").textContent = meta.title;
+    if (el("edDgnFeatDesc")) el("edDgnFeatDesc").textContent = meta.desc;
+    if (el("edDgnFeatKind")) el("edDgnFeatKind").value = f.kind || "door";
+    if (el("edDgnFeatNote")) el("edDgnFeatNote").value = f.note || "";
+    if (el("edDgnFeatDmOnly")) el("edDgnFeatDmOnly").checked = Boolean(f.dmOnly);
   }
 }
 
@@ -658,6 +698,35 @@ function initInspectorBindings() {
     engine.render();
   };
 
+  // Editable Dungeon Architectural Symbol bindings ([T] Trap, [S] Secret Door, Doors, etc.)
+  const getSelDgnFeat = () => (engine.dungeonFeatures || []).find((f) => f.id === engine.selectedEntity?.id);
+  if (el("edDgnFeatKind")) {
+    el("edDgnFeatKind").onchange = (e) => {
+      const f = getSelDgnFeat();
+      if (!f) return;
+      f.kind = e.target.value;
+      f.dmOnly = (f.kind === "trap" || f.kind === "secret_door");
+      engine.pushHistory();
+      refreshInspector();
+      engine.render();
+    };
+  }
+  if (el("edDgnFeatNote")) {
+    el("edDgnFeatNote").oninput = (e) => {
+      const f = getSelDgnFeat();
+      if (f) f.note = e.target.value;
+    };
+  }
+  if (el("edDgnFeatDmOnly")) {
+    el("edDgnFeatDmOnly").onchange = (e) => {
+      const f = getSelDgnFeat();
+      if (f) { f.dmOnly = e.target.checked; engine.pushHistory(); engine.render(); }
+    };
+  }
+  if (el("btnDelDgnFeat")) {
+    el("btnDelDgnFeat").onclick = deleteSelected;
+  }
+
   if (el("edCompassScale")) {
     el("edCompassScale").oninput = (e) => {
       engine.compass.scale = parseFloat(e.target.value);
@@ -790,9 +859,12 @@ function finishActivePlot() {
   if (!pl || pl.points.length < 3) { engine.activePlot = null; engine.render(); return; }
   engine.activePlot = null;
   engine.plots.push(pl);
-  engine.populatePlot(pl, false);
+  const count = engine.populatePlot(pl, false);
   engine.pushHistory();
   updateHud();
+  if (el("plotStatusMsg")) {
+    el("plotStatusMsg").textContent = `Plot filled (${count} objects)! Press Tab / Re-Roll to randomize, or Detach All to edit individually.`;
+  }
   if (typeof window.__renderGroupList === "function") window.__renderGroupList();
   atelierAudio.playSfx("chime", 180);
   engine.render();
@@ -855,6 +927,12 @@ canvas.addEventListener("pointerdown", (e) => {
         engine.activePlot.points.push(pos);
       }
     }
+    if (engine.activePlot && el("plotStatusMsg")) {
+      const n = engine.activePlot.points.length;
+      el("plotStatusMsg").textContent = n < 3
+        ? `${n} corner${n === 1 ? "" : "s"} placed — click ${3 - n} more corner${3 - n === 1 ? "" : "s"} to form a region.`
+        : `${n} corners placed — Double-Click, Right-Click, or press Enter to fill!`;
+    }
     uiState.isPointerDown = false;
     engine.render();
   } else if (uiState.tool === "label") {
@@ -885,7 +963,7 @@ canvas.addEventListener("pointerdown", (e) => {
     }
     const hit = engine.hitTest(pos.x, pos.y);
     engine.selectedEntity = hit ? { kind: hit.kind, id: hit.id } : null;
-    if (hit && (hit.kind === "stamp" || hit.kind === "label" || hit.kind === "compass")) {
+    if (hit && (hit.kind === "stamp" || hit.kind === "label" || hit.kind === "compass" || hit.kind === "dungeon_feature")) {
       uiState.draggingSelected = true;
       uiState.dragOffset = { x: pos.x - hit.entity.x, y: pos.y - hit.entity.y };
     } else if (hit && hit.kind === "spline") {
@@ -980,6 +1058,13 @@ canvas.addEventListener("pointermove", (e) => {
       engine.compass.x = Math.max(40, Math.min(engine.mapW - 40, pos.x - uiState.dragOffset.x));
       engine.compass.y = Math.max(40, Math.min(engine.mapH - 40, pos.y - uiState.dragOffset.y));
       engine.render();
+    } else if (engine.selectedEntity.kind === "dungeon_feature") {
+      const f = (engine.dungeonFeatures || []).find((d) => d.id === engine.selectedEntity.id);
+      if (f) {
+        f.x = Math.max(30, Math.min(engine.mapW - 30, pos.x - uiState.dragOffset.x));
+        f.y = Math.max(30, Math.min(engine.mapH - 30, pos.y - uiState.dragOffset.y));
+        engine.render();
+      }
     } else {
       const list = engine.selectedEntity.kind === "stamp" ? engine.stamps : engine.labels;
       const ent = list.find((i) => i.id === engine.selectedEntity.id);
@@ -1042,6 +1127,12 @@ canvas.addEventListener("wheel", (e) => {
 function eraseStampsNear(x, y, radius) {
   engine.stamps = engine.stamps.filter((s) => Math.hypot(s.x - x, s.y - y) > radius);
   engine.labels = engine.labels.filter((l) => Math.hypot(l.x - x, l.y - y) > radius);
+  if (engine.studioMode === "dungeon" && engine.dungeonFeatures?.length) {
+    engine.dungeonFeatures = engine.dungeonFeatures.filter((f) => Math.hypot(f.x - x, f.y - y) > radius);
+  }
+  if (el("chkEraseBiomes")?.checked !== false) {
+    engine.paintBiome(x, y, radius, "erase");
+  }
   updateHud();
 }
 
@@ -1051,6 +1142,7 @@ function deleteSelected() {
   if (kind === "stamp") engine.stamps = engine.stamps.filter((s) => s.id !== id);
   else if (kind === "label") engine.labels = engine.labels.filter((l) => l.id !== id);
   else if (kind === "spline") engine.splines = engine.splines.filter((s) => s.id !== id);
+  else if (kind === "dungeon_feature") engine.dungeonFeatures = (engine.dungeonFeatures || []).filter((f) => f.id !== id);
   engine.selectedEntity = null;
   engine.pushHistory();
   updateHud();
@@ -1853,7 +1945,46 @@ function initControls() {
   refreshAuditPanel();
 
   el("gridSelect").onchange = (e) => { engine.settings.showGrid = e.target.value; engine.render(); };
-  if (el("gridLabelSelect")) el("gridLabelSelect").onchange = (e) => { engine.settings.gridLabels = e.target.value; engine.render(); };
+  let lastGridLabelStyle = "alpha_num";
+  const syncGridCodesUi = () => {
+    const isOn = engine.settings.gridLabels && engine.settings.gridLabels !== "none";
+    if (isOn) lastGridLabelStyle = engine.settings.gridLabels;
+    const btn = el("btnHudGridCodes");
+    if (btn) {
+      btn.classList.toggle("active", Boolean(isOn));
+      btn.textContent = isOn ? "🔢 Grid Codes: ON" : "🔢 Grid Codes: OFF";
+    }
+    if (el("gridLabelSelect")) el("gridLabelSelect").value = engine.settings.gridLabels || "none";
+    if (el("chkGridRulers")) el("chkGridRulers").checked = Boolean(engine.settings.gridAxisRulers);
+  };
+  window.__syncGridCodesUi = syncGridCodesUi;
+  if (el("btnHudGridCodes")) {
+    el("btnHudGridCodes").onclick = () => {
+      const isCurrentlyOn = engine.settings.gridLabels && engine.settings.gridLabels !== "none";
+      if (isCurrentlyOn) {
+        engine.settings.gridLabels = "none";
+        engine.settings.gridAxisRulers = false;
+      } else {
+        engine.settings.gridLabels = lastGridLabelStyle || "alpha_num";
+        engine.settings.gridAxisRulers = true;
+        if (engine.settings.showGrid === "none") {
+          engine.settings.showGrid = engine.studioMode === "dungeon" ? "square" : "hex";
+          if (el("gridSelect")) el("gridSelect").value = engine.settings.showGrid;
+        }
+      }
+      syncGridCodesUi();
+      engine.render();
+    };
+  }
+  if (el("gridLabelSelect")) {
+    el("gridLabelSelect").onchange = (e) => {
+      engine.settings.gridLabels = e.target.value;
+      if (e.target.value === "none") engine.settings.gridAxisRulers = false;
+      syncGridCodesUi();
+      engine.render();
+    };
+  }
+  syncGridCodesUi();
   if (el("gridColorSelect")) el("gridColorSelect").onchange = (e) => { engine.settings.gridColor = e.target.value; engine.render(); };
   if (el("chkGridRulers")) el("chkGridRulers").onchange = (e) => { engine.settings.gridAxisRulers = e.target.checked; engine.render(); };
   if (el("rngGridSize")) {
@@ -1928,25 +2059,76 @@ function initControls() {
   };
   window.__ensureAnimLoop = ensureAnimLoop;
 
-  // 1. Plot Brush controls
+  // 1. Plot Brush, Universal Biome Clear & Spline Switch controls
+  const clearAllBiomes = () => {
+    engine.biomeCtx.clearRect(0, 0, engine.mapW, engine.mapH);
+    engine.pushHistory();
+    updateHud();
+    engine.render();
+    atelierAudio.playSfx("click", 120);
+  };
+  if (el("btnClearAllBiomes")) el("btnClearAllBiomes").onclick = clearAllBiomes;
+  if (el("btnEraserClearBiomes")) el("btnEraserClearBiomes").onclick = clearAllBiomes;
+  if (el("btnSwitchSelectFromSpline")) el("btnSwitchSelectFromSpline").onclick = () => setTool("select");
+
   if (el("rngPlotDensity")) {
     el("rngPlotDensity").oninput = (e) => {
       if (el("valPlotDensity")) el("valPlotDensity").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
     };
   }
+  if (el("btnPlotQuickPlace")) {
+    el("btnPlotQuickPlace").onclick = () => {
+      const cx = engine.mapW * 0.5 + (Math.random() - 0.5) * 260;
+      const cy = engine.mapH * 0.5 + (Math.random() - 0.5) * 180;
+      const rx = 140, ry = 105;
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        pts.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+      }
+      const pl = {
+        id: `plot_${Date.now()}`,
+        kind: el("plotKindSelect")?.value || "forest",
+        points: pts,
+        seed: Math.floor(Math.random() * 899999 + 100000),
+        density: parseFloat(el("rngPlotDensity")?.value || "1.0"),
+        stampIds: [],
+      };
+      engine.plots.push(pl);
+      const count = engine.populatePlot(pl, false);
+      engine.pushHistory();
+      updateHud();
+      renderGroupList();
+      if (el("plotStatusMsg")) {
+        el("plotStatusMsg").textContent = `Quick-placed plot (${count} objects)! Click Re-Roll (Tab) or Detach All.`;
+      }
+      atelierAudio.playSfx("chime", 180);
+      engine.render();
+    };
+  }
   if (el("btnPlotReroll")) {
     el("btnPlotReroll").onclick = () => {
+      if (!engine.plots.length) {
+        if (el("plotStatusMsg")) el("plotStatusMsg").textContent = "No plot placed yet — click Quick-Place above or trace 3+ corners on the map first!";
+        return;
+      }
       const n = engine.rerollPlot();
       updateHud();
       renderGroupList();
-      if (n > 0) atelierAudio.playSfx("chime", 160);
+      if (el("plotStatusMsg")) el("plotStatusMsg").textContent = `Re-rolled plot (${n} objects)! Press Ctrl+Z to undo.`;
+      atelierAudio.playSfx("chime", 160);
     };
   }
   if (el("btnPlotDetach")) {
     el("btnPlotDetach").onclick = () => {
+      if (!engine.plots.length) {
+        if (el("plotStatusMsg")) el("plotStatusMsg").textContent = "No active plot to detach — place a plot first!";
+        return;
+      }
       if (engine.detachPlot()) {
         updateHud();
         renderGroupList();
+        if (el("plotStatusMsg")) el("plotStatusMsg").textContent = "Detached! Every object in that plot is now freely editable with Select (V).";
         atelierAudio.playSfx("click", 120);
       }
     };
@@ -2001,9 +2183,13 @@ function initControls() {
   if (el("btnAddGroup")) {
     el("btnAddGroup").onclick = () => {
       const inp = el("inpNewGroup");
-      if (inp && engine.addGroup(inp.value)) {
-        inp.value = "";
+      const raw = (inp?.value || "").trim();
+      const customCount = engine.groups.filter((g) => !["buildings", "nature", "walls", "props"].includes(g.id)).length;
+      const name = raw || `Custom Group ${customCount + 1}`;
+      if (engine.addGroup(name)) {
+        if (inp) inp.value = "";
         renderGroupList();
+        atelierAudio.playSfx("click", 120);
       }
     };
   }
@@ -2547,10 +2733,46 @@ function syncUiFromEngine() {
   el("valSeaLevel").textContent = engine.seaLevel.toFixed(2);
   if (el("dungeonWallStyleSelect")) el("dungeonWallStyleSelect").value = engine.dungeonWallStyle || "dark_vtt";
   if (el("lyrLegend")) el("lyrLegend").checked = Boolean(engine.settings.showLegend);
+  if (el("lyrRhumb")) el("lyrRhumb").checked = Boolean(engine.settings.showRhumbLines);
+  if (el("gridSelect")) el("gridSelect").value = engine.settings.showGrid || "none";
+  if (typeof window.__syncGridCodesUi === "function") window.__syncGridCodesUi();
+  applyStudioModeContext(engine.studioMode);
   renderStampGrid();
   updateHud();
   refreshInspector();
   window.__refreshAuditPanel?.();
+  if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+}
+
+function applyStudioModeContext(mode) {
+  const m = mode || "world";
+  // Context-sensitive tool rail & Worldgen panels: hide irrelevant overland tools in Dungeon mode!
+  document.querySelectorAll("[data-modes]").forEach((node) => {
+    const allowed = (node.dataset.modes || "").split(",").map((s) => s.trim());
+    node.classList.toggle("hidden", !allowed.includes(m));
+  });
+  const activeBtn = document.querySelector(`.tool-rail [data-tool="${uiState.tool}"]`);
+  if (activeBtn && activeBtn.classList.contains("hidden")) {
+    setTool("select");
+  }
+  if (el("btnModeWorld")) el("btnModeWorld").classList.toggle("active", m === "world");
+  if (el("btnModeCity")) el("btnModeCity").classList.toggle("active", m === "city");
+  if (el("btnModeVillage")) el("btnModeVillage").classList.toggle("active", m === "village");
+  if (el("btnModeDungeon")) el("btnModeDungeon").classList.toggle("active", m === "dungeon");
+  if (el("wgCardHeading")) {
+    el("wgCardHeading").textContent = m === "dungeon"
+      ? "Dungeon Generator Settings"
+      : m === "city"
+        ? "City Generator Settings"
+        : m === "village"
+          ? "Village Generator Settings"
+          : "Procedural World Generator";
+  }
+  // Auto-focus matching stencil category when entering Dungeon mode
+  if (m === "dungeon" && uiState.activeCategory !== "dungeon" && uiState.activeCategory !== "caverns") {
+    uiState.activeCategory = "dungeon";
+    updateCatPills();
+  }
 }
 
 // ============================================================================

@@ -1,6 +1,6 @@
-# Aethelgard Cartography Studio `v2.8.0`
+# Aethelgard Cartography Studio `v2.8.1`
 
-[![Version: 2.8.0](https://img.shields.io/badge/Version-2.8.0-c89d42.svg)](./js/version.js)
+[![Version: 2.8.1](https://img.shields.io/badge/Version-2.8.1-c89d42.svg)](./js/version.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af5f.svg)](./LICENSE)
 
 A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring procedural & paintable terrain, **397 unique hand-painted Nano-Banana objects across 16 categories** (including **104 unique Dungeon props**, Rural/Farms, Military/Siege, Magic/Shrines, Arctic/Volcanic, Tavern/Shops, and Caverns/Underdark), **4 Studio Builders** (*World, City, Village, Xandered Dungeon* with *Dark VTT*, *Dyson Ink Crosshatch*, and *Solid Poché* wall styles), **DM vs. Player Handout Mode**, **Cartographic Quality Audit & Auto-Repair**, **6 original illuminated style models**, a **9-culture phonological Fantasy Name Forge**, **inline calligraphic text editing**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer** with **Chaos Injection** and a **persistent on-screen AI Telemetry Monitor**.
