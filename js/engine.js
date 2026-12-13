@@ -1817,26 +1817,98 @@ export class CartographyEngine {
     // Plan-specific Bridges or Wooden Harbor Piers + Stone Breakwater Moles!
     const pierSpots = [];
     if (activePlan === "harbor_crescent") {
-      // Curving stone harbor breakwater moles framing the port (CC3+ Image 15!)
-      octx.save();
-      octx.strokeStyle = "#4F463B";
-      octx.lineWidth = 12;
-      octx.lineCap = "round";
+      // Editable Fortified Stone Harbor Breakwater Moles with Ashlar Masonry, Sea-Foam Surf & Lighthouse Tips!
+      const sampleQuad = (p0, p1, p2, steps = 8) => {
+        const out = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const u = 1 - t;
+          out.push({
+            x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+            y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+          });
+        }
+        return out;
+      };
       if (waterSide === "south") {
-        octx.beginPath();
-        octx.moveTo(this.mapW * 0.24, this.mapH * 0.64);
-        octx.quadraticCurveTo(this.mapW * 0.24, this.mapH * 0.83, this.mapW * 0.42, this.mapH * 0.84);
-        octx.moveTo(this.mapW * 0.76, this.mapH * 0.64);
-        octx.quadraticCurveTo(this.mapW * 0.76, this.mapH * 0.83, this.mapW * 0.58, this.mapH * 0.84);
-        octx.stroke();
-        octx.strokeStyle = "#A39682";
-        octx.lineWidth = 6;
-        octx.stroke();
+        // Snap landward anchors cleanly onto the actual coastline
+        const findShoreY = (x0) => {
+          let y = this.mapH * 0.56;
+          while (y < this.mapH * 0.80 && this.sampleHeight(x0, y) > this.seaLevel) y += 6;
+          return y - 6;
+        };
+        const lx = this.mapW * 0.24, rx = this.mapW * 0.76;
+        const ly0 = findShoreY(lx), ry0 = findShoreY(rx);
+        this.splines.push({
+          id: `harbor_mole_w_${this.seed}`,
+          type: "harbor_mole",
+          width: 17,
+          points: sampleQuad({ x: lx, y: ly0 }, { x: this.mapW * 0.25, y: this.mapH * 0.83 }, { x: this.mapW * 0.43, y: this.mapH * 0.84 }, 8),
+        });
+        this.splines.push({
+          id: `harbor_mole_e_${this.seed}`,
+          type: "harbor_mole",
+          width: 17,
+          points: sampleQuad({ x: rx, y: ry0 }, { x: this.mapW * 0.75, y: this.mapH * 0.83 }, { x: this.mapW * 0.57, y: this.mapH * 0.84 }, 8),
+        });
+      } else if (waterSide === "west") {
+        const findShoreX = (y0) => {
+          let x = this.mapW * 0.44;
+          while (x > this.mapW * 0.14 && this.sampleHeight(x, y0) > this.seaLevel) x -= 6;
+          return x + 6;
+        };
+        const ny = this.mapH * 0.22, sy = this.mapH * 0.78;
+        this.splines.push({
+          id: `harbor_mole_n_${this.seed}`,
+          type: "harbor_mole",
+          width: 17,
+          points: sampleQuad({ x: findShoreX(ny), y: ny }, { x: this.mapW * 0.14, y: this.mapH * 0.24 }, { x: this.mapW * 0.13, y: this.mapH * 0.42 }, 8),
+        });
+        this.splines.push({
+          id: `harbor_mole_s_${this.seed}`,
+          type: "harbor_mole",
+          width: 17,
+          points: sampleQuad({ x: findShoreX(sy), y: sy }, { x: this.mapW * 0.14, y: this.mapH * 0.76 }, { x: this.mapW * 0.13, y: this.mapH * 0.58 }, 8),
+        });
       }
-      octx.restore();
-      octx.fillStyle = "#7D5B3B";
-      octx.strokeStyle = "#2B1D12";
-      octx.lineWidth = 1.4;
+      // Detailed Timber Harbor Piers with Cast Water Shadows, Plank Seams & Mooring Bollards
+      const drawTimberPier = (x, y, w, h, vertical) => {
+        octx.save();
+        octx.shadowColor = "rgba(12, 20, 32, 0.45)";
+        octx.shadowBlur = 7;
+        octx.shadowOffsetX = 3;
+        octx.shadowOffsetY = 4;
+        octx.fillStyle = "#8B6844";
+        octx.strokeStyle = "#2B1D12";
+        octx.lineWidth = 1.5;
+        octx.fillRect(x, y, w, h);
+        octx.shadowColor = "transparent";
+        octx.strokeRect(x, y, w, h);
+        // Individual deck planks
+        octx.strokeStyle = "rgba(43, 29, 18, 0.42)";
+        octx.lineWidth = 0.9;
+        if (vertical) {
+          for (let py = y + 6; py < y + h - 3; py += 6) {
+            octx.beginPath(); octx.moveTo(x + 1, py); octx.lineTo(x + w - 1, py); octx.stroke();
+          }
+          // Mooring posts along both sides
+          octx.fillStyle = "#3E2918";
+          for (let py = y + 10; py <= y + h - 4; py += 20) {
+            octx.beginPath(); octx.arc(x - 1, py, 2.3, 0, Math.PI * 2); octx.fill();
+            octx.beginPath(); octx.arc(x + w + 1, py, 2.3, 0, Math.PI * 2); octx.fill();
+          }
+        } else {
+          for (let px = x + 6; px < x + w - 3; px += 6) {
+            octx.beginPath(); octx.moveTo(px, y + 1); octx.lineTo(px, y + h - 1); octx.stroke();
+          }
+          octx.fillStyle = "#3E2918";
+          for (let px = x + 10; px <= x + w - 4; px += 20) {
+            octx.beginPath(); octx.arc(px, y - 1, 2.3, 0, Math.PI * 2); octx.fill();
+            octx.beginPath(); octx.arc(px, y + h + 1, 2.3, 0, Math.PI * 2); octx.fill();
+          }
+        }
+        octx.restore();
+      };
       const numPiers = rng.int(3, 5);
       for (let i = 0; i < numPiers; i++) {
         const t = (i + 1) / (numPiers + 1);
@@ -1844,23 +1916,20 @@ export class CartographyEngine {
           const px = this.mapW * (0.28 + t * 0.44);
           let py = this.mapH * 0.56;
           while (py < this.mapH * 0.88 && this.sampleHeight(px, py) > this.seaLevel) py += 8;
-          octx.fillRect(px - 6, py - 10, 12, 68);
-          octx.strokeRect(px - 6, py - 10, 12, 68);
-          pierSpots.push({ x: px, y: py + 62 });
+          drawTimberPier(px - 7, py - 10, 14, 70, true);
+          pierSpots.push({ x: px, y: py + 66 });
         } else if (waterSide === "west") {
           const py = this.mapH * (0.26 + t * 0.48);
           let px = this.mapW * 0.44;
           while (px > this.mapW * 0.10 && this.sampleHeight(px, py) > this.seaLevel) px -= 8;
-          octx.fillRect(px - 58, py - 6, 68, 12);
-          octx.strokeRect(px - 58, py - 6, 68, 12);
-          pierSpots.push({ x: px - 64, y: py });
+          drawTimberPier(px - 60, py - 7, 70, 14, false);
+          pierSpots.push({ x: px - 66, y: py });
         } else {
           const py = this.mapH * (0.26 + t * 0.48);
           let px = this.mapW * 0.56;
           while (px < this.mapW * 0.90 && this.sampleHeight(px, py) > this.seaLevel) px += 8;
-          octx.fillRect(px - 10, py - 6, 68, 12);
-          octx.strokeRect(px - 10, py - 6, 68, 12);
-          pierSpots.push({ x: px + 64, y: py });
+          drawTimberPier(px - 10, py - 7, 70, 14, false);
+          pierSpots.push({ x: px + 66, y: py });
         }
       }
     } else if (activePlan === "river_bifurcation") {
@@ -4052,6 +4121,128 @@ export class CartographyEngine {
           ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
           ctx.stroke();
         }
+      } else if (sp.type === "harbor_mole") {
+        // Painterly Fortified Stone Harbor Breakwater Mole:
+        // 1) Breaking sea-foam surf halo -> 2) Underwater shadow & rip-rap stone foundation ->
+        // 3) Hand-inked ashlar limestone causeway with perpendicular masonry joints ->
+        // 4) Landward quay bastion + Seaward crenellated Lighthouse / Beacon Bastion Tower!
+        const pts = sp.points;
+        const w = sp.width || 17;
+        const traceMole = () => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+            const my = (pts[i].y + pts[i + 1].y) * 0.5;
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+          }
+          ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        };
+
+        // Pass 1: Breaking sea-foam & shallow surf halo around the breakwater in the harbor
+        ctx.strokeStyle = "rgba(235, 246, 250, 0.24)";
+        ctx.lineWidth = w + 16;
+        traceMole();
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+        ctx.lineWidth = w + 7;
+        ctx.setLineDash([10, 7]);
+        traceMole();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Pass 2: Cast water shadow & dark-sepia stone rip-rap foundation
+        ctx.shadowColor = "rgba(12, 18, 28, 0.55)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 6;
+        ctx.strokeStyle = "#3E352B";
+        ctx.lineWidth = w + 2;
+        traceMole();
+        ctx.stroke();
+        ctx.shadowColor = "transparent";
+
+        // Pass 3: Warm ashlar limestone stone deck
+        ctx.strokeStyle = "#C2B49A";
+        ctx.lineWidth = Math.max(8, w - 3.5);
+        traceMole();
+        ctx.stroke();
+
+        // Pass 4: Sunlit inner stone walkway highlight
+        ctx.strokeStyle = "#DDD1B8";
+        ctx.lineWidth = Math.max(4, w * 0.46);
+        traceMole();
+        ctx.stroke();
+
+        // Pass 5: Crisp perpendicular ashlar masonry block joints & sea-wall crenels along the curve
+        ctx.strokeStyle = "rgba(44, 34, 24, 0.62)";
+        ctx.lineWidth = 1.25;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+          const steps = Math.max(2, Math.floor(segLen / 14));
+          const nx = -(b.y - a.y) / (segLen || 1);
+          const ny = (b.x - a.x) / (segLen || 1);
+          for (let s = 1; s < steps; s++) {
+            const t = s / steps;
+            const px = a.x + (b.x - a.x) * t;
+            const py = a.y + (b.y - a.y) * t;
+            const hw = w * 0.46;
+            ctx.beginPath();
+            ctx.moveTo(px - nx * hw, py - ny * hw);
+            ctx.lineTo(px + nx * hw, py + ny * hw);
+            ctx.stroke();
+          }
+        }
+
+        // Pass 6: Landward Stone Anchor Bastion (pts[0])
+        const pStart = pts[0];
+        ctx.fillStyle = "#5B5043";
+        ctx.strokeStyle = "#261B12";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pStart.x, pStart.y, w * 0.82, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#C9BC9F";
+        ctx.beginPath(); ctx.arc(pStart.x - 1, pStart.y - 1, w * 0.48, 0, Math.PI * 2); ctx.fill();
+
+        // Pass 7: Seaward Harbor-Mouth Lighthouse / Beacon Bastion Tower (pts[last])!
+        const pTip = pts[pts.length - 1];
+        // Outer stone quay platform with surf ring
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.48)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(pTip.x, pTip.y, w * 1.48, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.shadowColor = "rgba(10, 16, 26, 0.60)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = "#5A4F42";
+        ctx.strokeStyle = "#241910";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(pTip.x, pTip.y, w * 1.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.shadowColor = "transparent";
+
+        // Crenellated stone turret ring (8 battlements)
+        ctx.fillStyle = "#C7B89E";
+        ctx.beginPath(); ctx.arc(pTip.x, pTip.y, w * 0.86, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        for (let c = 0; c < 8; c++) {
+          const ca = (c / 8) * Math.PI * 2;
+          ctx.fillStyle = "#4A4035";
+          ctx.beginPath();
+          ctx.arc(pTip.x + Math.cos(ca) * w * 0.88, pTip.y + Math.sin(ca) * w * 0.88, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Brass Lighthouse Lantern Dome + Warm Glowing Beacon Flame!
+        ctx.fillStyle = "#B88C46";
+        ctx.strokeStyle = "#2A1C10";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(pTip.x, pTip.y, w * 0.44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        const bGlow = ctx.createRadialGradient(pTip.x, pTip.y, 1, pTip.x, pTip.y, w * 2.1);
+        bGlow.addColorStop(0, "rgba(255, 232, 148, 0.92)");
+        bGlow.addColorStop(0.32, "rgba(255, 168, 56, 0.42)");
+        bGlow.addColorStop(1, "rgba(255, 120, 20, 0)");
+        ctx.fillStyle = bGlow;
+        ctx.beginPath(); ctx.arc(pTip.x, pTip.y, w * 2.1, 0, Math.PI * 2); ctx.fill();
       } else if (sp.type === "wall_stone" || sp.type === "wall_palisade" || sp.type === "fence_hedge" || sp.type === "avenue_buildings") {
         const pts = sp.points;
         const isClosed = Boolean(sp.closed && pts.length >= 3);
