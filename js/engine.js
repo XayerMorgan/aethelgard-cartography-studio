@@ -1439,26 +1439,48 @@ export class CartographyEngine {
     // 4. Render Dungeon Architecture in the chosen Blueprint Wall Style (Dark VTT / Dyson Crosshatch / Solid Poche)
     this.renderDungeonArchitecture();
 
-    // 5. Place Painted Dungeon Stamps & Dual-Mode Room Labels (DM Name vs. Player Numbered Key)
-    const altarDef = STAMP_BY_ID["nb_dungeon_altar"] || STAMP_CATALOG.find((s) => s.category === "dungeon");
-    const circleDef = STAMP_BY_ID["nb_dungeon_circle"] || altarDef;
-    const stairsDef = STAMP_BY_ID["nb_dungeon_stairs"] || STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "stairs");
-    const pillarDef = STAMP_BY_ID["nb_dungeon_pillar"] || STAMP_CATALOG.find((s) => s.category === "dungeon" && s.props.kind === "pillar");
-
+    // 5. Furnish Dungeon Chambers with Varied, Context-Matched Nano-Banana Dungeon Props!
     const roomNames = dungBatch.rooms || ["ENTRY CRYPT", "GUARD BARRACKS", "SUNKEN CISTERN", "HALL OF PILLARS", "ALCHEMIST'S LABORATORY", "WARDEN'S STUDY", "ROYAL TREASURY VAULT", "ARCANE SANCTUM"];
+    const pickProp = (ids) => {
+      for (const id of ids) if (STAMP_BY_ID[id]) return STAMP_BY_ID[id];
+      return STAMP_CATALOG.find((s) => s.category === "dungeon");
+    };
+    const roomPropPool = [
+      ["dgn_brazier_iron", "dgn_sarcophagus_king", "dgn_table_feast"],
+      ["dgn_weapon_rack", "dgn_armor_stand", "dgn_bunk_bed"],
+      ["dgn_fountain_stone", "dgn_well_dungeon", "dgn_mushroom_glow"],
+      ["dgn_alchemy_table", "dgn_cauldron_bubbling", "dgn_bookshelf_arcane"],
+      ["dgn_desk_wizard", "dgn_orrery_brass", "dgn_magic_mirror"],
+      ["dgn_chest_gold", "dgn_hoard_coins", "dgn_vault_safe"],
+      ["dgn_throne_iron", "dgn_altar_blood", "dgn_portal_arcane"],
+    ];
+
     rooms.forEach((r, idx) => {
       if (autoPopulate) {
-        if (idx === rooms.length - 1 && altarDef) {
-          this.stamps.push({ id: "dg_altar", stampId: altarDef.id, x: r.cx, y: r.cy + 22, scale: 0.78, rotation: 0, flipX: false, opacity: 1 });
-        } else if (idx === rooms.length - 2 && circleDef) {
-          this.stamps.push({ id: "dg_circle", stampId: circleDef.id, x: r.cx, y: r.cy + 18, scale: 0.70, rotation: 0, flipX: false, opacity: 1 });
-        } else if ((idx === 0 || idx === secondEntryIdx) && stairsDef) {
-          this.stamps.push({ id: `dg_stairs_${idx}`, stampId: stairsDef.id, x: r.cx, y: r.cy + 14, scale: 0.68, rotation: 0, flipX: false, opacity: 1 });
-        } else if (pillarDef && r.w >= 192) {
-          this.stamps.push(
-            { id: `dg_p1_${idx}`, stampId: pillarDef.id, x: r.x + 44, y: r.y + 48, scale: 0.54, rotation: 0, flipX: false, opacity: 1 },
-            { id: `dg_p2_${idx}`, stampId: pillarDef.id, x: r.x + r.w - 44, y: r.y + 48, scale: 0.54, rotation: 0, flipX: false, opacity: 1 }
-          );
+        if (idx === 0) {
+          const stDef = pickProp(["dgn_stairs_spiral", "nb_dungeon_stairs"]);
+          const brDef = pickProp(["dgn_brazier_iron", "dgn_candelabra_gold"]);
+          if (stDef) this.stamps.push({ id: "dg_stairs_0", stampId: stDef.id, x: r.cx, y: r.cy + 14, scale: 0.62, rotation: 0, flipX: false, opacity: 1 });
+          if (brDef && r.w >= 160) this.stamps.push({ id: "dg_br_0", stampId: brDef.id, x: r.x + 36, y: r.y + 42, scale: 0.42, rotation: 0, flipX: false, opacity: 1 });
+        } else if (idx === secondEntryIdx) {
+          const ladDef = pickProp(["dgn_ladder_wood", "dgn_trapdoor_iron", "nb_dungeon_stairs"]);
+          if (ladDef) this.stamps.push({ id: `dg_stairs_${idx}`, stampId: ladDef.id, x: r.cx, y: r.cy + 14, scale: 0.58, rotation: 0, flipX: false, opacity: 1 });
+        } else if (idx === rooms.length - 1) {
+          const bossDef = pickProp(["dgn_portal_arcane", "dgn_throne_iron", "nb_dungeon_altar"]);
+          const brazDef = pickProp(["dgn_brazier_green", "dgn_brazier_iron"]);
+          if (bossDef) this.stamps.push({ id: "dg_altar", stampId: bossDef.id, x: r.cx, y: r.cy + 16, scale: 0.72, rotation: 0, flipX: false, opacity: 1 });
+          if (brazDef && r.w >= 160) {
+            this.stamps.push(
+              { id: "dg_boss_b1", stampId: brazDef.id, x: r.x + 36, y: r.y + 44, scale: 0.40, rotation: 0, flipX: false, opacity: 1 },
+              { id: "dg_boss_b2", stampId: brazDef.id, x: r.x + r.w - 36, y: r.y + 44, scale: 0.40, rotation: 0, flipX: true, opacity: 1 }
+            );
+          }
+        } else {
+          const set = roomPropPool[idx % roomPropPool.length];
+          const mainDef = pickProp([set[0]]);
+          const sideDef = pickProp([set[1]]);
+          if (mainDef) this.stamps.push({ id: `dg_prop_m_${idx}`, stampId: mainDef.id, x: r.cx, y: r.cy + 14, scale: 0.60, rotation: 0, flipX: false, opacity: 1 });
+          if (sideDef && r.w >= 160) this.stamps.push({ id: `dg_prop_s_${idx}`, stampId: sideDef.id, x: r.x + r.w - 42, y: r.y + 44, scale: 0.48, rotation: 0, flipX: false, opacity: 1 });
         }
       }
       this.labels.push({
@@ -2305,7 +2327,7 @@ export class CartographyEngine {
       this.drawDungeonFeatures(ctx);
     }
 
-    // Layer 7B: Unified Aged Parchment Multiply Overglaze + Subtle Folio Spine Crease
+    // Layer 7B: Unified Aged Parchment Multiply Overglaze (seamless, zero center fold!)
     // (Skip overglaze on Dyson Ink Crosshatch so floors stay crisp #FFFFFF)
     if (!(this.studioMode === "dungeon" && this.dungeonWallStyle === "dyson_crosshatch")) {
       ctx.save();
@@ -2314,16 +2336,6 @@ export class CartographyEngine {
       ctx.drawImage(this.parchmentCanvas, 0, 0);
       ctx.restore();
     }
-
-    ctx.save();
-    const foldGrad = ctx.createLinearGradient(this.mapW * 0.5 - 24, 0, this.mapW * 0.5 + 24, 0);
-    foldGrad.addColorStop(0, "rgba(0,0,0,0)");
-    foldGrad.addColorStop(0.48, "rgba(28,18,8,0.11)");
-    foldGrad.addColorStop(0.52, "rgba(255,245,220,0.08)");
-    foldGrad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = foldGrad;
-    ctx.fillRect(this.mapW * 0.5 - 24, 28, 48, this.mapH - 56);
-    ctx.restore();
 
     // Layer 8: Calligraphic Arched Labels
     if (this.settings.showLabels) {

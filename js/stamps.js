@@ -4,9 +4,9 @@
    ============================================================================ */
 
 import { SeededRNG } from "./noise.js";
+import { DUNGEON_100_ASSETS } from "./dungeon_assets.js";
 
 export const STAMP_CATEGORIES = [
-  { id: "painted",     name: "Painted LEGO Art",      icon: "🎨" },
   { id: "mountains",   name: "Mountains & Peaks",     icon: "⛰" },
   { id: "hills",       name: "Hills & Badlands",      icon: "〰" },
   { id: "forests",     name: "Forests & Flora",       icon: "🌲" },
@@ -75,6 +75,8 @@ export const PAINTED_SPRITE_ASSETS = {
   nb_faction_dragon:       { label: "Dragon's Lair Peak",     src: "./assets/sprites/nb_faction_dragon.png",       w: 140, h: 132, tags: "painted dragon lair cave faction monster poi lego" },
   nb_faction_dwarven_gate: { label: "Dwarven Mountain Gate",  src: "./assets/sprites/nb_faction_dwarven_gate.png", w: 136, h: 136, tags: "painted dwarven gate mountain forge faction poi lego" },
   nb_faction_spire:        { label: "Elven Crystal Spire",    src: "./assets/sprites/nb_faction_spire.png",        w: 84,  h: 142, tags: "painted elven spire wizard tower crystal faction poi lego" },
+  // 100 Brand-New Unique Nano-Banana Dungeon & Interior Props (Zero Duplicates!)
+  ...DUNGEON_100_ASSETS,
 };
 
 const paintedImgCache = new Map();
@@ -1019,207 +1021,59 @@ function renderFactionPOI(ctx, w, h, p, theme, rng) {
 
 function buildStampCatalog() {
   const catalog = [];
-  let idx = 1;
 
-  const addGroup = (category, baseName, variants, renderer, baseProps) => {
-    for (let i = 0; i < variants.length; i++) {
-      const v = variants[i];
-      catalog.push({
-        id: `${category}_${idx++}`,
-        category,
-        name: `${baseName}: ${v.label}`,
-        tags: `${category} ${baseName.toLowerCase()} ${v.label.toLowerCase()} ${v.tags || ""}`,
-        renderer,
-        seed: idx * 7919 + i * 104729,
-        baseWidth: v.w || baseProps.w || 96,
-        baseHeight: v.h || baseProps.h || 84,
-        props: { ...baseProps, ...(v.props || {}) },
-      });
-    }
+  // 1-to-1 ZERO-DUPLICATE Catalog: Every single item in every palette is a unique Nano-Banana painting!
+  const categoryForKey = (key) => {
+    if (key.startsWith("nb_mountain_")) return "mountains";
+    if (key.startsWith("nb_hills_")) return "hills";
+    if (key.startsWith("nb_forest_")) return "forests";
+    if (key.startsWith("nb_citadel_") || key.startsWith("nb_settlement_")) return "settlements";
+    if (key.startsWith("nb_ruin_")) return "ruins";
+    if (key.startsWith("nb_nautical_") || key === "nb_longship") return "nautical";
+    if (key.startsWith("nb_city_") || key.startsWith("nb_topdown_")) return "topdown";
+    if (key.startsWith("nb_dungeon_") || key.startsWith("dgn_")) return "dungeon";
+    if (key.startsWith("nb_compass_") || key.startsWith("nb_ornament_")) return "ornaments";
+    if (key.startsWith("nb_faction_")) return "factions";
+    return "dungeon";
   };
 
-  // 0. NANO-BANANA PAINTED LEGO ART PACK (8 Flagship Illustrated Sprites)
+  const extraPropsForKey = (key) => {
+    const p = { paintedKey: key, kind: key };
+    if (key === "nb_mountain_volcano") p.volcano = true;
+    if (key === "nb_mountain_mesa") p.mesa = true;
+    if (key === "nb_mountain_alpine" || key === "nb_mountain_glacier") p.snow = true;
+    if (key === "nb_hills_dunes") p.dune = true;
+    if (key === "nb_hills_barrows") p.barrows = true;
+    if (key === "nb_forest_pine") p.style = "oak";
+    if (key === "nb_forest_taiga") p.style = "pine";
+    if (key === "nb_forest_autumn") { p.style = "oak"; p.autumn = true; }
+    if (key === "nb_forest_swamp") { p.style = "dead"; p.swamp = true; }
+    if (key === "nb_forest_oasis") { p.style = "palm"; p.palm = true; }
+    if (key === "nb_citadel_capital") p.kind = "capital";
+    if (key === "nb_settlement_fortress") p.kind = "castle";
+    if (key === "nb_settlement_town") p.kind = "town";
+    if (key === "nb_settlement_lighthouse") p.kind = "lighthouse";
+    if (key === "nb_settlement_bridge") p.kind = "bridge";
+    if (key === "nb_nautical_maelstrom") p.kind = "whirlpool";
+    if (key === "nb_dungeon_stairs" || key === "dgn_stairs_spiral" || key === "dgn_stairs_grand") p.kind = "stairs";
+    if (key === "nb_dungeon_pillar") p.kind = "pillar";
+    return p;
+  };
+
   for (const [key, def] of Object.entries(PAINTED_SPRITE_ASSETS)) {
+    const cat = categoryForKey(key);
     catalog.push({
       id: key,
-      category: "painted",
-      name: `Painted LEGO: ${def.label}`,
-      tags: def.tags,
+      category: cat,
+      name: def.label,
+      tags: `${cat} ${def.label.toLowerCase()} ${def.tags || ""}`,
       baseWidth: def.w,
       baseHeight: def.h,
-      props: { paintedKey: key, kind: key },
+      props: extraPropsForKey(key),
       renderer: null,
       seed: 1000,
     });
   }
-
-  // 1. MOUNTAINS & PEAKS (36 stamps)
-  const mtnVariants = [
-    { label: "Alpine Peak I", props: { peaks: 1, snow: true, tall: true } },
-    { label: "Alpine Peak II", props: { peaks: 1, snow: true } },
-    { label: "Twin Snow Peaks", props: { peaks: 2, snow: true } },
-    { label: "High Spine Range", props: { peaks: 3, snow: true, tall: true }, w: 124, h: 92 },
-    { label: "Glacier Spire", props: { peaks: 1, snow: true, tall: true, denseHatch: true } },
-    { label: "Frosthorn Ridge", props: { peaks: 3, snow: true }, w: 120, h: 88 },
-    { label: "Iron Crag I", props: { peaks: 1, denseHatch: true } },
-    { label: "Iron Crag II", props: { peaks: 2, denseHatch: true } },
-    { label: "Misty Range I", props: { peaks: 3 }, w: 118, h: 88 },
-    { label: "Misty Range II", props: { peaks: 3, tall: true }, w: 124, h: 94 },
-    { label: "Jagged Fang", props: { peaks: 1, tall: true } },
-    { label: "Ashen Volcano", props: { peaks: 1, volcano: true, tall: true } },
-    { label: "Ashen Caldera", props: { peaks: 2, volcano: true } },
-    { label: "Smoldering Ridge", props: { peaks: 3, volcano: true }, w: 122, h: 90 },
-    { label: "Red Mesa", props: { peaks: 1, mesa: true } },
-    { label: "Canyon Plateau", props: { peaks: 2, mesa: true }, w: 116, h: 80 },
-    { label: "Twin Buttes", props: { peaks: 2, mesa: true } },
-    { label: "Basalt Monolith", props: { peaks: 1, tall: true, denseHatch: true } },
-  ];
-  addGroup("mountains", "Chronicler Ink", mtnVariants, renderMountain, { w: 98, h: 84 });
-  addGroup("mountains", "Sovereign Relief", mtnVariants.map((v) => ({ ...v, label: `${v.label} (Heavy)` })), renderMountain, { w: 106, h: 88, denseHatch: true });
-
-  // 2. HILLS & BADLANDS (30 stamps)
-  const hillBase = [
-    { label: "Single Knoll", props: { count: 1 } },
-    { label: "Rolling Downs", props: { count: 2 } },
-    { label: "Highland Chain", props: { count: 3 }, w: 112, h: 72 },
-    { label: "Barrow Mound", props: { count: 1, barrows: true } },
-    { label: "Ancient Barrows", props: { count: 3, barrows: true }, w: 112, h: 74 },
-    { label: "Desert Dune I", props: { count: 1, dune: true } },
-    { label: "Shifting Sands", props: { count: 2, dune: true } },
-    { label: "Great Erg Dunes", props: { count: 3, dune: true }, w: 114, h: 68 },
-    { label: "Chalk Bluffs", props: { count: 2 } },
-    { label: "Moorland Tor", props: { count: 3 } },
-  ];
-  addGroup("hills", "Meadow", hillBase, renderHill, { w: 94, h: 68 });
-  addGroup("hills", "Highland", hillBase, renderHill, { w: 102, h: 72 });
-  addGroup("hills", "Badlands", hillBase, renderHill, { w: 108, h: 74 });
-
-  // 3. FORESTS & FLORA (36 stamps)
-  const treeBase = [
-    { label: "Lone Pine", props: { style: "pine", cluster: 1 } },
-    { label: "Pine Thicket", props: { style: "pine", cluster: 3 } },
-    { label: "Taiga Timberland", props: { style: "pine", cluster: 5 }, w: 114, h: 84 },
-    { label: "Ancient Oak", props: { style: "oak", cluster: 1 } },
-    { label: "Oak Grove", props: { style: "oak", cluster: 3 } },
-    { label: "Deepwood Canopy", props: { style: "oak", cluster: 5 }, w: 116, h: 84 },
-    { label: "Autumn Copse", props: { style: "oak", cluster: 3, autumn: true } },
-    { label: "Golden Weald", props: { style: "oak", cluster: 5, autumn: true }, w: 116, h: 84 },
-    { label: "Swamp Cypress", props: { style: "oak", cluster: 3, swamp: true } },
-    { label: "Blighted Deadwood", props: { style: "dead", cluster: 3, dead: true } },
-    { label: "Oasis Palms", props: { style: "palm", cluster: 3, palm: true } },
-    { label: "Shadowwood Tangle", props: { style: "pine", cluster: 5, swamp: true }, w: 116, h: 86 },
-  ];
-  addGroup("forests", "Woodland", treeBase, renderTree, { w: 86, h: 78 });
-  addGroup("forests", "Wildwood", treeBase, renderTree, { w: 94, h: 84 });
-  addGroup("forests", "Old Forest", treeBase, renderTree, { w: 102, h: 88 });
-
-  // 4. CITIES, CASTLES & KEEPS (40 stamps)
-  const cityBase = [
-    { label: "Walled Capital", props: { kind: "capital" }, w: 118, h: 98 },
-    { label: "Crimson Citadel", props: { kind: "capital", roofColor: "#A63429" }, w: 120, h: 100 },
-    { label: "Ivory Spire City", props: { kind: "capital", roofColor: "#486882" }, w: 120, h: 100 },
-    { label: "Stone Fortress", props: { kind: "castle" }, w: 104, h: 92 },
-    { label: "Border Keep", props: { kind: "castle", roofColor: "#5E6B47" }, w: 100, h: 90 },
-    { label: "Market Town", props: { kind: "town" }, w: 96, h: 82 },
-    { label: "Timber Village", props: { kind: "village" }, w: 84, h: 72 },
-    { label: "Watchtower", props: { kind: "tower" }, w: 72, h: 88 },
-    { label: "Coastal Lighthouse", props: { kind: "lighthouse" }, w: 72, h: 90 },
-    { label: "Stone Bridge", props: { kind: "bridge" }, w: 94, h: 66 },
-  ];
-  addGroup("settlements", "Imperial", cityBase, renderSettlement, {});
-  addGroup("settlements", "Northern", cityBase.map((v) => ({ ...v, props: { ...v.props, roofColor: "#4F5D6B" } })), renderSettlement, {});
-  addGroup("settlements", "Southern", cityBase.map((v) => ({ ...v, props: { ...v.props, roofColor: "#C46E35" } })), renderSettlement, {});
-  addGroup("settlements", "Guild Cities", cityBase.map((v) => ({ ...v, props: { ...v.props, roofColor: "#3D7367" } })), renderSettlement, {});
-
-  // 5. RUINS & LANDMARKS (32 stamps)
-  const ruinBase = [
-    { label: "Shattered Keep", props: { kind: "ruin" } },
-    { label: "Fallen Watchtower", props: { kind: "ruin" } },
-    { label: "Standing Stones", props: { kind: "stonecircle" } },
-    { label: "Druid Henge", props: { kind: "stonecircle" } },
-    { label: "Ancient Obelisk", props: { kind: "obelisk" } },
-    { label: "Waystone Monolith", props: { kind: "obelisk" } },
-    { label: "Sunken Temple", props: { kind: "ruin" } },
-    { label: "Crumbling Aqueduct", props: { kind: "ruin" } },
-  ];
-  addGroup("ruins", "Ancient", ruinBase, renderRuin, { w: 88, h: 82 });
-  addGroup("ruins", "Overgrown", ruinBase, renderRuin, { w: 92, h: 84 });
-  addGroup("ruins", "Cursed", ruinBase, renderRuin, { w: 90, h: 84 });
-  addGroup("ruins", "Elder Age", ruinBase, renderRuin, { w: 94, h: 86 });
-
-  // 6. NAUTICAL & SEA MONSTERS (30 stamps)
-  const seaBase = [
-    { label: "Royal Galleon", props: { kind: "ship" } },
-    { label: "Northern Longship", props: { kind: "longship" } },
-    { label: "Merchant Caravel", props: { kind: "ship" } },
-    { label: "Sea Serpent", props: { kind: "serpent" } },
-    { label: "Abyssal Leviathan", props: { kind: "serpent" } },
-    { label: "Maelstrom Whirlpool", props: { kind: "whirlpool" } },
-  ];
-  addGroup("nautical", "High Seas", seaBase, renderNautical, { w: 94, h: 78 });
-  addGroup("nautical", "Sovereign Strait", seaBase, renderNautical, { w: 98, h: 80 });
-  addGroup("nautical", "Azure Deep", seaBase, renderNautical, { w: 92, h: 76 });
-  addGroup("nautical", "Frost Sea", seaBase, renderNautical, { w: 96, h: 78 });
-  addGroup("nautical", "Corsair", seaBase, renderNautical, { w: 90, h: 76 });
-
-  // 7. TOP-DOWN TOWN / DRAFTSMAN ARCHITECTURAL (36 stamps)
-  const topBase = [
-    { label: "Slate Cottage", props: { kind: "house" } },
-    { label: "Thatched Hut", props: { kind: "house", thatch: true } },
-    { label: "Noble Manor", props: { kind: "house", large: true } },
-    { label: "Timber Longhouse", props: { kind: "house", large: true, thatch: true } },
-    { label: "Round Bastion Tower", props: { kind: "round_tower" } },
-    { label: "War Camp Pavilion", props: { kind: "tent" } },
-  ];
-  addGroup("topdown", "Village", topBase, renderTopDown, { w: 86, h: 76 });
-  addGroup("topdown", "Burg", topBase, renderTopDown, { w: 92, h: 80 });
-  addGroup("topdown", "Citadel", topBase, renderTopDown, { w: 96, h: 84 });
-  addGroup("topdown", "Harbor", topBase, renderTopDown, { w: 88, h: 78 });
-  addGroup("topdown", "Encampment", topBase, renderTopDown, { w: 84, h: 74 });
-  addGroup("topdown", "District", topBase, renderTopDown, { w: 94, h: 82 });
-
-  // 8. DUNGEON & INTERIOR (30 stamps)
-  const dungBase = [
-    { label: "Stone Altar", props: { kind: "altar" } },
-    { label: "Ritual Dais", props: { kind: "altar" } },
-    { label: "Descend Stairs", props: { kind: "stairs" } },
-    { label: "Carved Pillar", props: { kind: "pillar" } },
-    { label: "Arcane Summoning Circle", props: { kind: "circle" } },
-  ];
-  addGroup("dungeon", "Crypt", dungBase, renderDungeonProp, { w: 84, h: 74 });
-  addGroup("dungeon", "Sanctum", dungBase, renderDungeonProp, { w: 88, h: 78 });
-  addGroup("dungeon", "Vault", dungBase, renderDungeonProp, { w: 86, h: 76 });
-  addGroup("dungeon", "Cavern", dungBase, renderDungeonProp, { w: 84, h: 74 });
-  addGroup("dungeon", "Stronghold", dungBase, renderDungeonProp, { w: 90, h: 80 });
-  addGroup("dungeon", "Labyrinth", dungBase, renderDungeonProp, { w: 86, h: 76 });
-
-  // 9. CARTOGRAPHIC ORNAMENTS (24 stamps)
-  const ornBase = [
-    { label: "8-Point Compass Rose", props: { kind: "compass", points: 8 }, w: 112, h: 112 },
-    { label: "16-Point Navigator Rose", props: { kind: "compass", points: 16 }, w: 120, h: 120 },
-    { label: "Crossed Swords Battle", props: { kind: "swords" }, w: 76, h: 76 },
-    { label: "Royal Heraldic Shield", props: { kind: "shield" }, w: 78, h: 82 },
-  ];
-  addGroup("ornaments", "Royal", ornBase, renderOrnament, {});
-  addGroup("ornaments", "Antique", ornBase, renderOrnament, {});
-  addGroup("ornaments", "Guild", ornBase, renderOrnament, {});
-  addGroup("ornaments", "Atlas", ornBase, renderOrnament, {});
-  addGroup("ornaments", "Heraldic", ornBase, renderOrnament, {});
-  addGroup("ornaments", "Gilded", ornBase, renderOrnament, {});
-
-  // 10. FACTIONS & POINTS OF INTEREST (24 stamps)
-  const facBase = [
-    { label: "Dragon Lair", props: { kind: "dragon" } },
-    { label: "Dwarven Mountain Gate", props: { kind: "dwarven_gate" } },
-    { label: "Elven Crystal Spire", props: { kind: "spire" } },
-    { label: "Arcane Wizard Tower", props: { kind: "spire" } },
-  ];
-  addGroup("factions", "Western", facBase, renderFactionPOI, { w: 94, h: 86 });
-  addGroup("factions", "Northern", facBase, renderFactionPOI, { w: 94, h: 86 });
-  addGroup("factions", "Eastern", facBase, renderFactionPOI, { w: 94, h: 86 });
-  addGroup("factions", "Shadowlands", facBase, renderFactionPOI, { w: 94, h: 86 });
-  addGroup("factions", "High Realm", facBase, renderFactionPOI, { w: 94, h: 86 });
-  addGroup("factions", "Mythic", facBase, renderFactionPOI, { w: 94, h: 86 });
 
   return catalog;
 }

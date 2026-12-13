@@ -25,7 +25,7 @@ const atelierAudio = new AtelierAudio();
 
 const uiState = {
   tool: "stamp",
-  activeCategory: "painted",
+  activeCategory: "all",
   activeStampId: STAMP_CATALOG[0].id,
   stampScale: 0.78,
   scatterSpacing: 46,
@@ -189,7 +189,7 @@ function renderStampGrid() {
   el("stampCountBadge").textContent = `${list.length} of ${STAMP_CATALOG.length}`;
   grid.innerHTML = "";
 
-  for (const st of list.slice(0, 90)) {
+  for (const st of list.slice(0, 200)) {
     const tile = document.createElement("div");
     tile.className = `stamp-tile ${st.id === uiState.activeStampId ? "active" : ""}`;
     tile.title = st.name;
@@ -1469,13 +1469,13 @@ function initStartupWizard() {
         engine.setTheme(el("wizCityStyle")?.value || "sovereign_atlas");
         const cBatch = uiState.wizGazetteer?.mode === "city" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
         engine.generateCity({ seed: cryptoSeed(), culture, customCityBatch: cBatch });
-        uiState.activeCategory = "painted";
+        uiState.activeCategory = "topdown";
         setTool("select");
       } else if (uiState.wizOrigin === "dungeon") {
         engine.setTheme(el("wizDungeonStyle")?.value || "obsidian_folio");
         const dBatch = uiState.wizGazetteer?.mode === "dungeon" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
         engine.generateDungeon({ seed: cryptoSeed(), culture, customDungeonBatch: dBatch });
-        uiState.activeCategory = "painted";
+        uiState.activeCategory = "dungeon";
         setTool("select");
       } else if (uiState.wizOrigin === "sample") {
         const gaz = uiState.wizGazetteer || new GazetteerForge(cryptoSeed(), culture).generatePreviewBatch(7);
