@@ -4,6 +4,7 @@
    ============================================================================ */
 
 import { CartographyEngine, BIOME_BRUSHES, MAP_THEMES } from "./engine.js";
+import { APP_VERSION, APP_VERSION_LABEL, APP_RELEASE_NAME } from "./version.js";
 import { STAMP_CATEGORIES, STAMP_CATALOG, STAMP_BY_ID, getStampSprite, onPaintedSpritesReady } from "./stamps.js";
 import { AICartographerClient, AI_PARAM_PRESETS, applyBlueprintToEngine } from "./ai_hook.js";
 import { GazetteerForge, NAMING_CULTURES, cryptoSeed } from "./namegen.js";
@@ -2259,6 +2260,16 @@ initBiomeSwatches();
 initInspectorBindings();
 initStartupWizard();
 initControls();
+
+// Stamp single-source version across UI badges and document title
+document.title = `Aethelgard Cartography Studio ${APP_VERSION_LABEL} — Fantasy Mapmaker`;
+if (el("appVersionBadge")) {
+  el("appVersionBadge").textContent = APP_VERSION_LABEL;
+  el("appVersionBadge").title = `Aethelgard Cartography Studio ${APP_VERSION_LABEL} (${APP_RELEASE_NAME})`;
+}
+if (el("lcarsVersionFooter")) {
+  el("lcarsVersionFooter").textContent = `${APP_VERSION_LABEL} • LOCAL-FIRST • ${STAMP_CATALOG.length} UNIQUE PAINTED OBJECTS`;
+}
 
 onPaintedSpritesReady(() => {
   renderStampGrid();

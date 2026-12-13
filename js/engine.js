@@ -7,6 +7,7 @@
 import { Noise2D, SeededRNG } from "./noise.js";
 import { STAMP_CATALOG, STAMP_BY_ID, getStampSprite, getPaintedSpriteImage, clearStampCache } from "./stamps.js";
 import { GazetteerForge, cryptoSeed } from "./namegen.js";
+import { APP_VERSION } from "./version.js";
 
 export const MAP_THEMES = {
   sovereign_atlas: {
@@ -3245,6 +3246,7 @@ export class CartographyEngine {
   toProjectJSON() {
     return JSON.stringify({
       version: 1,
+      appVersion: APP_VERSION,
       app: "Aethelgard Cartography Studio",
       themeId: this.themeId,
       seed: this.seed,
