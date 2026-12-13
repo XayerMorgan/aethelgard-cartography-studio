@@ -5,18 +5,25 @@
 
 import { SeededRNG } from "./noise.js";
 import { DUNGEON_100_ASSETS } from "./dungeon_assets.js";
+import { MEGA_EXPANSION_ASSETS } from "./mega_expansion_assets.js";
 
 export const STAMP_CATEGORIES = [
   { id: "mountains",   name: "Mountains & Peaks",     icon: "⛰" },
-  { id: "hills",       name: "Hills & Badlands",      icon: "〰" },
+  { id: "hills",       name: "Hills & Deserts",       icon: "〰" },
   { id: "forests",     name: "Forests & Flora",       icon: "🌲" },
   { id: "settlements", name: "Cities & Castles",      icon: "🏰" },
-  { id: "ruins",       name: "Ruins & Landmarks",     icon: "🏛" },
-  { id: "nautical",    name: "Nautical & Monsters",   icon: "⛵" },
-  { id: "topdown",     name: "Top-Down Town & Keep",  icon: "🏘" },
+  { id: "ruins",       name: "Ruins & Megaliths",     icon: "🏛" },
+  { id: "nautical",    name: "Nautical & Sea",        icon: "⛵" },
+  { id: "topdown",     name: "Top-Down City",         icon: "🏘" },
+  { id: "rural",       name: "Rural & Farms",         icon: "🌾" },
+  { id: "military",    name: "Military & Siege",      icon: "⛺" },
+  { id: "magic",       name: "Magic & Shrines",       icon: "✨" },
+  { id: "arctic",      name: "Arctic & Volcanic",     icon: "❄" },
   { id: "dungeon",     name: "Dungeon & Interior",    icon: "⚔" },
+  { id: "tavern",      name: "Tavern & Shops",        icon: "🍺" },
+  { id: "caverns",     name: "Caverns & Underdark",   icon: "🕳" },
   { id: "ornaments",   name: "Ornaments & Heraldry",  icon: "🧭" },
-  { id: "factions",    name: "Factions & POIs",       icon: "🐉" },
+  { id: "factions",    name: "Monsters & Factions",   icon: "🐉" },
 ];
 
 export const PAINTED_SPRITE_ASSETS = {
@@ -77,6 +84,8 @@ export const PAINTED_SPRITE_ASSETS = {
   nb_faction_spire:        { label: "Elven Crystal Spire",    src: "./assets/sprites/nb_faction_spire.png",        w: 84,  h: 142, tags: "painted elven spire wizard tower crystal faction poi lego" },
   // 100 Brand-New Unique Nano-Banana Dungeon & Interior Props (Zero Duplicates!)
   ...DUNGEON_100_ASSETS,
+  // 252 Brand-New Unique Nano-Banana Expansion Assets across all 16 Categories!
+  ...MEGA_EXPANSION_ASSETS,
 };
 
 const paintedImgCache = new Map();
@@ -103,9 +112,11 @@ export function getPaintedSpriteImage(key) {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
-// Kick off eager preloading of all Nano-Banana LEGO sprites
+// Eagerly preload core atlas sprites; lazy-load the 350+ expansion sprites on demand so startup stays instant!
 if (typeof Image !== "undefined") {
-  Object.keys(PAINTED_SPRITE_ASSETS).forEach((k) => getPaintedSpriteImage(k));
+  Object.keys(PAINTED_SPRITE_ASSETS)
+    .filter((k) => k.startsWith("nb_"))
+    .forEach((k) => getPaintedSpriteImage(k));
 }
 
 // ============================================================================
@@ -1061,7 +1072,7 @@ function buildStampCatalog() {
   };
 
   for (const [key, def] of Object.entries(PAINTED_SPRITE_ASSETS)) {
-    const cat = categoryForKey(key);
+    const cat = def.category || categoryForKey(key);
     catalog.push({
       id: key,
       category: cat,

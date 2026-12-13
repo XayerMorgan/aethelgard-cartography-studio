@@ -189,7 +189,7 @@ function renderStampGrid() {
   el("stampCountBadge").textContent = `${list.length} of ${STAMP_CATALOG.length}`;
   grid.innerHTML = "";
 
-  for (const st of list.slice(0, 200)) {
+  for (const st of list.slice(0, 500)) {
     const tile = document.createElement("div");
     tile.className = `stamp-tile ${st.id === uiState.activeStampId ? "active" : ""}`;
     tile.title = st.name;
