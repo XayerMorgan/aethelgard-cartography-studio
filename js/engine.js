@@ -382,6 +382,35 @@ export const MAP_THEMES = {
     vignette: "rgba(68,26,44,0.32)",
     shadowColor: "rgba(48,32,74,0.44)",
   },
+  antique_circular: {
+    id: "antique_circular",
+    name: "Antique Circular Folio (Parchment, Navy Sea & Lore Marginalia)",
+    parchmentBase: [236, 221, 191],
+    landHigh: [216, 196, 158],
+    seaDeep: [18, 38, 76],
+    seaMid: [26, 52, 98],
+    seaShallow: [44, 78, 128],
+    ink: "#231810",
+    inkMuted: "rgba(35,24,16,0.46)",
+    coastInk: "rgba(24,16,10,0.92)",
+    rippleColor: "rgba(184,206,232,0.44)",
+    rippleInk: "rgba(22,42,78,0.42)",
+    mountainLit: "#EFE2C4",
+    mountainDark: "#8B7456",
+    hillFill: "#D2BC92",
+    forestFill: "#7A8762",
+    forestDark: "#455138",
+    roofColor: "#9E2B20",
+    accent: "#9E2B20",
+    riverColor: "#264B84",
+    roadColor: "#8A6842",
+    borderColor: "#9E2B20",
+    labelHalo: "rgba(242,230,204,0.92)",
+    oceanLabelColor: "#F2E6CC",
+    oceanLabelHalo: "rgba(16,32,64,0.82)",
+    vignette: "rgba(62,44,24,0.28)",
+    shadowColor: "rgba(36,28,20,0.36)",
+  },
 };
 
 export const BIOME_BRUSHES = {
@@ -452,10 +481,22 @@ export class CartographyEngine {
       gridColor: "#261B12",
       gridOpacity: 0.42,
       gridSize: 48,
+      gridThickness: 1.15,
+      gridRotation: 0,
       gridAxisRulers: false,
       shadowAngle: 135,
       shadowLength: 9,
       shadowOpacity: 0.36,
+      shadowTint: "",
+      envBrightness: 1.0,
+      envContrast: 1.0,
+      envSaturation: 1.0,
+      wallOccludedLighting: true,
+      dungeonDarkness: 0.62,
+      riverStartWidth: 0.8,
+      riverEndWidth: 5.5,
+      riverStartColor: "",
+      riverEndColor: "",
       timeOfDay: "noon", // dawn | morning | noon | golden_hour | sunset | dusk | midnight | custom
       timeHour: 12.0,    // 0.0 - 24.0 continuous solar clock
       animateLights: true,
@@ -2208,6 +2249,7 @@ export class CartographyEngine {
       "xandered_crypt",
       "grand_stronghold",
       "cavern_delve",
+      "cavern_sanctum",
       "arcane_sanctum",
       "sewer_cistern",
       "dwarven_forge",
@@ -2285,6 +2327,18 @@ export class CartographyEngine {
         const ry = rng.int(4, Math.floor((this.mapH - rh) / 32) - 3) * 32;
         if (!overlaps(rx, ry, rw, rh, 44)) addRoom(rx, ry, rw, rh, "cavern", "cavern");
       }
+    } else if (activePlan === "cavern_sanctum") {
+      // Natural Cave & Cut-Stone Hybrid (CC3+ Blood God's Altar style):
+      // Organic rocky caverns on the west transitioning into dressed-stone temple halls on the east!
+      addRoom(256, 352, 224, 224, "cavern", "cavern_hub");
+      addRoom(192, 144, 160, 128, "cavern", "cavern_grotto");
+      addRoom(224, 672, 192, 160, "cavern", "magma_cavern");
+      addRoom(576, 384, 192, 160, "rect", "vestibule");
+      addRoom(864, 384, 160, 160, "octagon", "crossing");
+      addRoom(1120, 352, 256, 224, "rect", "altar_sanctum");
+      addRoom(864, 144, 160, 160, "rect", "north_shrine");
+      addRoom(864, 640, 160, 160, "rect", "south_vault");
+      addRoom(544, 160, 160, 128, "cavern", "fungal_den");
     } else if (activePlan === "sewer_cistern") {
       // Central flooded cistern basin + long vaulted aqueduct galleries & side sluice rooms
       const cx0 = this.mapW * 0.5;
@@ -2429,6 +2483,11 @@ export class CartographyEngine {
         center: ["dgn_lava_pool", "dgn_tentacle_pit", "dgn_egg_clutch", "dgn_minecart_ore", "dgn_firepit_camp", "dgn_pit_chasm", "dgn_stalagmite_rock", "dgn_tent_underground"],
         corner: ["dgn_mushroom_glow", "dgn_mushroom_red", "dgn_crystal_blue", "dgn_crystal_crimson", "dgn_spider_cocoon", "dgn_moss_vines", "dgn_bedroll_camp", "dgn_rubble_pile"],
       },
+      cavern_sanctum: {
+        subtitle: "Natural Cavern & Cut-Stone Temple Hybrid",
+        center: ["dgn_altar_blood", "light_campfire_ring", "dgn_lava_pool", "dgn_rune_pentagram", "dgn_statue_gargoyle", "dgn_chest_gold", "dgn_portal_arcane"],
+        corner: ["light_wall_torch", "light_temple_brazier", "dgn_mushroom_glow", "dgn_crystal_crimson", "dgn_brazier_iron", "dgn_rubble_pile", "dgn_bone_pile"],
+      },
       arcane_sanctum: {
         subtitle: "Arcane Observatory & Wizard Labyrinth",
         center: ["dgn_portal_arcane", "dgn_orrery_brass", "dgn_alchemy_table", "dgn_cauldron_bubbling", "dgn_crystal_ball", "dgn_desk_wizard", "dgn_mosaic_floor", "dgn_rune_pentagram"],
@@ -2519,6 +2578,17 @@ export class CartographyEngine {
     if (style === "dyson_crosshatch") {
       octx.fillStyle = "#F7F6F2";
       octx.fillRect(0, 0, this.mapW, this.mapH);
+    } else if (style === "parchment_ink") {
+      octx.fillStyle = "#D8C5A2";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      // Warm hand-drawn parchment mottling (CC3+ Infinite Dungeon look)
+      const pRng = new SeededRNG(this.seed + 521);
+      for (let i = 0; i < 360; i++) {
+        octx.fillStyle = i % 2 === 0 ? "rgba(138, 108, 68, 0.08)" : "rgba(255, 248, 230, 0.09)";
+        octx.beginPath();
+        octx.arc(pRng.range(0, this.mapW), pRng.range(0, this.mapH), pRng.range(24, 92), 0, Math.PI * 2);
+        octx.fill();
+      }
     } else if (style === "crimson_blueprint") {
       octx.fillStyle = "#FFFDF9";
       octx.fillRect(0, 0, this.mapW, this.mapH);
@@ -2626,6 +2696,14 @@ export class CartographyEngine {
       }
       octx.fillStyle = "#111111";
       for (const rc of shapes) { traceShape(rc, 6); octx.fill(); }
+    } else if (style === "parchment_ink") {
+      // Heavy black ink outer-shadow walls on warm parchment (CC3+ Infinite Dungeon!)
+      octx.save();
+      octx.shadowColor = "rgba(18, 12, 6, 0.65)";
+      octx.shadowBlur = 12;
+      octx.fillStyle = "#141210";
+      for (const rc of shapes) { traceShape(rc, 5); octx.fill(); }
+      octx.restore();
     } else if (style === "crimson_blueprint") {
       octx.fillStyle = "#8B1A1A";
       for (const rc of shapes) { traceShape(rc, 6); octx.fill(); }
@@ -2660,6 +2738,8 @@ export class CartographyEngine {
       traceShape(rc, 0);
       if (style === "dyson_crosshatch") {
         octx.fillStyle = rc.isSecret ? "#EFECE2" : "#FFFFFF";
+      } else if (style === "parchment_ink") {
+        octx.fillStyle = rc.isSecret ? "#BFC3C8" : "#CFD3D8";
       } else if (style === "crimson_blueprint") {
         octx.fillStyle = rc.isSecret ? "#F5E0E0" : "#FDF2F2";
       } else if (style === "ashlar_stone") {
@@ -2667,20 +2747,22 @@ export class CartographyEngine {
       } else if (style === "solid_poche") {
         octx.fillStyle = rc.isSecret ? "#DFD2B8" : "#F3E9D2";
       } else {
-        octx.fillStyle = rc.isSecret ? "#4B443E" : (this.dungeonPlan === "cavern_delve" ? "#453E38" : "#3A404B");
+        octx.fillStyle = rc.isSecret ? "#4B443E" : (rc.shape === "cavern" || this.dungeonPlan === "cavern_delve" ? "#453E38" : "#3A404B");
       }
       octx.fill();
       octx.clip();
 
       octx.strokeStyle = style === "dyson_crosshatch"
         ? "rgba(78, 120, 152, 0.42)"
-        : style === "crimson_blueprint"
-          ? "rgba(155, 28, 28, 0.22)"
-          : style === "ashlar_stone"
-            ? "rgba(42, 44, 48, 0.34)"
-            : style === "solid_poche"
-              ? "rgba(43, 33, 24, 0.24)"
-              : "rgba(216, 207, 188, 0.18)";
+        : style === "parchment_ink"
+          ? "rgba(58, 64, 72, 0.34)"
+          : style === "crimson_blueprint"
+            ? "rgba(155, 28, 28, 0.28)"
+            : style === "ashlar_stone"
+              ? "rgba(42, 44, 48, 0.34)"
+              : style === "solid_poche"
+                ? "rgba(43, 33, 24, 0.24)"
+                : "rgba(216, 207, 188, 0.18)";
       octx.lineWidth = 0.9;
       for (let tx = Math.floor(rc.x / 32) * 32; tx < rc.x + rc.w; tx += 32) {
         octx.beginPath(); octx.moveTo(tx, rc.y); octx.lineTo(tx, rc.y + rc.h); octx.stroke();
@@ -2689,12 +2771,23 @@ export class CartographyEngine {
         octx.beginPath(); octx.moveTo(rc.x, ty); octx.lineTo(rc.x + rc.w, ty); octx.stroke();
       }
 
-      // Optional Flooded Blue Water Pool in lower chambers (CC3+ Image 9!)
-      if (rc.isRoom && (this.dungeonPlan === "sewer_cistern" || (si % 4 === 2 && style !== "crimson_blueprint"))) {
-        octx.fillStyle = style === "dyson_crosshatch" ? "rgba(128, 178, 214, 0.32)" : "rgba(74, 134, 176, 0.34)";
+      // Optional Flooded Blue Water Pool in lower chambers (CC3+ Infinite Dungeon!)
+      if (rc.isRoom && (this.dungeonPlan === "sewer_cistern" || style === "parchment_ink" && si % 3 === 1 || (si % 4 === 2 && style !== "crimson_blueprint"))) {
+        octx.fillStyle = (style === "dyson_crosshatch" || style === "parchment_ink") ? "rgba(128, 178, 214, 0.36)" : "rgba(74, 134, 176, 0.34)";
         octx.beginPath();
         octx.ellipse(rc.x + rc.w * 0.62, rc.y + rc.h * 0.65, rc.w * 0.44, rc.h * 0.36, 0.2, 0, Math.PI * 2);
         octx.fill();
+      }
+      // Crimson Blueprint architectural crosshatch stone texture (CC3+ Simon Orne's House!)
+      if (style === "crimson_blueprint") {
+        octx.strokeStyle = "rgba(155, 28, 28, 0.14)";
+        octx.lineWidth = 0.8;
+        for (let d = -rc.h; d < rc.w + rc.h; d += 14) {
+          octx.beginPath();
+          octx.moveTo(rc.x + d, rc.y);
+          octx.lineTo(rc.x + d - rc.h, rc.y + rc.h);
+          octx.stroke();
+        }
       }
 
       // 3D Carved Inner-Wall Drop Shadow Bevel (CC3+ Image 4 & 9!)
@@ -3556,6 +3649,15 @@ export class CartographyEngine {
     ctx.fillRect(0, 0, this.mapW, this.mapH);
     ctx.shadowColor = "transparent";
 
+    // Optional Live Environment Grading (Brightness / Contrast / Saturation — CoK Environment Sculptor!)
+    const eB = this.settings.envBrightness ?? 1.0;
+    const eC = this.settings.envContrast ?? 1.0;
+    const eS = this.settings.envSaturation ?? 1.0;
+    const hasEnvFilter = Math.abs(eB - 1.0) > 0.01 || Math.abs(eC - 1.0) > 0.01 || Math.abs(eS - 1.0) > 0.01;
+    if (hasEnvFilter) {
+      ctx.filter = `brightness(${eB.toFixed(2)}) contrast(${eC.toFixed(2)}) saturate(${eS.toFixed(2)})`;
+    }
+
     // Layer 1: Aged Parchment Substrate
     ctx.drawImage(this.parchmentCanvas, 0, 0);
 
@@ -3612,8 +3714,8 @@ export class CartographyEngine {
     }
 
     // Layer 7B: Unified Aged Parchment Multiply Overglaze (seamless, zero center fold!)
-    // (Skip overglaze on Dyson Ink Crosshatch so floors stay crisp #FFFFFF)
-    if (!(this.studioMode === "dungeon" && this.dungeonWallStyle === "dyson_crosshatch")) {
+    // (Skip overglaze on Dyson Ink Crosshatch, Crimson Blueprint & Parchment Ink so floors stay crisp)
+    if (!(this.studioMode === "dungeon" && ["dyson_crosshatch", "crimson_blueprint", "parchment_ink"].includes(this.dungeonWallStyle))) {
       ctx.save();
       ctx.globalCompositeOperation = "multiply";
       ctx.globalAlpha = this.theme.id === "obsidian_folio" ? 0.08 : 0.22;
@@ -3677,6 +3779,7 @@ export class CartographyEngine {
       ctx.restore();
     }
 
+    if (hasEnvFilter) ctx.filter = "none";
     ctx.restore();
   }
 
@@ -3702,6 +3805,8 @@ export class CartographyEngine {
     const gridCol = this.settings.gridColor || this.theme.ink;
     const gridAlpha = Math.max(0.08, Math.min(1.0, this.settings.gridOpacity ?? 0.42));
     const cellSize = Math.max(28, Math.min(96, this.settings.gridSize || 48));
+    const gridThick = Math.max(0.5, Math.min(3.5, this.settings.gridThickness ?? 1.15));
+    const gridRotDeg = this.settings.gridRotation || 0;
     const showRulers = this.settings.gridAxisRulers !== false;
 
     const colAlpha = (c) => {
@@ -3722,11 +3827,19 @@ export class CartographyEngine {
     };
 
     ctx.save();
+    const margin = 36;
+    if (Math.abs(gridRotDeg) > 0.2) {
+      ctx.beginPath();
+      ctx.rect(margin, margin, this.mapW - margin * 2, this.mapH - margin * 2);
+      ctx.clip();
+      ctx.translate(this.mapW * 0.5, this.mapH * 0.5);
+      ctx.rotate((gridRotDeg * Math.PI) / 180);
+      ctx.translate(-this.mapW * 0.5, -this.mapH * 0.5);
+    }
     ctx.strokeStyle = gridCol;
     ctx.fillStyle = gridCol;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = gridThick;
 
-    const margin = 36;
     if (mode === "square" || mode === "graticule") {
       const s = mode === "graticule" ? Math.max(120, cellSize * 3) : cellSize;
       ctx.globalAlpha = gridAlpha;
@@ -3798,7 +3911,7 @@ export class CartographyEngine {
 
           ctx.globalAlpha = gridAlpha;
           ctx.strokeStyle = gridCol;
-          ctx.lineWidth = 1.15;
+          ctx.lineWidth = gridThick;
           ctx.beginPath();
           for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3;
@@ -3862,17 +3975,37 @@ export class CartographyEngine {
       ctx.lineJoin = "round";
 
       if (sp.type === "river") {
-        // Painterly 4-pass cartographic river: floodplain depression -> delicate sepia bank ->
-        // ocean-harmonized exponentially tapered water -> sunlit watercolor center shimmer!
+        // Painterly 4-pass cartographic river (CC4 Tapered & Color-Graded River Network!):
+        // floodplain depression -> delicate sepia bank -> Start->End width & color gradient -> sunlit shimmer!
         const n = sp.points.length;
-        const maxW = sp.width || 4.8;
+        const startW = Math.max(0.4, sp.startWidth ?? this.settings.riverStartWidth ?? 0.65);
+        const maxW = Math.max(startW + 0.5, sp.width ?? this.settings.riverEndWidth ?? 4.8);
         const [smR, smG, smB] = theme.seaMid;
         const [ssR, ssG, ssB] = theme.seaShallow;
-        const waterCol = `rgb(${Math.round((smR * 0.55 + ssR * 0.45))}, ${Math.round((smG * 0.55 + ssG * 0.45))}, ${Math.round((smB * 0.55 + ssB * 0.45))})`;
+        const hexToRgb = (hex, fallback) => {
+          if (!hex || typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) return fallback;
+          return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+        };
+        const cStart = hexToRgb(sp.startColor || this.settings.riverStartColor, [
+          Math.min(255, Math.round(ssR * 0.72 + 52)),
+          Math.min(255, Math.round(ssG * 0.72 + 58)),
+          Math.min(255, Math.round(ssB * 0.75 + 54)),
+        ]);
+        const cEnd = hexToRgb(sp.endColor || this.settings.riverEndColor, [
+          Math.round(smR * 0.72 + ssR * 0.28),
+          Math.round(smG * 0.72 + ssG * 0.28),
+          Math.round(smB * 0.72 + ssB * 0.28),
+        ]);
+        const colorAt = (t) => {
+          const r = Math.round(cStart[0] + (cEnd[0] - cStart[0]) * t);
+          const g = Math.round(cStart[1] + (cEnd[1] - cStart[1]) * t);
+          const b = Math.round(cStart[2] + (cEnd[2] - cStart[2]) * t);
+          return `rgb(${r},${g},${b})`;
+        };
 
         const widthAt = (t) => {
-          const base = 0.65 + Math.pow(t, 1.45) * maxW;
-          const estuary = t > 0.86 ? ((t - 0.86) / 0.14) * maxW * 0.42 : 0;
+          const base = startW + Math.pow(t, 1.35) * (maxW - startW);
+          const estuary = t > 0.86 ? ((t - 0.86) / 0.14) * maxW * 0.36 : 0;
           return base + estuary;
         };
 
@@ -3898,10 +4031,10 @@ export class CartographyEngine {
           ctx.stroke();
         }
 
-        // Pass 3: Ocean-harmonized tapered river water
-        ctx.strokeStyle = waterCol;
+        // Pass 3: Tapered & Color-Graded river water (Headwaters -> Estuary!)
         for (let i = 0; i < n - 1; i++) {
           const t = (i + 0.5) / (n - 1);
+          ctx.strokeStyle = colorAt(t);
           ctx.lineWidth = widthAt(t);
           ctx.beginPath();
           ctx.moveTo(sp.points[i].x, sp.points[i].y);
@@ -4117,9 +4250,17 @@ export class CartographyEngine {
     const shRad = ((this.settings.shadowAngle ?? 135) * Math.PI) / 180;
     const shOx = Math.cos(shRad) * shLen;
     const shOy = Math.sin(shRad) * shLen;
-    // Theme-harmonized directional sun-cast shadow (cool cobalt in Sunlit Burgh, slate in Winter Frost!)
-    const baseShadow = theme.shadowColor || "rgba(32, 42, 64, 0.38)";
-    const tintedShadow = baseShadow.replace(/[\d.]+\)\s*$/, `${shOp.toFixed(2)})`);
+    // Theme-harmonized or Custom-Tinted directional sun-cast shadow (CoK Cobalt Parchment / Frost / Dusk!)
+    let tintedShadow;
+    if (this.settings.shadowTint && /^#[0-9a-f]{6}$/i.test(this.settings.shadowTint)) {
+      const sr = parseInt(this.settings.shadowTint.slice(1, 3), 16);
+      const sg = parseInt(this.settings.shadowTint.slice(3, 5), 16);
+      const sb = parseInt(this.settings.shadowTint.slice(5, 7), 16);
+      tintedShadow = `rgba(${sr}, ${sg}, ${sb}, ${shOp.toFixed(2)})`;
+    } else {
+      const baseShadow = theme.shadowColor || "rgba(32, 42, 64, 0.38)";
+      tintedShadow = baseShadow.replace(/[\d.]+\)\s*$/, `${shOp.toFixed(2)})`);
+    }
 
     // Y-coordinate back-to-front depth sorting (respecting Object Group visibility & DM/Player View!)
     const isPlayer = this.viewMode === "player";
@@ -4186,10 +4327,10 @@ export class CartographyEngine {
   }
 
   setDungeonWallStyle(style) {
-    if (!["dark_vtt", "dyson_crosshatch", "solid_poche", "crimson_blueprint", "ashlar_stone"].includes(style)) return;
+    if (!["dark_vtt", "dyson_crosshatch", "solid_poche", "crimson_blueprint", "ashlar_stone", "parchment_ink"].includes(style)) return;
     this.dungeonWallStyle = style;
     if (this.studioMode === "dungeon") {
-      this.settings.showGrid = (style === "dyson_crosshatch" || style === "crimson_blueprint") ? "none" : "square";
+      this.settings.showGrid = (style === "dyson_crosshatch" || style === "crimson_blueprint" || style === "parchment_ink") ? "none" : "square";
       this.renderDungeonArchitecture();
       this.render();
     }
@@ -4378,6 +4519,101 @@ export class CartographyEngine {
     const m2 = 28;
 
     ctx.save();
+    // Signature Style: Antique Circular Folio with N/S/E/W Medallions & 4-Corner Lore Marginalia!
+    if (t.id === "antique_circular") {
+      const cx0 = w * 0.5;
+      const cy0 = h * 0.5;
+      const rad = Math.min(w, h) * 0.445;
+      // Mask everything outside the circular world globe with warm aged parchment
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.arc(cx0, cy0, rad, 0, Math.PI * 2, true);
+      ctx.fillStyle = "#E8D7B4";
+      ctx.fill("evenodd");
+      // Subtle parchment grain tint over the corner margins
+      ctx.globalAlpha = 0.22;
+      ctx.clip("evenodd");
+      ctx.drawImage(this.parchmentCanvas, 0, 0);
+      ctx.restore();
+
+      // Double antique circular brass & ink bezel
+      ctx.strokeStyle = "#231810";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(cx0, cy0, rad + 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#B88C46";
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(cx0, cy0, rad + 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#231810";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(cx0, cy0, rad, 0, Math.PI * 2); ctx.stroke();
+
+      // Four Illuminated Cardinal Medallions (N / E / S / W)
+      const cardinals = [
+        { lbl: "N", x: cx0, y: cy0 - rad - 10 },
+        { lbl: "S", x: cx0, y: cy0 + rad + 10 },
+        { lbl: "W", x: cx0 - rad - 10, y: cy0 },
+        { lbl: "E", x: cx0 + rad + 10, y: cy0 },
+      ];
+      for (const cd of cardinals) {
+        ctx.fillStyle = "#EFE2C4";
+        ctx.strokeStyle = "#231810";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(cd.x, cd.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#9E2B20";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(cd.x, cd.y, 21, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#231810";
+        ctx.font = "700 22px 'Cinzel Decorative', 'Cinzel', Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(cd.lbl, cd.x, cd.y + 1);
+      }
+
+      // Four Corner Lore Marginalia Calligraphy Columns (auto-chronicled from realm title & subtitle!)
+      const titleStr = (this.mapTitle || "THE KNOWN WORLD").toUpperCase();
+      const subStr = this.mapSubtitle || "Chronicles of the Sovereign Realm";
+      const loreBlocks = [
+        `OF ${titleStr}\nIn the first age of ink and astrolabe, the royal cartographers charted the outer seas and mountain spines of ${titleStr}.`,
+        `CHRONICLE & CHARTER\n${subStr}. Every league measured by compass bearing, tidal reckoning, and star-sight across the known horizon.`,
+        `MARINERS' MARGINALIA\nBeware the deep abyssal trenches beyond the outer reef; ancient sea-beasts and storm-squalls guard the western approaches.`,
+        `SEAL OF THE ATLAS\nDrawn by order of the High Guild of Cartographers. May travelers find safe harbor, clear roads, and true bearings within.`,
+      ];
+      const boxCoords = [
+        { x: 46, y: 54, align: "left" },
+        { x: w - 46, y: 54, align: "right" },
+        { x: 46, y: h - 220, align: "left" },
+        { x: w - 46, y: h - 220, align: "right" },
+      ];
+      ctx.font = "italic 13px 'IM Fell English', Georgia, serif";
+      ctx.textBaseline = "top";
+      loreBlocks.forEach((txt, idx) => {
+        const bc = boxCoords[idx];
+        ctx.textAlign = bc.align;
+        const [head, body] = txt.split("\n");
+        ctx.fillStyle = "#9E2B20";
+        ctx.font = "700 13px 'Cinzel', Georgia, serif";
+        ctx.fillText(head, bc.x, bc.y);
+        ctx.fillStyle = "#2C1E14";
+        ctx.font = "italic 12.5px 'IM Fell English', Georgia, serif";
+        const words = body.split(" ");
+        let line = "";
+        let ly = bc.y + 20;
+        const maxW = 248;
+        for (const wd of words) {
+          const test = line ? `${line} ${wd}` : wd;
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, bc.x, ly);
+            line = wd;
+            ly += 17;
+          } else {
+            line = test;
+          }
+        }
+        if (line) ctx.fillText(line, bc.x, ly);
+      });
+    }
+
     // Outer & inner cartographic rules
     ctx.strokeStyle = t.ink;
     ctx.lineWidth = 3;
@@ -5376,7 +5612,63 @@ export class CartographyEngine {
 
     if (!emitters.length) return;
 
-    // 2A. Additive Radial Light Halos (clipped to map bounds, screen blend so glow illuminates the dark wash naturally!)
+    // 2A. Additive Radial Light Halos (with optional 2D Wall-Occluded Raycast Visibility Cones in Dungeon Mode!)
+    const useWallOcclusion = this.studioMode === "dungeon"
+      && this.settings.wallOccludedLighting !== false
+      && this.dungeonMeta?.rooms?.length > 0;
+    const wallSegments = useWallOcclusion ? this.computeDungeonWallSegments() : null;
+
+    // 2A-0. Wall-Occluded Dungeon Darkness Veil (unlit corridors stay shadowy, raycast torches carve bright visibility!)
+    if (useWallOcclusion && wallSegments && wallSegments.length) {
+      const darkness = Math.max(0.15, Math.min(0.90, this.settings.dungeonDarkness ?? 0.62));
+      if (!this._lightMaskCanvas) {
+        this._lightMaskCanvas = document.createElement("canvas");
+        this._lightMaskCanvas.width = this.mapW;
+        this._lightMaskCanvas.height = this.mapH;
+      }
+      const lctx = this._lightMaskCanvas.getContext("2d");
+      lctx.clearRect(0, 0, this.mapW, this.mapH);
+      lctx.globalCompositeOperation = "source-over";
+      lctx.fillStyle = `rgba(8, 10, 16, ${darkness.toFixed(2)})`;
+      lctx.fillRect(0, 0, this.mapW, this.mapH);
+
+      // Punch out soft raycast visibility polygons around each dungeon light source!
+      lctx.globalCompositeOperation = "destination-out";
+      for (const em of emitters) {
+        const { st, ls, phase } = em;
+        const flick = this.settings.animateLights !== false
+          ? 1 + Math.sin(nowSec * 6.5 + phase) * (ls.flicker * 0.45)
+          : 1;
+        const rad = (ls.radius || 120) * (st.scale || 1) * gs * 1.45 * flick;
+        const ly = st.y - (em.def.baseHeight * (st.scale || 1) * gs) * 0.14;
+        const poly = this.computeVisibilityPolygon(st.x, ly, rad, wallSegments);
+        em._visPoly = poly;
+        em._ly = ly;
+        em._rad = rad;
+
+        lctx.save();
+        if (poly && poly.length >= 3) {
+          lctx.beginPath();
+          lctx.moveTo(poly[0].x, poly[0].y);
+          for (let k = 1; k < poly.length; k++) lctx.lineTo(poly[k].x, poly[k].y);
+          lctx.closePath();
+          lctx.clip();
+        }
+        const punch = lctx.createRadialGradient(st.x, ly, Math.max(4, rad * 0.08), st.x, ly, rad);
+        punch.addColorStop(0, "rgba(0,0,0,1)");
+        punch.addColorStop(0.65, "rgba(0,0,0,0.85)");
+        punch.addColorStop(1, "rgba(0,0,0,0)");
+        lctx.fillStyle = punch;
+        lctx.beginPath();
+        lctx.arc(st.x, ly, rad, 0, Math.PI * 2);
+        lctx.fill();
+        lctx.restore();
+      }
+      ctx.save();
+      ctx.drawImage(this._lightMaskCanvas, 0, 0);
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, this.mapW, this.mapH);
@@ -5388,10 +5680,18 @@ export class CartographyEngine {
         ? 1 + Math.sin(nowSec * 6.5 + phase) * (ls.flicker * 0.55) + Math.cos(nowSec * 11.3 + phase * 1.7) * (ls.flicker * 0.35)
         : 1;
       // Even at High Noon, placed fire/lantern stamps keep a gentle warm aura (0.24), scaling to 1.0+ at Night!
-      const strength = Math.min(1.0, (0.24 + prof.emissive * 0.84) * (ls.intensity ?? 0.9) * flick);
-      const rad = (ls.radius || 110) * (st.scale || 1) * gs * (0.78 + prof.emissive * 0.42) * (0.96 + flick * 0.04);
-      const ly = st.y - (em.def.baseHeight * (st.scale || 1) * gs) * 0.16;
+      const strength = Math.min(1.0, (useWallOcclusion ? 0.58 : 0.24 + prof.emissive * 0.84) * (ls.intensity ?? 0.9) * flick);
+      const rad = (ls.radius || 110) * (st.scale || 1) * gs * (useWallOcclusion ? 1.15 : (0.78 + prof.emissive * 0.42)) * (0.96 + flick * 0.04);
+      const ly = em._ly ?? (st.y - (em.def.baseHeight * (st.scale || 1) * gs) * 0.16);
 
+      ctx.save();
+      if (useWallOcclusion && em._visPoly && em._visPoly.length >= 3) {
+        ctx.beginPath();
+        ctx.moveTo(em._visPoly[0].x, em._visPoly[0].y);
+        for (let k = 1; k < em._visPoly.length; k++) ctx.lineTo(em._visPoly[k].x, em._visPoly[k].y);
+        ctx.closePath();
+        ctx.clip();
+      }
       const grad = ctx.createRadialGradient(st.x, ly, Math.max(2, rad * 0.05), st.x, ly, rad);
       grad.addColorStop(0, ls.color);
       grad.addColorStop(0.38, ls.color.replace(/[\d.]+\)$/, `${(0.45 * strength).toFixed(3)})`));
@@ -5401,6 +5701,7 @@ export class CartographyEngine {
       ctx.beginPath();
       ctx.arc(st.x, ly, rad, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
 
@@ -5429,6 +5730,120 @@ export class CartographyEngine {
       }
     }
     ctx.restore();
+  }
+
+  // ==========================================================================
+  // 2D WALL-OCCLUDED RAYCAST VISIBILITY ENGINE (Dungeon Lighting — DD3 style!)
+  // ==========================================================================
+  computeDungeonWallSegments() {
+    if (!this.dungeonMeta || !this.dungeonMeta.rooms) return [];
+    const { rooms, edges } = this.dungeonMeta;
+    const cw = this.dungeonPlan === "sewer_cistern" ? 44 : 38;
+    const corridors = [];
+    for (const e of edges || []) {
+      if (e.isSecret && this.viewMode === "player") continue;
+      const a = rooms[e.u], b = rooms[e.v];
+      if (!a || !b) continue;
+      const x1 = Math.min(a.cx, b.cx), x2 = Math.max(a.cx, b.cx);
+      const y1 = Math.min(a.cy, b.cy), y2 = Math.max(a.cy, b.cy);
+      corridors.push({ x: x1 - cw * 0.5, y: a.cy - cw * 0.5, w: x2 - x1 + cw, h: cw });
+      corridors.push({ x: b.cx - cw * 0.5, y: y1 - cw * 0.5, w: cw, h: y2 - y1 + cw });
+    }
+    // Helper: split a room wall segment around any intersecting corridor doorway so firelight spills through!
+    const inCorridor = (px, py) => corridors.some((c) => px >= c.x - 2 && px <= c.x + c.w + 2 && py >= c.y - 2 && py <= c.y + c.h + 2);
+    const segs = [];
+    const addSplitSeg = (x1, y1, x2, y2) => {
+      const steps = Math.max(4, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 18));
+      let runStart = null;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x1 + (x2 - x1) * t;
+        const py = y1 + (y2 - y1) * t;
+        const blocked = !inCorridor(px, py);
+        if (blocked && !runStart) runStart = { x: px, y: py };
+        else if (!blocked && runStart) {
+          segs.push({ x1: runStart.x, y1: runStart.y, x2: px, y2: py });
+          runStart = null;
+        }
+      }
+      if (runStart) segs.push({ x1: runStart.x, y1: runStart.y, x2, y2 });
+    };
+    for (const r of rooms) {
+      addSplitSeg(r.x, r.y, r.x + r.w, r.y);
+      addSplitSeg(r.x + r.w, r.y, r.x + r.w, r.y + r.h);
+      addSplitSeg(r.x + r.w, r.y + r.h, r.x, r.y + r.h);
+      addSplitSeg(r.x, r.y + r.h, r.x, r.y);
+    }
+    // Also include user-drawn stone/palisade wall splines as light-blocking barriers!
+    for (const sp of this.splines || []) {
+      if ((sp.type === "wall_stone" || sp.type === "wall_palisade") && sp.points?.length >= 2) {
+        for (let i = 0; i < sp.points.length - 1; i++) {
+          segs.push({ x1: sp.points[i].x, y1: sp.points[i].y, x2: sp.points[i + 1].x, y2: sp.points[i + 1].y });
+        }
+      }
+    }
+    return segs;
+  }
+
+  computeVisibilityPolygon(ox, oy, maxR, segments, rayCount = 72) {
+    const pts = [];
+    // Filter segments within bounding box of light radius for fast 60fps raycasting
+    const near = segments.filter((s) => {
+      const minX = Math.min(s.x1, s.x2) - maxR;
+      const maxX = Math.max(s.x1, s.x2) + maxR;
+      const minY = Math.min(s.y1, s.y2) - maxR;
+      const maxY = Math.max(s.y1, s.y2) + maxR;
+      return ox >= minX && ox <= maxX && oy >= minY && oy <= maxY;
+    });
+    for (let i = 0; i < rayCount; i++) {
+      const ang = (i / rayCount) * Math.PI * 2;
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      let bestT = maxR;
+      for (const s of near) {
+        const sx = s.x2 - s.x1, sy = s.y2 - s.y1;
+        const denom = dx * sy - dy * sx;
+        if (Math.abs(denom) < 1e-6) continue;
+        const qpx = s.x1 - ox, qpy = s.y1 - oy;
+        const t = (qpx * sy - qpy * sx) / denom;
+        const u = (qpx * dy - qpy * dx) / denom;
+        if (t > 1 && t < bestT && u >= 0 && u <= 1) bestT = t;
+      }
+      pts.push({ x: ox + dx * bestT, y: oy + dy * bestT });
+    }
+    return pts;
+  }
+
+  // Smart Symbol Helper: Align-to-Edge (finds angle in degrees of nearest dungeon wall, road, wall spline, or river!)
+  getNearestEdgeAngle(x, y, maxDist = 72) {
+    let bestD = maxDist;
+    let bestAngle = null;
+    const checkSeg = (x1, y1, x2, y2) => {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1) return;
+      const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / lenSq));
+      const px = x1 + t * dx, py = y1 + t * dy;
+      const d = Math.hypot(x - px, y - py);
+      if (d < bestD) {
+        bestD = d;
+        bestAngle = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+      }
+    };
+    for (const sp of this.splines || []) {
+      if (!sp.points || sp.points.length < 2) continue;
+      for (let i = 0; i < sp.points.length - 1; i++) {
+        checkSeg(sp.points[i].x, sp.points[i].y, sp.points[i + 1].x, sp.points[i + 1].y);
+      }
+    }
+    if (this.studioMode === "dungeon" && this.dungeonMeta?.rooms) {
+      for (const r of this.dungeonMeta.rooms) {
+        checkSeg(r.x, r.y, r.x + r.w, r.y);
+        checkSeg(r.x + r.w, r.y, r.x + r.w, r.y + r.h);
+        checkSeg(r.x + r.w, r.y + r.h, r.x, r.y + r.h);
+        checkSeg(r.x, r.y + r.h, r.x, r.y);
+      }
+    }
+    return bestAngle;
   }
 
   drawWeatherFX(ctx) {

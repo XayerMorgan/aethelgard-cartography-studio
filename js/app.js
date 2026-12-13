@@ -440,6 +440,18 @@ function refreshInspector() {
       }
       el("edStampSwap").value = st.stampId;
     }
+    if (el("edStampGroup")) {
+      const gSel = el("edStampGroup");
+      gSel.innerHTML = "";
+      const curGid = engine.getStampGroupId(st);
+      for (const g of engine.groups) {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        opt.textContent = g.name;
+        gSel.appendChild(opt);
+      }
+      gSel.value = curGid;
+    }
     el("edStampTitle").textContent = def ? (def.name.split(": ")[1] || def.name) : "Edit Stamp";
     const srEl = el("edStampSiteReason");
     if (srEl) {
@@ -569,6 +581,17 @@ function initInspectorBindings() {
       atelierAudio.playSfx("stamp", 120);
       updateStampQuickBar();
       engine.render();
+    };
+  }
+  if (el("edStampGroup")) {
+    el("edStampGroup").onchange = (e) => {
+      const st = getSelStamp();
+      if (!st) return;
+      st.groupId = e.target.value;
+      engine.pushHistory();
+      engine.render();
+      if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+      atelierAudio.playSfx("click", 120);
     };
   }
 
@@ -828,9 +851,49 @@ function initInspectorBindings() {
 // ============================================================================
 
 function placeStampAt(x, y) {
-  let stampId = uiState.activeStampId;
-  let flipX = false;
+  const baseStampId = uiState.activeStampId;
+  const curDef = STAMP_BY_ID[baseStampId];
+
+  // Smart Symbol Mode: Sprinkle Painter (CC4-style mixed cluster spray within radius!)
+  if (uiState.sprinklePainter && curDef) {
+    const rad = uiState.sprinkleRadius || 75;
+    const pool = STAMP_CATALOG.filter((s) => s.category === curDef.category && !s.dmOnly);
+    const pickPool = pool.length ? pool : [curDef];
+    const count = 4 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < count; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const dist = Math.sqrt(Math.random()) * rad;
+      const px = Math.max(36, Math.min(engine.mapW - 36, x + Math.cos(a) * dist));
+      const py = Math.max(36, Math.min(engine.mapH - 36, y + Math.sin(a) * dist));
+      const picked = pickPool[Math.floor(Math.random() * pickPool.length)];
+      const rot = uiState.alignToEdge ? (engine.getNearestEdgeAngle(px, py) ?? 0) : Math.round((Math.random() - 0.5) * 24);
+      engine.stamps.push({
+        id: `st_${Date.now()}_${k}_${Math.random().toString(36).slice(2, 6)}`,
+        stampId: picked.id,
+        x: px,
+        y: py,
+        scale: uiState.stampScale * (0.78 + Math.random() * 0.36),
+        rotation: rot,
+        flipX: uiState.stampMirror ? !!(Math.random() > 0.3) : Math.random() > 0.5,
+        opacity: 1,
+        ...(engine.addNewToActiveGroup && engine.activeGroupId ? { groupId: engine.activeGroupId } : {}),
+      });
+    }
+    atelierAudio.playSfx("stamp", 130);
+    updateHud();
+    if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+    return;
+  }
+
+  let stampId = baseStampId;
+  let flipX = Boolean(uiState.stampMirror);
   let scale = uiState.stampScale;
+  let rotation = 0;
+
+  if (uiState.alignToEdge) {
+    const edgeAng = engine.getNearestEdgeAngle(x, y);
+    if (edgeAng !== null) rotation = edgeAng;
+  }
 
   if (uiState.randomVariant) {
     const cur = STAMP_BY_ID[stampId];
@@ -856,7 +919,7 @@ function placeStampAt(x, y) {
     x,
     y,
     scale,
-    rotation: 0,
+    rotation,
     flipX,
     opacity: 1,
     ...(STAMP_BY_ID[stampId]?.dmOnly ? { dmOnly: true, dmNote: STAMP_BY_ID[stampId]?.defaultNote || "" } : {}),
@@ -1266,6 +1329,50 @@ window.addEventListener("keydown", (e) => {
     el("qbSmaller")?.click();
   } else if (e.key === "]" && engine.selectedEntity?.kind === "stamp") {
     el("qbLarger")?.click();
+  } else if (!e.ctrlKey && !e.metaKey && (e.key.toLowerCase() === "q" || e.key.toLowerCase() === "e") && engine.selectedEntity?.kind === "stamp") {
+    const st = engine.stamps.find((s) => s.id === engine.selectedEntity.id);
+    if (st) {
+      st.rotation = ((st.rotation || 0) + (e.key.toLowerCase() === "q" ? -15 : 15) + 360) % 360;
+      if (st.rotation > 180) st.rotation -= 360;
+      engine.pushHistory();
+      engine.render();
+      syncInspector();
+    }
+  } else if (!e.ctrlKey && !e.metaKey && (e.key.toLowerCase() === "r" || e.key.toLowerCase() === "f") && engine.selectedEntity?.kind === "stamp") {
+    const st = engine.stamps.find((s) => s.id === engine.selectedEntity.id);
+    if (st) {
+      const delta = e.key.toLowerCase() === "r" ? 0.08 : -0.08;
+      st.scale = Math.max(0.15, Math.min(2.40, Number(((st.scale || 0.8) + delta).toFixed(2))));
+      engine.pushHistory();
+      engine.render();
+      syncInspector();
+    }
+  } else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "m") {
+    if (engine.selectedEntity?.kind === "stamp") {
+      const st = engine.stamps.find((s) => s.id === engine.selectedEntity.id);
+      if (st) {
+        st.flipX = !st.flipX;
+        engine.pushHistory();
+        engine.render();
+        syncInspector();
+      }
+    } else if (el("chkStampMirror")) {
+      uiState.stampMirror = !uiState.stampMirror;
+      el("chkStampMirror").checked = uiState.stampMirror;
+    }
+  } else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "c" && engine.selectedEntity?.kind === "stamp") {
+    const st = engine.stamps.find((s) => s.id === engine.selectedEntity.id);
+    if (st) {
+      const clone = { ...st, id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, x: st.x + 22, y: st.y + 18 };
+      engine.stamps.push(clone);
+      engine.selectedEntity = { kind: "stamp", id: clone.id };
+      engine.pushHistory();
+      engine.render();
+      syncInspector();
+      updateHud();
+      if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+      atelierAudio.playSfx("stamp", 120);
+    }
   } else if (!e.ctrlKey && !e.metaKey && TOOL_HOTKEYS[e.key.toLowerCase()]) {
     setTool(TOOL_HOTKEYS[e.key.toLowerCase()]);
   }
@@ -1813,6 +1920,43 @@ function initControls() {
     el("valScatter").textContent = `${uiState.scatterSpacing} px`;
   };
   el("chkRandomVariant").onchange = (e) => { uiState.randomVariant = e.target.checked; };
+  if (el("chkAlignToEdge")) el("chkAlignToEdge").onchange = (e) => { uiState.alignToEdge = e.target.checked; };
+  if (el("chkStampMirror")) el("chkStampMirror").onchange = (e) => { uiState.stampMirror = e.target.checked; };
+  if (el("chkSprinklePainter")) el("chkSprinklePainter").onchange = (e) => { uiState.sprinklePainter = e.target.checked; };
+  if (el("rngSprinkleRadius")) {
+    el("rngSprinkleRadius").oninput = (e) => {
+      uiState.sprinkleRadius = parseInt(e.target.value, 10);
+      if (el("valSprinkleRadius")) el("valSprinkleRadius").textContent = `${uiState.sprinkleRadius} px`;
+    };
+  }
+  // v3.2.0 Tapered & Color-Graded River Tool Controls
+  if (el("rngRiverStartW")) {
+    el("rngRiverStartW").oninput = (e) => {
+      engine.settings.riverStartWidth = parseFloat(e.target.value);
+      if (el("valRiverStartW")) el("valRiverStartW").textContent = `${engine.settings.riverStartWidth.toFixed(1)} px`;
+      engine.render();
+    };
+  }
+  if (el("rngRiverToolEndW")) {
+    el("rngRiverToolEndW").oninput = (e) => {
+      engine.settings.riverEndWidth = parseFloat(e.target.value);
+      if (el("valRiverToolEndW")) el("valRiverToolEndW").textContent = `${engine.settings.riverEndWidth.toFixed(1)} px`;
+      engine.render();
+    };
+  }
+  if (el("inpRiverStartCol")) {
+    el("inpRiverStartCol").oninput = (e) => { engine.settings.riverStartColor = e.target.value; engine.render(); };
+  }
+  if (el("inpRiverEndCol")) {
+    el("inpRiverEndCol").oninput = (e) => { engine.settings.riverEndColor = e.target.value; engine.render(); };
+  }
+  if (el("btnResetRiverCols")) {
+    el("btnResetRiverCols").onclick = () => {
+      engine.settings.riverStartColor = "";
+      engine.settings.riverEndColor = "";
+      engine.render();
+    };
+  }
 
   el("brushRadius").oninput = (e) => {
     uiState.brushRadius = parseInt(e.target.value, 10);
@@ -2098,7 +2242,29 @@ function initControls() {
     };
   }
   syncGridCodesUi();
-  if (el("gridColorSelect")) el("gridColorSelect").onchange = (e) => { engine.settings.gridColor = e.target.value; engine.render(); };
+  if (el("gridColorSelect")) el("gridColorSelect").onchange = (e) => {
+    engine.settings.gridColor = e.target.value;
+    if (el("inpGridColorCustom")) el("inpGridColorCustom").value = e.target.value;
+    engine.render();
+  };
+  if (el("inpGridColorCustom")) el("inpGridColorCustom").oninput = (e) => {
+    engine.settings.gridColor = e.target.value;
+    engine.render();
+  };
+  if (el("rngGridThick")) {
+    el("rngGridThick").oninput = (e) => {
+      engine.settings.gridThickness = parseFloat(e.target.value);
+      if (el("valGridThick")) el("valGridThick").textContent = `${engine.settings.gridThickness.toFixed(1)} px`;
+      engine.render();
+    };
+  }
+  if (el("rngGridRot")) {
+    el("rngGridRot").oninput = (e) => {
+      engine.settings.gridRotation = parseInt(e.target.value, 10);
+      if (el("valGridRot")) el("valGridRot").textContent = `${engine.settings.gridRotation}°`;
+      engine.render();
+    };
+  }
   if (el("chkGridRulers")) el("chkGridRulers").onchange = (e) => { engine.settings.gridAxisRulers = e.target.checked; engine.render(); };
   if (el("rngGridSize")) {
     el("rngGridSize").oninput = (e) => {
@@ -2155,6 +2321,19 @@ function initControls() {
       } else {
         engine.render();
       }
+    };
+  }
+  if (el("chkWallOccludedLighting")) {
+    el("chkWallOccludedLighting").onchange = (e) => {
+      engine.settings.wallOccludedLighting = e.target.checked;
+      engine.render();
+    };
+  }
+  if (el("rngDungeonDarkness")) {
+    el("rngDungeonDarkness").oninput = (e) => {
+      engine.settings.dungeonDarkness = parseFloat(e.target.value);
+      if (el("valDungeonDarkness")) el("valDungeonDarkness").textContent = `${Math.round(engine.settings.dungeonDarkness * 100)}%`;
+      engine.render();
     };
   }
 
@@ -2321,7 +2500,23 @@ function initControls() {
       nameEl.style.cssText = "flex:1;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
       nameEl.textContent = `${g.name} (${count})`;
 
-      row.append(eyeBtn, lockBtn, nameEl);
+      const selBtn = document.createElement("button");
+      selBtn.className = "btn btn-sm";
+      selBtn.style.cssText = "padding:2px 5px;font-size:10px;";
+      selBtn.textContent = "🎯";
+      selBtn.title = "Select first object in this group";
+      selBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        const hit = engine.stamps.find((s) => engine.getStampGroupId(s) === g.id);
+        if (hit) {
+          engine.selectedEntity = { kind: "stamp", id: hit.id };
+          setTool("select");
+          syncInspector();
+          engine.render();
+        }
+      };
+
+      row.append(eyeBtn, lockBtn, nameEl, selBtn);
       if (!["buildings", "nature", "walls", "props"].includes(g.id)) {
         const delBtn = document.createElement("button");
         delBtn.className = "btn btn-sm";
@@ -2379,13 +2574,75 @@ function initControls() {
   if (el("inpSunTint")) {
     el("inpSunTint").oninput = (e) => { engine.settings.sunlightTint = e.target.value; engine.render(); };
   }
+  if (el("inpShadowTint")) {
+    el("inpShadowTint").oninput = (e) => { engine.settings.shadowTint = e.target.value; engine.render(); };
+  }
   if (el("inpWaterTint")) {
     el("inpWaterTint").oninput = (e) => { engine.settings.waterTint = e.target.value; engine.render(); };
   }
+  if (el("rngEnvBright")) {
+    el("rngEnvBright").oninput = (e) => {
+      engine.settings.envBrightness = parseFloat(e.target.value);
+      if (el("valEnvBright")) el("valEnvBright").textContent = `${Math.round(engine.settings.envBrightness * 100)}%`;
+      engine.render();
+    };
+  }
+  if (el("rngEnvContrast")) {
+    el("rngEnvContrast").oninput = (e) => {
+      engine.settings.envContrast = parseFloat(e.target.value);
+      if (el("valEnvContrast")) el("valEnvContrast").textContent = `${Math.round(engine.settings.envContrast * 100)}%`;
+      engine.render();
+    };
+  }
+  if (el("rngEnvSat")) {
+    el("rngEnvSat").oninput = (e) => {
+      engine.settings.envSaturation = parseFloat(e.target.value);
+      if (el("valEnvSat")) el("valEnvSat").textContent = `${Math.round(engine.settings.envSaturation * 100)}%`;
+      engine.render();
+    };
+  }
+  const ENV_PRESETS = {
+    neutral: { sun: "", shadow: "", water: "", b: 1.0, c: 1.0, s: 1.0, shOp: 0.36, tod: "noon" },
+    cobalt_parchment: { sun: "#f4e8c4", shadow: "#2c4f9e", water: "#2b6e9e", b: 1.06, c: 1.06, s: 0.92, shOp: 0.56, tod: "morning" },
+    crimson_dusk: { sun: "#ff8c52", shadow: "#4c224e", water: "#2d3b66", b: 0.96, c: 1.12, s: 1.18, shOp: 0.50, tod: "sunset" },
+    frost_blue: { sun: "#d6ecff", shadow: "#3a5c8a", water: "#4f8db8", b: 1.08, c: 1.05, s: 0.72, shOp: 0.44, tod: "morning" },
+    midnight_lantern: { sun: "#22345a", shadow: "#0c1428", water: "#152642", b: 0.92, c: 1.14, s: 0.88, shOp: 0.55, tod: "midnight" },
+  };
+  document.querySelectorAll("[data-env-preset]").forEach((btn) => {
+    btn.onclick = () => {
+      const p = ENV_PRESETS[btn.dataset.envPreset];
+      if (!p) return;
+      engine.settings.sunlightTint = p.sun;
+      engine.settings.shadowTint = p.shadow;
+      engine.settings.waterTint = p.water;
+      engine.settings.envBrightness = p.b;
+      engine.settings.envContrast = p.c;
+      engine.settings.envSaturation = p.s;
+      engine.settings.shadowOpacity = p.shOp;
+      engine.setTimeOfDay(p.tod);
+      if (el("timeOfDaySelect")) el("timeOfDaySelect").value = p.tod;
+      if (el("rngEnvBright")) { el("rngEnvBright").value = String(p.b); if (el("valEnvBright")) el("valEnvBright").textContent = `${Math.round(p.b * 100)}%`; }
+      if (el("rngEnvContrast")) { el("rngEnvContrast").value = String(p.c); if (el("valEnvContrast")) el("valEnvContrast").textContent = `${Math.round(p.c * 100)}%`; }
+      if (el("rngEnvSat")) { el("rngEnvSat").value = String(p.s); if (el("valEnvSat")) el("valEnvSat").textContent = `${Math.round(p.s * 100)}%`; }
+      if (p.shadow && el("inpShadowTint")) el("inpShadowTint").value = p.shadow;
+      if (p.sun && el("inpSunTint")) el("inpSunTint").value = p.sun;
+      if (p.water && el("inpWaterTint")) el("inpWaterTint").value = p.water;
+      syncLightingSliders();
+      engine.render();
+      atelierAudio.playSfx("click", 120);
+    };
+  });
   if (el("btnResetTints")) {
     el("btnResetTints").onclick = () => {
       engine.settings.sunlightTint = "";
+      engine.settings.shadowTint = "";
       engine.settings.waterTint = "";
+      engine.settings.envBrightness = 1.0;
+      engine.settings.envContrast = 1.0;
+      engine.settings.envSaturation = 1.0;
+      if (el("rngEnvBright")) { el("rngEnvBright").value = "1.00"; if (el("valEnvBright")) el("valEnvBright").textContent = "100%"; }
+      if (el("rngEnvContrast")) { el("rngEnvContrast").value = "1.00"; if (el("valEnvContrast")) el("valEnvContrast").textContent = "100%"; }
+      if (el("rngEnvSat")) { el("rngEnvSat").value = "1.00"; if (el("valEnvSat")) el("valEnvSat").textContent = "100%"; }
       engine.render();
     };
   }

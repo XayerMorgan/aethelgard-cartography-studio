@@ -44,6 +44,7 @@
           <option value="golden_meadow">Sunlit Meadow &amp; Amber Ink</option>
           <option value="autumn_shrine">Autumn Shrine (Crimson Maple)</option>
           <option value="sunset_harbor">Sunset Harbor (Coral Dusk)</option>
+          <option value="antique_circular">Antique Circular Folio (Lore Marginalia)</option>
           <option value="storybook_adventure">Storybook Adventure (Vibrant)</option>
           <option value="world_of_wonder">World of Wonder</option>
           <option value="iron_crown">Iron Crown (Dark Sea)</option>
@@ -175,6 +176,22 @@
             <span>Scatter Jitter (Same Icon &amp; Flip)</span>
             <input type="checkbox" id="chkRandomVariant" />
           </label>
+          <label class="toggle-row">
+            <span>Smart Align-to-Edge (Walls / Roads / Rivers)</span>
+            <input type="checkbox" id="chkAlignToEdge" />
+          </label>
+          <label class="toggle-row">
+            <span>Mirror Stamp (Flip X — Key: M)</span>
+            <input type="checkbox" id="chkStampMirror" />
+          </label>
+          <label class="toggle-row">
+            <span>✨ Sprinkle Painter (Mixed Cluster Spray)</span>
+            <input type="checkbox" id="chkSprinklePainter" />
+          </label>
+          <div class="field" id="sprinkleRadiusField" style="margin-top:2px;">
+            <div class="field-row"><label for="rngSprinkleRadius">Sprinkle Radius</label><strong id="valSprinkleRadius" class="val-readout">75 px</strong></div>
+            <input type="range" id="rngSprinkleRadius" min="30" max="180" step="5" value="75" />
+          </div>
         </div>
 
         <div class="section-card" style="flex:1;">
@@ -228,7 +245,24 @@
             <a href="./help.html" target="_blank" style="font-size:10.5px;color:var(--gold);text-decoration:none;">Help ↗</a>
           </div>
           <p class="helper-copy" style="font-size:11.5px;">Click and drag on the map to draw a smooth tapered spline. Release to finish (<strong>Ctrl+Z</strong> undoes it). Switch to <strong>Select (V)</strong> and click any river or road to drag its brass handles, change width, smooth, or delete it.</p>
-          <button class="btn btn-sm" id="btnSwitchSelectFromSpline" style="width:100%;justify-content:center;">✦ Switch to Select (V) to Edit Drawn Paths</button>
+          <div data-tools="river" style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(214,181,110,0.18);">
+            <div class="field-row">
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngRiverStartW">Start Width</label><strong id="valRiverStartW" class="val-readout">0.8 px</strong></div>
+                <input type="range" id="rngRiverStartW" min="0.4" max="4.0" step="0.2" value="0.8" />
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngRiverToolEndW">Estuary Width</label><strong id="valRiverToolEndW" class="val-readout">5.5 px</strong></div>
+                <input type="range" id="rngRiverToolEndW" min="2.0" max="14.0" step="0.5" value="5.5" />
+              </div>
+            </div>
+            <div class="field-row" style="align-items:center;gap:8px;margin-top:4px;">
+              <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Headwaters <input type="color" id="inpRiverStartCol" value="#76b8c4" style="width:28px;height:22px;padding:0;border:none;background:none;" /></label>
+              <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Estuary <input type="color" id="inpRiverEndCol" value="#244b6e" style="width:28px;height:22px;padding:0;border:none;background:none;" /></label>
+              <button class="btn btn-sm" id="btnResetRiverCols" title="Use theme water gradient">Theme</button>
+            </div>
+          </div>
+          <button class="btn btn-sm" id="btnSwitchSelectFromSpline" style="width:100%;justify-content:center;margin-top:6px;">✦ Switch to Select (V) to Edit Drawn Paths</button>
         </div>
 
         <!-- Interactive Plot Brush (ONLY when Plot tool is active!) -->
@@ -341,10 +375,11 @@
           <div class="field" data-modes="dungeon" style="margin-top:6px;">
             <label for="dungeonPlanSelect">Dungeon Architectural Plan</label>
             <select id="dungeonPlanSelect">
-              <option value="random">🎲 Random Plan Every Roll (6 Plans)</option>
+              <option value="random">🎲 Random Plan Every Roll (7 Plans)</option>
               <option value="xandered_crypt">⚰ Jaquays Catacombs &amp; Ossuary</option>
               <option value="grand_stronghold">🏰 Symmetrical Vault &amp; Barracks Keep</option>
               <option value="cavern_delve">🕳 Organic Underdark Caverns &amp; Mines</option>
+              <option value="cavern_sanctum">🔥 Natural Cave &amp; Cut-Stone Temple Hybrid</option>
               <option value="arcane_sanctum">✨ Wizard Observatory &amp; Labyrinth</option>
               <option value="sewer_cistern">💧 Sunken Aqueducts &amp; Flooded Cisterns</option>
               <option value="dwarven_forge">⚒ Deepforge Halls &amp; Clockwork Vaults</option>
@@ -353,7 +388,8 @@
           <div class="field" data-modes="dungeon" style="margin-top:6px;">
             <label for="dungeonWallStyleSelect">Dungeon Wall Style (Blueprint p. 24)</label>
             <select id="dungeonWallStyleSelect">
-              <option value="dark_vtt">Dark VTT Edge + Torchlight</option>
+              <option value="dark_vtt">Dark VTT Edge + Raycast Torchlight</option>
+              <option value="parchment_ink">Hand-Drawn Parchment &amp; Flooded Pools</option>
               <option value="ashlar_stone">Textured Ashlar Flagstone &amp; Beveled Walls</option>
               <option value="crimson_blueprint">Architectural Crimson Blueprint (White)</option>
               <option value="dyson_crosshatch">Dyson Ink Crosshatch + Blue 5ft Grid</option>
@@ -496,7 +532,7 @@
         <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)">🛡 View: DM</button>
         <button class="hud-pill-btn" id="btnHudGridCodes" title="Universally toggle Grid Coordinate Numbering (A1, B2...) ON or OFF">🔢 Grid Codes: OFF</button>
         <button class="hud-pill-btn" id="btnHudLaser" title="Toggle Tabletop / VTT Spectator Laser Pointer">🔴 Laser: OFF</button>
-        <span>Space+Drag: Pan</span>
+        <span class="hud-hotkeys" title="Quick keyboard shortcuts for selected or active stamps"><strong>Q/E</strong> Rot · <strong>R/F</strong> Size · <strong>M</strong> Flip · <strong>C</strong> Dup · <strong>Del</strong> · <strong>Space</strong> Pan</span>
       </div>
     </section>
 
@@ -563,6 +599,10 @@
           <div class="field">
             <label for="edStampSwap">Change / Swap Object</label>
             <select id="edStampSwap" title="Swap this placed object to any other painted LEGO stamp"></select>
+          </div>
+          <div class="field">
+            <label for="edStampGroup">Object Group / Layer Folder</label>
+            <select id="edStampGroup" title="Assign this object to a named group for batch hide, lock, or selection"></select>
           </div>
           <div class="field">
             <div class="field-row"><label for="edStampScale">Scale (Drag corner handle or slider)</label><strong id="valEdStampScale" class="val-readout">0.75×</strong></div>
@@ -824,9 +864,31 @@
             </div>
           </div>
           <div class="field-row" style="align-items:center;gap:8px;margin-top:4px;">
-            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Sun Wash <input type="color" id="inpSunTint" value="#ffdf9e" style="width:28px;height:22px;padding:0;border:none;background:none;" /></label>
-            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Water Tint <input type="color" id="inpWaterTint" value="#3c7da6" style="width:28px;height:22px;padding:0;border:none;background:none;" /></label>
-            <button class="btn btn-sm" id="btnResetTints" title="Clear custom tints">Reset</button>
+            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Sun <input type="color" id="inpSunTint" value="#ffdf9e" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
+            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Shadow <input type="color" id="inpShadowTint" value="#2c4f9e" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
+            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Water <input type="color" id="inpWaterTint" value="#3c7da6" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
+            <button class="btn btn-sm" id="btnResetTints" title="Clear custom tints &amp; grading">Reset</button>
+          </div>
+          <div class="preset-pills" style="margin-top:6px;">
+            <button class="preset-pill" data-env-preset="neutral">☀ Neutral</button>
+            <button class="preset-pill" data-env-preset="cobalt_parchment">🏛 Cobalt Shadows</button>
+            <button class="preset-pill" data-env-preset="crimson_dusk">🌇 Crimson Dusk</button>
+            <button class="preset-pill" data-env-preset="frost_blue">❄ Frost Blue</button>
+            <button class="preset-pill" data-env-preset="midnight_lantern">🌙 Midnight</button>
+          </div>
+          <div class="field-row" style="margin-top:6px;">
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngEnvBright">Bright</label><strong id="valEnvBright" class="val-readout">100%</strong></div>
+              <input type="range" id="rngEnvBright" min="0.65" max="1.35" step="0.05" value="1.00" />
+            </div>
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngEnvContrast">Contrast</label><strong id="valEnvContrast" class="val-readout">100%</strong></div>
+              <input type="range" id="rngEnvContrast" min="0.70" max="1.40" step="0.05" value="1.00" />
+            </div>
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngEnvSat">Saturate</label><strong id="valEnvSat" class="val-readout">100%</strong></div>
+              <input type="range" id="rngEnvSat" min="0.20" max="1.60" step="0.05" value="1.00" />
+            </div>
           </div>
         </div>
 
@@ -896,9 +958,22 @@
               <input type="range" id="rngGridSize" min="28" max="96" step="4" value="48" />
             </div>
           </div>
-          <div class="field">
-            <div class="field-row"><label for="rngGridOp">Grid Opacity</label><strong id="valGridOp" class="val-readout">42%</strong></div>
-            <input type="range" id="rngGridOp" min="0.10" max="1.0" step="0.05" value="0.42" />
+          <div class="field-row">
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngGridOp">Grid Opacity</label><strong id="valGridOp" class="val-readout">42%</strong></div>
+              <input type="range" id="rngGridOp" min="0.10" max="1.0" step="0.05" value="0.42" />
+            </div>
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngGridThick">Thickness</label><strong id="valGridThick" class="val-readout">1.2 px</strong></div>
+              <input type="range" id="rngGridThick" min="0.5" max="3.5" step="0.25" value="1.15" />
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;gap:8px;">
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngGridRot">Grid Rotation</label><strong id="valGridRot" class="val-readout">0°</strong></div>
+              <input type="range" id="rngGridRot" min="0" max="60" step="5" value="0" />
+            </div>
+            <label style="font-size:11px;display:flex;align-items:center;gap:4px;">Custom <input type="color" id="inpGridColorCustom" value="#261b12" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
           </div>
           <label class="toggle-row"><span>X / Y Edge Axis Rulers (A,B,C / 1,2,3)</span><input type="checkbox" id="chkGridRulers" /></label>
         </div>
@@ -922,6 +997,11 @@
             <input type="range" id="rngTimeHour" min="0" max="24" step="0.25" value="12" />
           </div>
           <label class="toggle-row" style="margin-bottom:6px;"><span>Live Flickering Lanterns &amp; Smoke</span><input type="checkbox" id="chkAnimateLights" checked /></label>
+          <label class="toggle-row" style="margin-bottom:6px;"><span>🔥 Wall-Occluded 2D Dungeon Raycast Lighting</span><input type="checkbox" id="chkWallOccludedLighting" checked /></label>
+          <div class="field">
+            <div class="field-row"><label for="rngDungeonDarkness">Dungeon Shadow Veil</label><strong id="valDungeonDarkness" class="val-readout">62%</strong></div>
+            <input type="range" id="rngDungeonDarkness" min="0.15" max="0.90" step="0.05" value="0.62" />
+          </div>
           <div class="field">
             <div class="field-row"><label for="rngShadowAngle">Sun Shadow Direction</label><strong id="valShadowAngle" class="val-readout">135°</strong></div>
             <input type="range" id="rngShadowAngle" min="0" max="360" step="5" value="135" />
@@ -1142,6 +1222,7 @@
                 <option value="sovereign_atlas">Sovereign Painted Atlas (Painted Parchment &amp; Deep Cerulean Sea)</option>
                 <option value="autumn_shrine">Autumn Shrine (Crimson Maple, Ochre &amp; Misty Teal)</option>
                 <option value="sunset_harbor">Sunset Harbor (Coral Dusk Coast &amp; Indigo Sea)</option>
+                <option value="antique_circular">Antique Circular Folio (Parchment, Navy Sea &amp; Lore Marginalia)</option>
                 <option value="storybook_adventure">Storybook Adventure (Vibrant Emerald &amp; Azure)</option>
                 <option value="world_of_wonder">World of Wonder (Vibrant Painted Continents, Coast Halo &amp; Turquoise Seas)</option>
                 <option value="iron_crown">Iron Crown (Dramatic Near-Black Sea &amp; Pale Gold Parchment Continents)</option>

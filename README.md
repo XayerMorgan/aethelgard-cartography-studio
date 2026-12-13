@@ -1,9 +1,9 @@
-# Aethelgard Cartography Studio `v3.1.0`
+# Aethelgard Cartography Studio `v3.2.0`
 
-[![Version: 3.1.0](https://img.shields.io/badge/Version-3.1.0-c89d42.svg)](./js/version.js)
+[![Version: 3.2.0](https://img.shields.io/badge/Version-3.2.0-c89d42.svg)](./js/version.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af5f.svg)](./LICENSE)
 
-A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring **Dynamic Time-of-Day Lighting (24h Solar Clock & Dawn→Midnight Presets)**, **10 Glowing Lantern / Campfire / Fire-Smoke Light Stamps**, **10 Iconic City Plans** (*including Imperial Ring, Star-Fortress, Lagoon Hexagon & River-Delta*), **Autumn Shrine & Sunset Harbor Palettes + Falling Autumn Leaves FX**, procedural & paintable terrain, **419+ unique objects across 18 categories**, **6 Studio Builders** (*World, City, Village, Xandered Dungeon, Interior & Camp*), **DM vs. Player Handout Mode**, **Cartographic Quality Audit & Auto-Repair**, a **9-culture phonological Fantasy Name Forge**, **inline calligraphic text editing**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer** with **Chaos Injection** and a **persistent on-screen AI Telemetry Monitor**.
+A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring **Wall-Occluded 2D Dungeon Raycast Lighting & Natural Cave/Masonry Hybrid Plans**, **CoK-Style Live Environment & Shadow Sculptor** (*Sun/Shadow/Water Tint, Brightness/Contrast/Saturation, 5 Mood Presets & Custom Grid Thickness/Rotation*), **Smart Symbols** (*Align-to-Edge, Mirror, Sprinkle Painter & On-Canvas `Q/E/R/F/M/C` Hotkeys*), **Signature Antique Circular Folio (with N/S/E/W Medallions & Lore Marginalia), Hand-Drawn Parchment Dungeon & Red Ink Blueprint Styles**, **Tapered Color-Graded Rivers**, **Object Groups Outliner**, **Dynamic Time-of-Day Lighting (24h Solar Clock)**, **10 Glowing Light/Fire-Smoke Stamps**, **10 Iconic City Plans**, **419+ unique objects across 18 categories**, **6 Studio Builders**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer**.
 
 100% original IP — zero copyrighted names or third-party assets. Runs completely offline on your machine for full privacy.
 
