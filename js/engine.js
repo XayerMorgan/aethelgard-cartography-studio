@@ -1318,26 +1318,25 @@ export class CartographyEngine {
       return inside;
     };
 
-    // Draw outer patchwork fields / pastures in countryside (only on land outside walls!)
-    const fieldCols = this.theme.id === "obsidian_folio"
-      ? ["rgba(100,112,72,0.20)", "rgba(128,108,68,0.18)"]
-      : ["rgba(176,190,118,0.34)", "rgba(214,196,136,0.32)", "rgba(146,170,104,0.28)"];
-    for (let i = 0; i < 14; i++) {
-      const fx = rng.range(90, this.mapW - 220);
-      const fy = rng.range(110, this.mapH - 180);
-      if (pointInPoly(fx, fy, wallPts) || this.sampleHeight(fx, fy) <= this.seaLevel + 0.03) continue;
+    // Soft organic watercolor meadow washes in countryside (zero hard rectangular artifacts!)
+    const meadowTint = this.theme.id === "obsidian_folio"
+      ? ["rgba(86,98,64,0.16)", "rgba(112,96,62,0.14)"]
+      : this.theme.id === "winter_frost"
+        ? ["rgba(218,228,238,0.22)", "rgba(196,214,228,0.18)"]
+        : ["rgba(154,174,104,0.18)", "rgba(198,184,126,0.16)", "rgba(132,158,96,0.15)"];
+    for (let i = 0; i < 12; i++) {
+      const fx = rng.range(90, this.mapW - 140);
+      const fy = rng.range(110, this.mapH - 120);
+      if (pointInPoly(fx, fy, wallPts) || this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
       if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.05) continue;
-      const fw = rng.range(110, 190);
-      const fh = rng.range(75, 130);
-      octx.save();
-      octx.translate(fx, fy);
-      octx.rotate(rng.range(-0.35, 0.35));
-      octx.fillStyle = rng.pick(fieldCols);
-      octx.fillRect(-fw * 0.5, -fh * 0.5, fw, fh);
-      octx.strokeStyle = "rgba(68, 56, 36, 0.24)";
-      octx.lineWidth = 1.1;
-      octx.strokeRect(-fw * 0.5, -fh * 0.5, fw, fh);
-      octx.restore();
+      const rad = rng.range(95, 175);
+      const grad = octx.createRadialGradient(fx, fy, rad * 0.12, fx, fy, rad);
+      grad.addColorStop(0, rng.pick(meadowTint));
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      octx.fillStyle = grad;
+      octx.beginPath();
+      octx.arc(fx, fy, rad, 0, Math.PI * 2);
+      octx.fill();
     }
 
     // Draw warm cobblestone urban ground inside the curtain wall
@@ -1386,9 +1385,21 @@ export class CartographyEngine {
       const ang = Math.atan2(gp.y - plazaY, gp.x - plazaX);
       const midX = (plazaX + gp.x) * 0.5 + Math.cos(ang + Math.PI * 0.5) * rng.range(-28, 28);
       const midY = (plazaY + gp.y) * 0.5 + Math.sin(ang + Math.PI * 0.5) * rng.range(-28, 28);
-      const outX = gp.x + Math.cos(ang) * rng.range(180, 340);
-      const outY = gp.y + Math.sin(ang) * rng.range(140, 260);
-      drawRoadRibbon([{ x: plazaX, y: plazaY }, { x: midX, y: midY }, gp, { x: outX, y: outY }], 12);
+      // March outer road step-by-step and stop cleanly at shoreline (never cut across rivers/sea!)
+      const targetLen = rng.range(180, 320);
+      let safeLen = 0;
+      for (let d = 14; d <= targetLen; d += 12) {
+        const tx = gp.x + Math.cos(ang) * d;
+        const ty = gp.y + Math.sin(ang) * d;
+        if (tx < 36 || tx > this.mapW - 36 || ty < 36 || ty > this.mapH - 36) break;
+        if (this.sampleHeight(tx, ty) <= this.seaLevel + 0.025) break;
+        safeLen = d;
+      }
+      const roadSeg = [{ x: plazaX, y: plazaY }, { x: midX, y: midY }, gp];
+      if (safeLen >= 28) {
+        roadSeg.push({ x: gp.x + Math.cos(ang) * safeLen, y: gp.y + Math.sin(ang) * safeLen });
+      }
+      drawRoadRibbon(roadSeg, 12);
     }
 
     // Internal ring lane connecting districts smoothly
@@ -1479,16 +1490,69 @@ export class CartographyEngine {
         }
       }
     } else if (activePlan === "river_bifurcation") {
-      // Draw 2-3 stone bridges across the bisecting river
+      // Draw 2-3 detailed stone masonry bridges with abutments, cutwater piers & cobblestone deck
       const numBr = rng.int(2, 3);
       for (let i = 0; i < numBr; i++) {
         const bx = this.mapW * (0.28 + (i + 0.5) * (0.44 / numBr));
         const rY = (riverCenterY + ((bx / this.mapW) - 0.5) * riverAngle + Math.sin((bx / this.mapW) * 6.0 + riverPhase) * 0.055) * this.mapH;
-        octx.fillStyle = "#9C8E78";
+        const brH = 148;
+        const brW = 26;
+        // South-bank road approach leading away from the bridge
+        drawRoadRibbon([{ x: bx, y: rY + brH * 0.48 }, { x: bx + rng.range(-38, 38), y: Math.min(this.mapH - 60, rY + brH * 0.48 + rng.range(85, 165)) }], 10);
+        octx.save();
+        // Cast shadow on water
+        octx.shadowColor = "rgba(18, 28, 42, 0.42)";
+        octx.shadowBlur = 9;
+        octx.shadowOffsetX = 6;
+        octx.shadowOffsetY = 5;
+        // Cutwater triangular stone piers on upstream/downstream flanks
+        octx.fillStyle = "#6E6557";
         octx.strokeStyle = "#2B1D12";
-        octx.lineWidth = 2;
-        octx.fillRect(bx - 14, rY - 78, 28, 156);
-        octx.strokeRect(bx - 14, rY - 78, 28, 156);
+        octx.lineWidth = 1.4;
+        for (const pyOff of [-28, 28]) {
+          octx.beginPath();
+          octx.moveTo(bx - brW * 0.5, rY + pyOff - 9);
+          octx.lineTo(bx - brW * 0.5 - 9, rY + pyOff);
+          octx.lineTo(bx - brW * 0.5, rY + pyOff + 9);
+          octx.closePath();
+          octx.fill(); octx.stroke();
+          octx.beginPath();
+          octx.moveTo(bx + brW * 0.5, rY + pyOff - 9);
+          octx.lineTo(bx + brW * 0.5 + 9, rY + pyOff);
+          octx.lineTo(bx + brW * 0.5, rY + pyOff + 9);
+          octx.closePath();
+          octx.fill(); octx.stroke();
+        }
+        // Cobblestone road deck
+        octx.fillStyle = "#B8A98F";
+        octx.fillRect(bx - brW * 0.5, rY - brH * 0.5, brW, brH);
+        octx.shadowColor = "transparent";
+        // Stone parapet walls on left & right sides
+        octx.fillStyle = "#7D7262";
+        octx.fillRect(bx - brW * 0.5, rY - brH * 0.5, 4.5, brH);
+        octx.fillRect(bx + brW * 0.5 - 4.5, rY - brH * 0.5, 4.5, brH);
+        // Subtle paving joints across the deck
+        octx.strokeStyle = "rgba(56, 44, 30, 0.34)";
+        octx.lineWidth = 1;
+        for (let dy = -brH * 0.46; dy <= brH * 0.46; dy += 11) {
+          octx.beginPath();
+          octx.moveTo(bx - brW * 0.5 + 4.5, rY + dy);
+          octx.lineTo(bx + brW * 0.5 - 4.5, rY + dy);
+          octx.stroke();
+        }
+        // End stone abutments / gate bollards
+        octx.fillStyle = "#62584B";
+        octx.strokeStyle = "#261B12";
+        octx.lineWidth = 1.6;
+        for (const ey of [rY - brH * 0.5, rY + brH * 0.5]) {
+          for (const ex of [bx - brW * 0.5 + 2, bx + brW * 0.5 - 2]) {
+            octx.beginPath();
+            octx.arc(ex, ey, 5.2, 0, Math.PI * 2);
+            octx.fill(); octx.stroke();
+          }
+        }
+        octx.strokeRect(bx - brW * 0.5, rY - brH * 0.5, brW, brH);
+        octx.restore();
       }
     }
     octx.restore();
@@ -1609,6 +1673,24 @@ export class CartographyEngine {
         const wx = cx + rng.range(-180, 180);
         const wy = (riverCenterY + ((wx / this.mapW) - 0.5) * riverAngle) * this.mapH + 78;
         if (canPlace(wx, wy, 48)) putStamp(watermillDef, wx, wy, 0.36, 0, false);
+      }
+
+      // Countryside Hand-Painted Farms, Orchards & Pastures (replaces raw green rectangles!)
+      const ruralPlotPool = ["rur_wheat_fields", "rur_apple_orchard", "rur_sheep_pasture", "rur_hillside_vineyard"]
+        .map((id) => STAMP_BY_ID[id]).filter(Boolean);
+      if (ruralPlotPool.length) {
+        const plotTarget = rng.int(4, 7);
+        let plotsPlaced = 0;
+        for (let t = 0; t < 110 && plotsPlaced < plotTarget; t++) {
+          const fx = rng.range(105, this.mapW - 110);
+          const fy = rng.range(120, this.mapH - 105);
+          if (pointInPoly(fx, fy, wallPts)) continue;
+          if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
+          if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.24) continue;
+          if (!canPlace(fx, fy, 88)) continue;
+          putStamp(rng.pick(ruralPlotPool), fx, fy, rng.range(0.32, 0.42), rng.range(-12, 12), rng.next() > 0.5);
+          plotsPlaced++;
+        }
       }
 
       // Perimeter Woodland Groves (proportionate miniature scale 0.26-0.36!)
@@ -2247,31 +2329,25 @@ export class CartographyEngine {
     octx.fillStyle = this.theme.id === "obsidian_folio" ? "rgba(38, 44, 34, 0.32)" : "rgba(164, 182, 114, 0.24)";
     octx.fillRect(0, 0, this.mapW, this.mapH);
 
-    // Randomized cultivated fields & pastures
-    const fieldColors = this.theme.id === "obsidian_folio"
-      ? ["rgba(110,124,78,0.22)", "rgba(138,118,74,0.22)"]
-      : ["rgba(162,178,108,0.38)", "rgba(214,194,132,0.36)", "rgba(138,162,98,0.32)"];
-    const numFields = rng.int(7, 13);
-    for (let i = 0; i < numFields; i++) {
-      const fx = rng.range(120, this.mapW - 260);
-      const fy = rng.range(120, this.mapH - 220);
-      if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.03) continue;
-      const fw = rng.range(130, 230);
-      const fh = rng.range(90, 155);
-      octx.save();
-      octx.translate(fx, fy);
-      octx.rotate(rng.range(-0.35, 0.35));
-      octx.fillStyle = rng.pick(fieldColors);
-      octx.fillRect(-fw * 0.5, -fh * 0.5, fw, fh);
-      octx.strokeStyle = "rgba(72, 62, 38, 0.14)";
-      octx.lineWidth = 1;
-      for (let ly = -fh * 0.44; ly < fh * 0.44; ly += 10) {
-        octx.beginPath(); octx.moveTo(-fw * 0.46, ly); octx.lineTo(fw * 0.46, ly); octx.stroke();
-      }
-      octx.strokeStyle = "rgba(68, 56, 36, 0.30)";
-      octx.lineWidth = 1.2;
-      octx.strokeRect(-fw * 0.5, -fh * 0.5, fw, fh);
-      octx.restore();
+    // Soft organic watercolor meadow washes (zero hard rectangular artifacts!)
+    const meadowColors = this.theme.id === "obsidian_folio"
+      ? ["rgba(96,112,68,0.16)", "rgba(124,106,66,0.14)"]
+      : this.theme.id === "winter_frost"
+        ? ["rgba(222,232,242,0.22)", "rgba(196,214,230,0.18)"]
+        : ["rgba(154,174,104,0.18)", "rgba(206,188,128,0.16)", "rgba(130,156,94,0.15)"];
+    const numMeadows = rng.int(8, 13);
+    for (let i = 0; i < numMeadows; i++) {
+      const fx = rng.range(100, this.mapW - 140);
+      const fy = rng.range(110, this.mapH - 120);
+      if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
+      const rad = rng.range(100, 190);
+      const grad = octx.createRadialGradient(fx, fy, rad * 0.14, fx, fy, rad);
+      grad.addColorStop(0, rng.pick(meadowColors));
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      octx.fillStyle = grad;
+      octx.beginPath();
+      octx.arc(fx, fy, rad, 0, Math.PI * 2);
+      octx.fill();
     }
 
     // Plan-specific anchor center, creek/roads & bridges
