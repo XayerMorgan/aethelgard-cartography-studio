@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aethelgard Cartography Studio v2.9.0 — Fantasy Mapmaker</title>
+  <title>Aethelgard Cartography Studio v3.0.0 — Fantasy Mapmaker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
           <h1>AETHELGARD</h1>
-          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.9.0</span>
+          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v3.0.0</span>
         </div>
         <span>Cartography Studio</span>
       </div>
@@ -42,6 +42,7 @@
           <option value="winter_frost">Frostbridge Ink &amp; Snow</option>
           <option value="flooded_lagoon">Sunken Lagoon &amp; Seafoam</option>
           <option value="golden_meadow">Sunlit Meadow &amp; Amber Ink</option>
+          <option value="storybook_adventure">Storybook Adventure (Vibrant)</option>
           <option value="world_of_wonder">World of Wonder</option>
           <option value="iron_crown">Iron Crown (Dark Sea)</option>
           <option value="chronicler_vellum">Chronicler Vellum</option>
@@ -136,7 +137,7 @@
       <button class="rail-btn rail-gold" data-tool="plot" data-modes="world,city,village" title="Interactive Plot Brush — Trace a polygon to auto-fill Forests, Markets, Farms or Lakes (G) · Press Tab to re-roll">
         <span class="rail-key">G</span><span class="rail-ico">⬢</span><span class="rail-lbl">Plot</span>
       </button>
-      <button class="rail-btn rail-gold" data-tool="wallpath" data-modes="world,city,village,dungeon" title="Architectural Path Brush — Draw Stone Walls with Bastion Towers, Palisades or Building-Lined Avenues (W)">
+      <button class="rail-btn rail-gold" data-tool="wallpath" data-modes="world,city,village,dungeon,interior,camp" title="Architectural Path Brush — Draw Stone Walls with Bastion Towers, Palisades or Building-Lined Avenues (W)">
         <span class="rail-key">W</span><span class="rail-ico">🏰</span><span class="rail-lbl">Wall</span>
       </button>
       <div class="rail-divider"></div>
@@ -311,11 +312,13 @@
       <div class="panel-body hidden" id="left-worldgen">
         <div class="section-card">
           <div class="section-title"><span>Studio Mode Builders</span></div>
-          <div class="preset-pills" id="studioModeBtns">
+          <div class="preset-pills" id="studioModeBtns" style="flex-wrap:wrap;gap:5px;">
             <button class="preset-pill active" id="btnModeWorld" title="Generate Continental World Atlas">🌍 World</button>
             <button class="preset-pill" id="btnModeCity" title="Generate Walled Medieval City & Harbor">🏰 City</button>
             <button class="preset-pill" id="btnModeVillage" title="Generate Crossroads Hamlet & Creek Ford Village">🏡 Village</button>
             <button class="preset-pill" id="btnModeDungeon" title="Generate Xandered 5ft Tactical Dungeon Battlemap">🗝 Dungeon</button>
+            <button class="preset-pill" id="btnModeInterior" title="Generate Tavern, Manor & Bathhouse Interior Floorplan">🏛 Interior</button>
+            <button class="preset-pill" id="btnModeCamp" title="Generate Woodland Clearing & Encampment Battlemap">⛺ Camp</button>
           </div>
           <div class="field" data-modes="city" style="margin-top:6px;">
             <label for="cityPlanSelect">Medieval Town / City Plan</label>
@@ -345,6 +348,8 @@
             <label for="dungeonWallStyleSelect">Dungeon Wall Style (Blueprint p. 24)</label>
             <select id="dungeonWallStyleSelect">
               <option value="dark_vtt">Dark VTT Edge + Torchlight</option>
+              <option value="ashlar_stone">Textured Ashlar Flagstone &amp; Beveled Walls</option>
+              <option value="crimson_blueprint">Architectural Crimson Blueprint (White)</option>
               <option value="dyson_crosshatch">Dyson Ink Crosshatch + Blue 5ft Grid</option>
               <option value="solid_poche">Classic Solid Black Poché</option>
             </select>
@@ -399,7 +404,17 @@
             <input type="checkbox" id="wgAutoPop" checked />
           </label>
           <button class="btn btn-primary btn-lg-block" id="btnGenerateWorld" data-modes="world">🌍 Generate New World</button>
-          <button class="btn btn-lg-block" id="btnGenRivers" data-modes="world">〰 Generate Hydrological Rivers</button>
+          <div class="field-row" data-modes="world" style="margin-top:6px;">
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngRiverDensity">Rivers</label><strong id="valRiverDensity" class="val-readout">4</strong></div>
+              <input type="range" id="rngRiverDensity" min="1" max="8" step="1" value="4" />
+            </div>
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngRiverEndW">Width</label><strong id="valRiverEndW" class="val-readout">6.0</strong></div>
+              <input type="range" id="rngRiverEndW" min="2.5" max="11" step="0.5" value="6.0" />
+            </div>
+          </div>
+          <button class="btn btn-lg-block" id="btnGenRivers" data-modes="world">〰 Generate Dendritic River Network</button>
           <button class="btn btn-lg-block" id="btnRerollNames">✒ Reroll All Map Names</button>
           <button class="btn btn-lg-block" id="btnClearStamps">🗑 Clear Stamps &amp; Splines</button>
         </div>
@@ -498,6 +513,11 @@
           </p>
         </div>
 
+        <div class="section-card hidden" id="overlapPickerCard">
+          <div class="section-title"><span>Overlapping Objects Under Cursor</span></div>
+          <div id="overlapPickerList" class="preset-pills"></div>
+        </div>
+
         <!-- Label Editor Card -->
         <div class="section-card hidden" id="inspLabel">
           <div class="section-title"><span>Edit Calligraphic Label</span></div>
@@ -556,6 +576,17 @@
             <div class="field-row"><label for="edStampOp">Opacity</label><strong id="valEdStampOp" class="val-readout">100%</strong></div>
             <input type="range" id="edStampOp" min="0.2" max="1" step="0.05" value="1" />
           </div>
+          <div class="field-row">
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="edStampTint">Roof / Faction Tint</label><strong id="valEdStampTint" class="val-readout">0°</strong></div>
+              <input type="range" id="edStampTint" min="-180" max="180" step="10" value="0" />
+            </div>
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="edStampWeather">Weathering</label><strong id="valEdStampWeather" class="val-readout">0%</strong></div>
+              <input type="range" id="edStampWeather" min="0" max="1" step="0.1" value="0" />
+            </div>
+          </div>
+          <button class="btn btn-sm" id="btnAlignStampEdge" style="width:100%;justify-content:center;margin-bottom:6px;" title="Auto-rotate this stamp parallel to the nearest road, wall, or river">📐 Align to Nearest Road / Wall</button>
           <div class="field">
             <label for="edStampDmNote">DM Note / Encounter Key</label>
             <input type="text" id="edStampDmNote" placeholder="Optional DM note (e.g. DC 15 Trap, Boss stats)..." />

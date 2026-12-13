@@ -458,6 +458,14 @@ function refreshInspector() {
     el("valEdStampRot").textContent = `${st.rotation || 0}°`;
     el("edStampOp").value = String(st.opacity ?? 1);
     el("valEdStampOp").textContent = `${Math.round((st.opacity ?? 1) * 100)}%`;
+    if (el("edStampTint")) {
+      el("edStampTint").value = String(st.tintHue || 0);
+      if (el("valEdStampTint")) el("valEdStampTint").textContent = `${st.tintHue || 0}°`;
+    }
+    if (el("edStampWeather")) {
+      el("edStampWeather").value = String(st.weathering || 0);
+      if (el("valEdStampWeather")) el("valEdStampWeather").textContent = `${Math.round((st.weathering || 0) * 100)}%`;
+    }
     if (el("edStampDmNote")) el("edStampDmNote").value = st.dmNote || def?.defaultNote || "";
     if (el("edStampDmOnly")) el("edStampDmOnly").checked = Boolean(st.dmOnly || def?.dmOnly);
   } else if (sel.kind === "spline") {
@@ -612,6 +620,35 @@ function initInspectorBindings() {
     el("edStampDmOnly").onchange = (e) => {
       const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
       if (st) { st.dmOnly = e.target.checked; engine.pushHistory(); engine.render(); }
+    };
+  }
+  if (el("edStampTint")) {
+    el("edStampTint").oninput = (e) => {
+      const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
+      if (st) {
+        st.tintHue = parseInt(e.target.value, 10) || 0;
+        if (el("valEdStampTint")) el("valEdStampTint").textContent = `${st.tintHue}°`;
+        engine.render();
+      }
+    };
+  }
+  if (el("edStampWeather")) {
+    el("edStampWeather").oninput = (e) => {
+      const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
+      if (st) {
+        st.weathering = parseFloat(e.target.value) || 0;
+        if (el("valEdStampWeather")) el("valEdStampWeather").textContent = `${Math.round(st.weathering * 100)}%`;
+        engine.render();
+      }
+    };
+  }
+  if (el("btnAlignStampEdge")) {
+    el("btnAlignStampEdge").onclick = () => {
+      const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
+      if (st && engine.alignStampToNearestEdge(st)) {
+        refreshInspector();
+        atelierAudio.playSfx("click", 140);
+      }
     };
   }
   el("btnFlipStamp").onclick = () => {
@@ -985,6 +1022,29 @@ canvas.addEventListener("pointerdown", (e) => {
     }
     const hit = engine.hitTest(pos.x, pos.y);
     engine.selectedEntity = hit ? { kind: hit.kind, id: hit.id } : null;
+    // Overlapping Entity Picker (CC3+ Image 11 — clean modern pill list when 2+ items stack!)
+    const allHits = engine.hitTestAll(pos.x, pos.y);
+    const ovCard = el("overlapPickerCard");
+    const ovList = el("overlapPickerList");
+    if (ovCard && ovList) {
+      if (allHits.length >= 2) {
+        ovCard.classList.remove("hidden");
+        ovList.innerHTML = "";
+        allHits.slice(0, 6).forEach((h) => {
+          const b = document.createElement("button");
+          b.className = "preset-pill" + (engine.selectedEntity?.id === h.id ? " active" : "");
+          b.textContent = h.label;
+          b.onclick = () => {
+            engine.selectedEntity = { kind: h.kind, id: h.id };
+            refreshInspector();
+            engine.render();
+          };
+          ovList.appendChild(b);
+        });
+      } else {
+        ovCard.classList.add("hidden");
+      }
+    }
     if (hit && (hit.kind === "stamp" || hit.kind === "label" || hit.kind === "compass" || hit.kind === "dungeon_feature")) {
       uiState.draggingSelected = true;
       uiState.dragOffset = { x: pos.x - hit.entity.x, y: pos.y - hit.entity.y };
@@ -1772,6 +1832,8 @@ function initControls() {
     if (el("btnModeCity")) el("btnModeCity").classList.toggle("active", engine.studioMode === "city");
     if (el("btnModeVillage")) el("btnModeVillage").classList.toggle("active", engine.studioMode === "village");
     if (el("btnModeDungeon")) el("btnModeDungeon").classList.toggle("active", engine.studioMode === "dungeon");
+    if (el("btnModeInterior")) el("btnModeInterior").classList.toggle("active", engine.studioMode === "interior");
+    if (el("btnModeCamp")) el("btnModeCamp").classList.toggle("active", engine.studioMode === "camp");
   };
   if (el("btnModeWorld")) {
     el("btnModeWorld").onclick = () => {
@@ -1813,6 +1875,32 @@ function initControls() {
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
+    };
+  }
+  if (el("btnModeInterior")) {
+    el("btnModeInterior").onclick = () => {
+      engine.generateInterior({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      syncUiFromEngine();
+      syncModeButtons();
+      atelierAudio.playSfx("parchment", 250);
+    };
+  }
+  if (el("btnModeCamp")) {
+    el("btnModeCamp").onclick = () => {
+      engine.generateWildernessCamp({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      syncUiFromEngine();
+      syncModeButtons();
+      atelierAudio.playSfx("parchment", 250);
+    };
+  }
+  if (el("rngRiverDensity")) {
+    el("rngRiverDensity").oninput = (e) => {
+      if (el("valRiverDensity")) el("valRiverDensity").textContent = e.target.value;
+    };
+  }
+  if (el("rngRiverEndW")) {
+    el("rngRiverEndW").oninput = (e) => {
+      if (el("valRiverEndW")) el("valRiverEndW").textContent = parseFloat(e.target.value).toFixed(1);
     };
   }
   if (el("dungeonPlanSelect")) {
@@ -1860,9 +1948,9 @@ function initControls() {
   };
   if (el("btnGenRivers")) {
     el("btnGenRivers").onclick = () => {
-      engine.generateHydrologicalRivers(cryptoSeed());
-      engine.pushHistory();
-      engine.render();
+      const density = parseInt(el("rngRiverDensity")?.value || "4", 10);
+      const endWidth = parseFloat(el("rngRiverEndW")?.value || "6.0");
+      engine.generateDendriticRivers({ density, startWidth: Math.max(1.2, endWidth * 0.28), endWidth });
       atelierAudio.playSfx("chime", 200);
     };
   }
@@ -2781,14 +2869,20 @@ function applyStudioModeContext(mode) {
   if (el("btnModeCity")) el("btnModeCity").classList.toggle("active", m === "city");
   if (el("btnModeVillage")) el("btnModeVillage").classList.toggle("active", m === "village");
   if (el("btnModeDungeon")) el("btnModeDungeon").classList.toggle("active", m === "dungeon");
+  if (el("btnModeInterior")) el("btnModeInterior").classList.toggle("active", m === "interior");
+  if (el("btnModeCamp")) el("btnModeCamp").classList.toggle("active", m === "camp");
   if (el("wgCardHeading")) {
     el("wgCardHeading").textContent = m === "dungeon"
       ? "Dungeon Generator Settings"
-      : m === "city"
-        ? "City Generator Settings"
-        : m === "village"
-          ? "Village Generator Settings"
-          : "Procedural World Generator";
+      : m === "interior"
+        ? "Interior Floorplan Settings"
+        : m === "camp"
+          ? "Wilderness Camp Settings"
+          : m === "city"
+            ? "City Generator Settings"
+            : m === "village"
+              ? "Village Generator Settings"
+              : "Procedural World Generator";
   }
   // Auto-focus matching stencil category when entering Dungeon mode
   if (m === "dungeon" && uiState.activeCategory !== "dungeon" && uiState.activeCategory !== "caverns") {
