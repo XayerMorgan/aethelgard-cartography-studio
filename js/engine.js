@@ -1040,26 +1040,88 @@ export class CartographyEngine {
   }
 
   // ==========================================================================
-  // 2B. Procedural CITY BUILDER (Walls, Bastions, Streets, Docks & Diverse Painted Buildings)
+  // 2B. Procedural CITY BUILDER — 6 Distinct Randomized Medieval Town Plans
+  // True Seed Variety + Miniature Cartographic Scale + Full 24-Building Top-Down Library!
+  // Plans: random | harbor_crescent | river_bifurcation | radial_citadel |
+  //        island_fortress | crossroads_burg | cliff_acropolis
   // ==========================================================================
-  generateCity({ seed = cryptoSeed(), culture = "medieval", customCityBatch = null, autoPopulate = true } = {}) {
+  generateCity({ seed = cryptoSeed(), culture = "medieval", customCityBatch = null, autoPopulate = true, plan = "random" } = {}) {
     this.studioMode = "city";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "medieval";
+    this.dungeonFeatures = [];
+    this.dungeonMeta = null;
     this.settings.showGrid = "none";
+
     const rng = new SeededRNG(this.seed);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
     const cityBatch = customCityBatch && customCityBatch.mode === "city" ? customCityBatch : forge.generateCityBatch(8);
 
+    const ALL_PLANS = [
+      "harbor_crescent",
+      "river_bifurcation",
+      "radial_citadel",
+      "island_fortress",
+      "crossroads_burg",
+      "cliff_acropolis",
+    ];
+    const activePlan = plan && plan !== "random" && ALL_PLANS.includes(plan)
+      ? plan
+      : rng.pick(ALL_PLANS);
+    this.cityPlan = activePlan;
+
+    // 1. Sculpt Plan-Specific Terrain & Water (Coast, River, Island, or Pure Inland Countryside!)
     const gw = this.gridW, gh = this.gridH;
+    const waterSide = rng.pick(["south", "west", "east"]);
+    const riverAngle = rng.range(-0.32, 0.32);
+    const riverPhase = rng.range(0, Math.PI * 2);
+    const riverCenterY = rng.range(0.42, 0.58);
+    const islandRx = rng.range(0.24, 0.30);
+    const islandRy = rng.range(0.26, 0.33);
+    const islandCx = rng.range(0.45, 0.55);
+    const islandCy = rng.range(0.46, 0.54);
+
     for (let gy = 0; gy < gh; gy++) {
+      const yn = gy / gh;
       for (let gx = 0; gx < gw; gx++) {
-        const yn = gy / gh;
         const xn = gx / gw;
-        const bay = yn > 0.78 + Math.sin(xn * 6.5 + this.seed) * 0.04 ? 0.28 : 0.62;
-        this.heightmap[gy * gw + gx] = bay;
+        let h = 0.62;
+        if (activePlan === "harbor_crescent") {
+          const wave = Math.sin(xn * 5.2 + riverPhase) * 0.045 + Math.cos(yn * 4.8 + riverPhase) * 0.035;
+          if (waterSide === "south") {
+            const bayDepth = 0.76 - Math.exp(-Math.pow((xn - 0.5) / 0.34, 2)) * 0.14 + wave;
+            h = yn > bayDepth ? 0.26 : 0.62;
+          } else if (waterSide === "west") {
+            const bayX = 0.25 + Math.exp(-Math.pow((yn - 0.5) / 0.34, 2)) * 0.11 + wave;
+            h = xn < bayX ? 0.26 : 0.62;
+          } else {
+            const bayX = 0.75 - Math.exp(-Math.pow((yn - 0.5) / 0.34, 2)) * 0.11 + wave;
+            h = xn > bayX ? 0.26 : 0.62;
+          }
+        } else if (activePlan === "river_bifurcation") {
+          const rY = riverCenterY + (xn - 0.5) * riverAngle + Math.sin(xn * 6.0 + riverPhase) * 0.055;
+          h = Math.abs(yn - rY) < 0.068 ? 0.28 : 0.62;
+        } else if (activePlan === "island_fortress") {
+          const dx = (xn - islandCx) / islandRx;
+          const dy = (yn - islandCy) / islandRy;
+          const wobble = Math.sin(Math.atan2(dy, dx) * 5 + riverPhase) * 0.11;
+          const dist = Math.hypot(dx, dy) + wobble;
+          // Island in center, moat/river channel around it, mainland outside!
+          if (dist < 0.96) h = 0.64;
+          else if (dist < 1.38) h = 0.27;
+          else h = 0.60;
+        } else if (activePlan === "cliff_acropolis") {
+          // Inland plateau with optional small creek along the far edge
+          const creekY = 0.84 + Math.sin(xn * 5.5 + riverPhase) * 0.04;
+          h = yn > creekY ? 0.29 : 0.62;
+        } else {
+          // radial_citadel & crossroads_burg: lush pure inland terrain (no forced southern ocean!)
+          h = 0.62;
+        }
+        this.heightmap[gy * gw + gx] = h;
       }
     }
+
     this.seaLevel = 0.45;
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
     this.stamps = [];
@@ -1068,194 +1130,419 @@ export class CartographyEngine {
 
     const octx = this.modeOverlayCtx;
     octx.clearRect(0, 0, this.mapW, this.mapH);
-    const cx = this.mapW * 0.5;
-    const cy = this.mapH * 0.46;
-    const wallR = 310;
-
     octx.save();
-    octx.fillStyle = "rgba(130, 152, 96, 0.24)";
-    octx.fillRect(0, 0, this.mapW, this.mapH * 0.78);
 
-    const sides = 8;
-    const wallPts = [];
-    for (let i = 0; i < sides; i++) {
-      const ang = (i / sides) * Math.PI * 2 + Math.PI / 8;
-      const rad = wallR * (0.94 + rng.next() * 0.14);
-      wallPts.push({ x: cx + Math.cos(ang) * rad * 1.24, y: cy + Math.sin(ang) * rad * 0.92 });
+    // Subtle pastoral countryside wash over land
+    octx.fillStyle = this.theme.id === "obsidian_folio" ? "rgba(42, 48, 36, 0.30)" : "rgba(138, 160, 102, 0.20)";
+    octx.fillRect(0, 0, this.mapW, this.mapH);
+
+    // Determine city center based on plan & water orientation
+    let cx = this.mapW * rng.range(0.45, 0.55);
+    let cy = this.mapH * rng.range(0.45, 0.53);
+    if (activePlan === "harbor_crescent") {
+      if (waterSide === "south") { cx = this.mapW * rng.range(0.46, 0.54); cy = this.mapH * 0.42; }
+      else if (waterSide === "west") { cx = this.mapW * 0.60; cy = this.mapH * rng.range(0.46, 0.54); }
+      else { cx = this.mapW * 0.40; cy = this.mapH * rng.range(0.46, 0.54); }
+    } else if (activePlan === "island_fortress") {
+      cx = this.mapW * islandCx;
+      cy = this.mapH * islandCy;
+    } else if (activePlan === "river_bifurcation") {
+      cx = this.mapW * rng.range(0.46, 0.54);
+      cy = this.mapH * (riverCenterY - 0.14);
+    } else if (activePlan === "cliff_acropolis") {
+      cx = this.mapW * rng.range(0.44, 0.56);
+      cy = this.mapH * 0.47;
     }
 
-    octx.fillStyle = "rgba(214, 198, 166, 0.88)";
+    // Build randomized irregular medieval curtain-wall polygon (5 to 11 sides, organic aspect & jitter!)
+    const sides = activePlan === "island_fortress" ? rng.int(7, 10) : rng.int(6, 11);
+    const baseRx = activePlan === "island_fortress"
+      ? this.mapW * islandRx * 0.78
+      : activePlan === "river_bifurcation"
+        ? rng.range(250, 310)
+        : rng.range(270, 355);
+    const baseRy = activePlan === "island_fortress"
+      ? this.mapH * islandRy * 0.76
+      : activePlan === "river_bifurcation"
+        ? rng.range(165, 205)
+        : rng.range(210, 275);
+    const rotOff = rng.range(0, Math.PI * 2);
+
+    const wallPts = [];
+    for (let i = 0; i < sides; i++) {
+      const ang = (i / sides) * Math.PI * 2 + rotOff;
+      const jitter = rng.range(0.84, 1.14);
+      let px = cx + Math.cos(ang) * baseRx * jitter;
+      let py = cy + Math.sin(ang) * baseRy * jitter;
+      // Keep wall vertices safely on land
+      if (this.sampleHeight(px, py) <= this.seaLevel + 0.02) {
+        px = cx + (px - cx) * 0.72;
+        py = cy + (py - cy) * 0.72;
+      }
+      wallPts.push({ x: px, y: py });
+    }
+
+    // Helper: point-in-polygon test so buildings stay crisply inside or outside walls!
+    const pointInPoly = (x, y, poly) => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y;
+        const intersect = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-6) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    };
+
+    // Draw outer patchwork fields / pastures in countryside (only on land outside walls!)
+    const fieldCols = this.theme.id === "obsidian_folio"
+      ? ["rgba(100,112,72,0.20)", "rgba(128,108,68,0.18)"]
+      : ["rgba(176,190,118,0.34)", "rgba(214,196,136,0.32)", "rgba(146,170,104,0.28)"];
+    for (let i = 0; i < 14; i++) {
+      const fx = rng.range(90, this.mapW - 220);
+      const fy = rng.range(110, this.mapH - 180);
+      if (pointInPoly(fx, fy, wallPts) || this.sampleHeight(fx, fy) <= this.seaLevel + 0.03) continue;
+      if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.05) continue;
+      const fw = rng.range(110, 190);
+      const fh = rng.range(75, 130);
+      octx.save();
+      octx.translate(fx, fy);
+      octx.rotate(rng.range(-0.35, 0.35));
+      octx.fillStyle = rng.pick(fieldCols);
+      octx.fillRect(-fw * 0.5, -fh * 0.5, fw, fh);
+      octx.strokeStyle = "rgba(68, 56, 36, 0.24)";
+      octx.lineWidth = 1.1;
+      octx.strokeRect(-fw * 0.5, -fh * 0.5, fw, fh);
+      octx.restore();
+    }
+
+    // Draw warm cobblestone urban ground inside the curtain wall
+    octx.fillStyle = this.theme.id === "obsidian_folio" ? "rgba(74, 68, 58, 0.88)" : "rgba(216, 200, 168, 0.88)";
     octx.beginPath();
     wallPts.forEach((p, i) => (i === 0 ? octx.moveTo(p.x, p.y) : octx.lineTo(p.x, p.y)));
     octx.closePath();
     octx.fill();
 
-    octx.strokeStyle = "#B8A583";
-    octx.lineWidth = 22;
-    octx.lineCap = "round";
-    for (let i = 0; i < sides; i += 2) {
-      const p = wallPts[i];
+    // If cliff_acropolis, draw a dramatic inner terraced acropolis escarpment on one side
+    const keepX = activePlan === "cliff_acropolis" ? cx + rng.range(-120, 120) : cx + rng.range(-55, 55);
+    const keepY = activePlan === "cliff_acropolis" ? cy - rng.range(55, 95) : cy + rng.range(-45, 45);
+    if (activePlan === "cliff_acropolis") {
+      octx.fillStyle = "rgba(148, 134, 108, 0.72)";
+      octx.strokeStyle = "#4A3F32";
+      octx.lineWidth = 4;
       octx.beginPath();
-      octx.moveTo(cx, cy);
-      octx.lineTo(p.x + (p.x - cx) * 0.55, p.y + (p.y - cy) * 0.55);
-      octx.stroke();
-    }
-    octx.strokeStyle = "#8C7A5B";
-    octx.lineWidth = 2;
-    for (let i = 0; i < sides; i += 2) {
-      const p = wallPts[i];
-      octx.beginPath();
-      octx.moveTo(cx, cy);
-      octx.lineTo(p.x + (p.x - cx) * 0.55, p.y + (p.y - cy) * 0.55);
+      octx.ellipse(keepX, keepY, 118, 82, rng.range(-0.2, 0.2), 0, Math.PI * 2);
+      octx.fill();
       octx.stroke();
     }
 
-    octx.fillStyle = "#D8C8A5";
-    octx.strokeStyle = "#6E5D43";
-    octx.lineWidth = 3;
+    // Organic arterial avenues radiating from Market Plaza out through 3-5 city gates (curved, never rigid!)
+    const plazaX = activePlan === "cliff_acropolis" ? cx + rng.range(-40, 40) : cx + rng.range(-65, 65);
+    const plazaY = activePlan === "cliff_acropolis" ? cy + rng.range(55, 90) : cy + rng.range(-40, 55);
+
+    const gateIndices = [];
+    const gateStep = Math.max(1, Math.floor(sides / rng.int(3, 5)));
+    for (let i = 0; i < sides; i += gateStep) gateIndices.push(i);
+
+    const drawRoadRibbon = (pts, width) => {
+      octx.lineCap = "round";
+      octx.lineJoin = "round";
+      octx.strokeStyle = "#8C7A5B";
+      octx.lineWidth = width + 3;
+      octx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? octx.moveTo(p.x, p.y) : octx.lineTo(p.x, p.y)));
+      octx.stroke();
+      octx.strokeStyle = this.theme.id === "obsidian_folio" ? "#685E4E" : "#C9B794";
+      octx.lineWidth = width;
+      octx.stroke();
+    };
+
+    for (const gi of gateIndices) {
+      const gp = wallPts[gi];
+      const ang = Math.atan2(gp.y - plazaY, gp.x - plazaX);
+      const midX = (plazaX + gp.x) * 0.5 + Math.cos(ang + Math.PI * 0.5) * rng.range(-28, 28);
+      const midY = (plazaY + gp.y) * 0.5 + Math.sin(ang + Math.PI * 0.5) * rng.range(-28, 28);
+      const outX = gp.x + Math.cos(ang) * rng.range(180, 340);
+      const outY = gp.y + Math.sin(ang) * rng.range(140, 260);
+      drawRoadRibbon([{ x: plazaX, y: plazaY }, { x: midX, y: midY }, gp, { x: outX, y: outY }], 12);
+    }
+
+    // Internal ring lane connecting districts smoothly
+    octx.strokeStyle = this.theme.id === "obsidian_folio" ? "rgba(110,100,84,0.65)" : "rgba(196,178,142,0.85)";
+    octx.lineWidth = 8;
     octx.beginPath();
-    octx.arc(cx, cy, 86, 0, Math.PI * 2);
+    wallPts.forEach((p, i) => {
+      const rx = cx + (p.x - cx) * 0.58;
+      const ry = cy + (p.y - cy) * 0.58;
+      if (i === 0) octx.moveTo(rx, ry); else octx.lineTo(rx, ry);
+    });
+    octx.closePath();
+    octx.stroke();
+
+    // Central Market Plaza (varied shape: circular, oval, or cobbled square!)
+    octx.fillStyle = this.theme.id === "obsidian_folio" ? "#5A5245" : "#DECFA9";
+    octx.strokeStyle = "#6E5D43";
+    octx.lineWidth = 2.2;
+    octx.beginPath();
+    if (rng.next() < 0.5) {
+      octx.ellipse(plazaX, plazaY, rng.range(46, 62), rng.range(38, 52), rng.range(-0.3, 0.3), 0, Math.PI * 2);
+    } else {
+      octx.rect(plazaX - 48, plazaY - 38, 96, 76);
+    }
     octx.fill();
     octx.stroke();
 
-    octx.shadowColor = "rgba(18, 12, 6, 0.45)";
-    octx.shadowBlur = 14;
-    octx.shadowOffsetX = 6;
-    octx.shadowOffsetY = 8;
+    // Stone Curtain Wall + Bastion Towers
+    octx.shadowColor = "rgba(18, 12, 6, 0.42)";
+    octx.shadowBlur = 10;
+    octx.shadowOffsetX = 4;
+    octx.shadowOffsetY = 6;
     octx.strokeStyle = "#4F463B";
-    octx.lineWidth = 14;
+    octx.lineWidth = 11;
     octx.beginPath();
     wallPts.forEach((p, i) => (i === 0 ? octx.moveTo(p.x, p.y) : octx.lineTo(p.x, p.y)));
     octx.closePath();
     octx.stroke();
     octx.shadowColor = "transparent";
-
     octx.strokeStyle = "#9C907D";
-    octx.lineWidth = 8;
+    octx.lineWidth = 6;
     octx.stroke();
 
     for (const p of wallPts) {
       octx.fillStyle = "#6B6052";
       octx.strokeStyle = "#261B12";
-      octx.lineWidth = 2.4;
+      octx.lineWidth = 2;
       octx.beginPath();
-      octx.arc(p.x, p.y, 17, 0, Math.PI * 2);
+      octx.arc(p.x, p.y, 12, 0, Math.PI * 2);
       octx.fill();
       octx.stroke();
       octx.fillStyle = "#A89B86";
       octx.beginPath();
-      octx.arc(p.x - 2, p.y - 2, 10, 0, Math.PI * 2);
+      octx.arc(p.x - 1.5, p.y - 1.5, 6.5, 0, Math.PI * 2);
       octx.fill();
     }
 
-    octx.fillStyle = "#7D5B3B";
-    octx.strokeStyle = "#2B1D12";
-    octx.lineWidth = 1.6;
-    for (let px = cx - 220; px <= cx + 220; px += 110) {
-      octx.fillRect(px - 10, this.mapH * 0.76, 20, 92);
-      octx.strokeRect(px - 10, this.mapH * 0.76, 20, 92);
+    // Plan-specific Bridges or Wooden Harbor Piers!
+    const pierSpots = [];
+    if (activePlan === "harbor_crescent") {
+      octx.fillStyle = "#7D5B3B";
+      octx.strokeStyle = "#2B1D12";
+      octx.lineWidth = 1.4;
+      const numPiers = rng.int(3, 5);
+      for (let i = 0; i < numPiers; i++) {
+        const t = (i + 1) / (numPiers + 1);
+        if (waterSide === "south") {
+          const px = this.mapW * (0.28 + t * 0.44);
+          let py = this.mapH * 0.56;
+          while (py < this.mapH * 0.88 && this.sampleHeight(px, py) > this.seaLevel) py += 8;
+          octx.fillRect(px - 6, py - 10, 12, 68);
+          octx.strokeRect(px - 6, py - 10, 12, 68);
+          pierSpots.push({ x: px, y: py + 62 });
+        } else if (waterSide === "west") {
+          const py = this.mapH * (0.26 + t * 0.48);
+          let px = this.mapW * 0.44;
+          while (px > this.mapW * 0.10 && this.sampleHeight(px, py) > this.seaLevel) px -= 8;
+          octx.fillRect(px - 58, py - 6, 68, 12);
+          octx.strokeRect(px - 58, py - 6, 68, 12);
+          pierSpots.push({ x: px - 64, y: py });
+        } else {
+          const py = this.mapH * (0.26 + t * 0.48);
+          let px = this.mapW * 0.56;
+          while (px < this.mapW * 0.90 && this.sampleHeight(px, py) > this.seaLevel) px += 8;
+          octx.fillRect(px - 10, py - 6, 68, 12);
+          octx.strokeRect(px - 10, py - 6, 68, 12);
+          pierSpots.push({ x: px + 64, y: py });
+        }
+      }
+    } else if (activePlan === "river_bifurcation") {
+      // Draw 2-3 stone bridges across the bisecting river
+      const numBr = rng.int(2, 3);
+      for (let i = 0; i < numBr; i++) {
+        const bx = this.mapW * (0.28 + (i + 0.5) * (0.44 / numBr));
+        const rY = (riverCenterY + ((bx / this.mapW) - 0.5) * riverAngle + Math.sin((bx / this.mapW) * 6.0 + riverPhase) * 0.055) * this.mapH;
+        octx.fillStyle = "#9C8E78";
+        octx.strokeStyle = "#2B1D12";
+        octx.lineWidth = 2;
+        octx.fillRect(bx - 14, rY - 78, 28, 156);
+        octx.strokeRect(bx - 14, rY - 78, 28, 156);
+      }
     }
     octx.restore();
 
-    const keepDef = STAMP_BY_ID["nb_city_keep"] || STAMP_CATALOG.find((s) => s.category === "topdown");
-    const blockDef = STAMP_BY_ID["nb_city_block"] || STAMP_CATALOG.find((s) => s.category === "topdown");
-    const manorDef = STAMP_BY_ID["nb_topdown_manor"] || blockDef;
-    const cottageDef = STAMP_BY_ID["nb_topdown_cottage"] || blockDef;
-    const towerDef = STAMP_BY_ID["nb_topdown_tower"] || blockDef;
-    const pavilionDef = STAMP_BY_ID["nb_topdown_pavilion"] || blockDef;
-    const forestDef = STAMP_BY_ID["nb_forest_pine"] || STAMP_CATALOG.find((s) => s.category === "forests");
-    const shipDef = STAMP_BY_ID["nb_longship"] || STAMP_CATALOG.find((s) => s.category === "nautical");
-    const caravelDef = STAMP_BY_ID["nb_nautical_caravel"] || shipDef;
+    // 2. Furnish City with Properly Scaled, Diverse Top-Down Buildings (Scale 0.28 - 0.54!)
+    const pickDef = (ids) => {
+      for (const id of ids) if (STAMP_BY_ID[id]) return STAMP_BY_ID[id];
+      return STAMP_CATALOG.find((s) => s.category === "topdown");
+    };
+    const keepDef = pickDef(["nb_city_keep"]);
+    const cathedralDef = pickDef(["td_cathedral_roof", "nb_topdown_manor"]);
+    const guildDef = pickDef(["td_guildhall_court", "nb_topdown_manor"]);
+    const fountainDef = pickDef(["td_plaza_fountain"]);
+    const stallsDef = pickDef(["td_market_stalls", "nb_topdown_pavilion"]);
+    const gateDef = pickDef(["td_city_gatehouse", "nb_topdown_tower"]);
+    const turretDef = pickDef(["td_wall_turret", "nb_topdown_tower"]);
+    const arenaDef = pickDef(["td_jousting_arena", "td_noble_garden"]);
+    const warehouseDef = pickDef(["td_harbor_warehouse", "nb_city_block"]);
+    const millDef = pickDef(["td_timber_windmill", "td_river_watermill"]);
+    const watermillDef = pickDef(["td_river_watermill", "td_timber_windmill"]);
+    const farmDef = pickDef(["td_peasant_farm", "nb_topdown_cottage"]);
+    const housePool = [
+      "td_terraced_houses", "td_tavern_inn", "td_blacksmith_forge", "td_city_stables",
+      "td_noble_garden", "nb_city_block", "nb_topdown_manor", "nb_topdown_cottage",
+    ].map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const forestPool = ["nb_forest_pine", "for_mossy_glade", "for_autumn_maple", "for_tuscan_cypress"]
+      .map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const shipPool = ["nb_longship", "nb_nautical_caravel", "nau_fishing_trawler", "nb_nautical_galleon"]
+      .map((id) => STAMP_BY_ID[id]).filter(Boolean);
+
+    const placed = [];
+    const canPlace = (x, y, minDist) =>
+      x > 75 && x < this.mapW - 75 && y > 95 && y < this.mapH - 80 &&
+      !placed.some((p) => Math.hypot(p.x - x, p.y - y) < minDist);
+    const putStamp = (def, x, y, scale, rot = 0, flip = false) => {
+      if (!def) return null;
+      const ent = {
+        id: `ct_${placed.length}_${Math.random().toString(36).slice(2, 6)}`,
+        stampId: def.id,
+        x, y, scale, rotation: rot, flipX: flip, opacity: 1,
+      };
+      this.stamps.push(ent);
+      placed.push({ x, y });
+      return ent;
+    };
 
     const venueSpots = [];
     if (autoPopulate) {
-    if (keepDef) {
-      this.stamps.push({ id: `ct_keep`, stampId: keepDef.id, x: cx, y: cy + 32, scale: 1.06, rotation: 0, flipX: false, opacity: 1 });
-    }
-    // Market pavilions around the central plaza edge
-    if (pavilionDef) {
-      this.stamps.push(
-        { id: "ct_pav_1", stampId: pavilionDef.id, x: cx - 108, y: cy + 88, scale: 0.56, rotation: 0, flipX: false, opacity: 1 },
-        { id: "ct_pav_2", stampId: pavilionDef.id, x: cx + 108, y: cy + 88, scale: 0.56, rotation: 0, flipX: true, opacity: 1 }
-      );
-    }
-    // Painted bastion towers on the 4 main cardinal wall corners
-    if (towerDef) {
-      for (let i = 0; i < wallPts.length; i += 2) {
-        const p = wallPts[i];
-        this.stamps.push({ id: `ct_twr_${i}`, stampId: towerDef.id, x: p.x, y: p.y + 12, scale: 0.56, rotation: 0, flipX: false, opacity: 1 });
+      // Citadel Keep (crisp focal scale 0.50-0.56 — NOT 1.06!)
+      putStamp(keepDef, keepX, keepY, rng.range(0.48, 0.55), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+
+      // Central Plaza Fountain + Market Stalls (miniature scale 0.30-0.38)
+      if (fountainDef && Math.hypot(plazaX - keepX, plazaY - keepY) > 65) {
+        putStamp(fountainDef, plazaX, plazaY, 0.34, 0, false);
       }
-    }
+      if (stallsDef) {
+        putStamp(stallsDef, plazaX - 46, plazaY + 26, 0.32, rng.pick([0, 90]), false);
+        putStamp(stallsDef, plazaX + 46, plazaY + 22, 0.32, rng.pick([0, -90]), true);
+      }
 
-    // Diverse ring of Noble Manors, Guildhalls, Merchant Blocks, and Harbor/Tavern Cottages!
-    const placedBlocks = [];
-    for (let ring = 0; ring < 2; ring++) {
-      const rDist = ring === 0 ? 178 : 268;
-      const count = ring === 0 ? 8 : 13;
-      for (let i = 0; i < count; i++) {
-        const ang = (i / count) * Math.PI * 2 + ring * 0.25 + rng.range(-0.07, 0.07);
-        const bx = cx + Math.cos(ang) * rDist * 1.18;
-        const by = cy + Math.sin(ang) * rDist * 0.86;
-        if (placedBlocks.some((b) => Math.hypot(b.x - bx, b.y - by) < 92)) continue;
-        placedBlocks.push({ x: bx, y: by });
-
-        // Pick varied architectural LEGO types by district ring & angle!
-        let chosen = blockDef;
-        if (ring === 0 && i % 2 === 0 && manorDef) chosen = manorDef;
-        else if (ring === 1 && by > cy + 80 && cottageDef) chosen = cottageDef;
-        else if (ring === 1 && i % 3 === 0 && cottageDef) chosen = cottageDef;
-
-        if (chosen) {
-          this.stamps.push({
-            id: `ct_blk_${ring}_${i}`,
-            stampId: chosen.id,
-            x: bx,
-            y: by + 26,
-            scale: rng.range(0.56, 0.72),
-            rotation: rng.pick([0, 90, -90, 180]),
-            flipX: rng.next() > 0.5,
-            opacity: 1,
-          });
-          if (venueSpots.length < 4 && (ring === 1 || i % 2 === 1)) {
+      // 2-3 Major Civic Landmarks inside walls (Cathedral, Guildhall, Jousting Arena / Noble Garden)
+      const civicDefs = [cathedralDef, guildDef, arenaDef].filter(Boolean);
+      for (const cDef of civicDefs) {
+        for (let t = 0; t < 40; t++) {
+          const ang = rng.range(0, Math.PI * 2);
+          const rx = rng.range(0.32, 0.68) * baseRx;
+          const ry = rng.range(0.32, 0.68) * baseRy;
+          const bx = cx + Math.cos(ang) * rx;
+          const by = cy + Math.sin(ang) * ry;
+          if (pointInPoly(bx, by, wallPts) && this.sampleHeight(bx, by) > this.seaLevel + 0.03 && canPlace(bx, by, 72)) {
+            putStamp(cDef, bx, by, rng.range(0.38, 0.45), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
             venueSpots.push({ x: bx, y: by });
+            break;
+          }
+        }
+      }
+
+      // Gatehouses on main gates & turrets on selected corners (scale 0.30-0.36)
+      gateIndices.forEach((gi) => {
+        const gp = wallPts[gi];
+        putStamp(gateDef, gp.x, gp.y, 0.34, 0, false);
+      });
+      wallPts.forEach((wp, idx) => {
+        if (!gateIndices.includes(idx) && idx % 2 === 0 && turretDef) {
+          putStamp(turretDef, wp.x, wp.y, 0.28, 0, false);
+        }
+      });
+
+      // Organic dense urban blocks INSIDE the curtain wall (28-44 finely-scaled buildings: 0.28-0.38!)
+      const innerCount = rng.int(30, 44);
+      for (let t = 0; t < 380 && placed.length < innerCount + 12; t++) {
+        const bx = cx + rng.range(-baseRx * 0.94, baseRx * 0.94);
+        const by = cy + rng.range(-baseRy * 0.94, baseRy * 0.94);
+        if (!pointInPoly(bx, by, wallPts)) continue;
+        if (this.sampleHeight(bx, by) <= this.seaLevel + 0.03) continue;
+        if (!canPlace(bx, by, 48)) continue;
+        const chosen = rng.pick(housePool);
+        putStamp(chosen, bx, by, rng.range(0.28, 0.37), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+        if (venueSpots.length < 5 && rng.next() < 0.22) venueSpots.push({ x: bx, y: by });
+      }
+
+      // Opposite-bank Market / Suburb Quarter OUTSIDE the walls (10-18 smaller cottages, warehouses, windmills!)
+      const outerCount = rng.int(12, 20);
+      for (let t = 0; t < 240 && t < outerCount * 12; t++) {
+        const ang = rng.range(0, Math.PI * 2);
+        const distMult = rng.range(1.12, 1.55);
+        const bx = cx + Math.cos(ang) * baseRx * distMult;
+        const by = cy + Math.sin(ang) * baseRy * distMult;
+        if (pointInPoly(bx, by, wallPts)) continue;
+        if (this.sampleHeight(bx, by) <= this.seaLevel + 0.03) continue;
+        if (!canPlace(bx, by, 56)) continue;
+        const outerChoice = t % 5 === 0 ? millDef : t % 4 === 0 ? warehouseDef : farmDef;
+        putStamp(outerChoice, bx, by, rng.range(0.26, 0.35), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+      }
+
+      // Riverside Watermill if river_bifurcation
+      if (activePlan === "river_bifurcation" && watermillDef) {
+        const wx = cx + rng.range(-180, 180);
+        const wy = (riverCenterY + ((wx / this.mapW) - 0.5) * riverAngle) * this.mapH + 78;
+        if (canPlace(wx, wy, 48)) putStamp(watermillDef, wx, wy, 0.36, 0, false);
+      }
+
+      // Perimeter Woodland Groves (proportionate miniature scale 0.26-0.36!)
+      const treeTarget = rng.int(16, 26);
+      for (let t = 0; t < 180 && t < treeTarget * 7; t++) {
+        const fx = rng.range(85, this.mapW - 85);
+        const fy = rng.range(105, this.mapH - 85);
+        if (pointInPoly(fx, fy, wallPts)) continue;
+        if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.03) continue;
+        if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.18) continue;
+        if (!canPlace(fx, fy, 52)) continue;
+        putStamp(rng.pick(forestPool), fx, fy, rng.range(0.26, 0.36), 0, rng.next() > 0.5);
+      }
+
+      // Proportionate Ships / Boats in Harbor or River (scale 0.32-0.40)
+      if (activePlan === "harbor_crescent" || activePlan === "island_fortress") {
+        let ships = 0;
+        for (let t = 0; t < 120 && ships < rng.int(2, 4); t++) {
+          const sx = rng.range(110, this.mapW - 110);
+          const sy = rng.range(110, this.mapH - 90);
+          if (this.sampleHeight(sx, sy) < this.seaLevel - 0.06 && canPlace(sx, sy, 110)) {
+            putStamp(rng.pick(shipPool), sx, sy, rng.range(0.32, 0.40), 0, rng.next() > 0.5);
+            ships++;
           }
         }
       }
     }
-    for (let i = 0; i < 14; i++) {
-      const ang = rng.range(0, Math.PI * 2);
-      const dist = rng.range(420, 620);
-      const fx = cx + Math.cos(ang) * dist * 1.15;
-      const fy = cy + Math.sin(ang) * dist * 0.72;
-      if (fx > 90 && fx < this.mapW - 90 && fy > 110 && fy < this.mapH * 0.74 && forestDef) {
-        this.stamps.push({ id: `ct_tr_${i}`, stampId: forestDef.id, x: fx, y: fy, scale: rng.range(0.52, 0.72), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
-      }
-    }
-    if (shipDef) {
-      this.stamps.push({ id: "ct_ship_1", stampId: shipDef.id, x: cx - 155, y: this.mapH * 0.89, scale: 0.68, rotation: 0, flipX: false, opacity: 0.92 });
-      this.stamps.push({ id: "ct_ship_2", stampId: caravelDef.id, x: cx + 185, y: this.mapH * 0.90, scale: 0.68, rotation: 0, flipX: true, opacity: 0.92 });
-    }
-    }
+
+    const planLabels = {
+      harbor_crescent: "Walled Crescent Harbor Port",
+      river_bifurcation: "Twin-Bank Bridged River City",
+      radial_citadel: "Concentric Citadel & Outer Suburbs",
+      island_fortress: "Fortified River-Island Stronghold",
+      crossroads_burg: "Inland Walled Market Burg",
+      cliff_acropolis: "Hilltop Acropolis & Terraced Town",
+    };
 
     this.mapTitle = cityBatch.title;
-    this.mapSubtitle = cityBatch.subtitle;
+    this.mapSubtitle = `${planLabels[activePlan]} — ${cityBatch.subtitle}`;
     this.labels.push(
-      { id: "ct_lb_1", text: cityBatch.citadel, x: cx, y: cy - 92, style: "kingdom", size: 17, curve: 0, rotation: 0 },
-      { id: "ct_lb_2", text: cityBatch.ward, x: cx - 255, y: cy - 55, style: "region", size: 14, curve: 0, rotation: 0 },
-      { id: "ct_lb_3", text: cityBatch.market, x: cx + 255, y: cy - 45, style: "region", size: 14, curve: 0, rotation: 0 },
-      { id: "ct_lb_4", text: cityBatch.harbor, x: cx, y: this.mapH * 0.84, style: "ocean", size: 18, curve: 0.08, rotation: 0 }
+      { id: "ct_lb_1", text: cityBatch.citadel, x: keepX, y: keepY - 46, style: "kingdom", size: 15, curve: 0, rotation: 0 },
+      { id: "ct_lb_2", text: cityBatch.ward, x: cx - baseRx * 0.58, y: cy - baseRy * 0.42, style: "region", size: 13, curve: 0, rotation: 0 },
+      { id: "ct_lb_3", text: cityBatch.market, x: plazaX, y: plazaY + 46, style: "region", size: 13, curve: 0, rotation: 0 }
     );
-    // Place key Taverns, Guildhalls & Establishments from the City Name Forge!
-    venueSpots.forEach((pt, idx) => {
+    if (activePlan === "harbor_crescent" || activePlan === "island_fortress") {
+      const hy = waterSide === "south" ? this.mapH * 0.87 : this.mapH * 0.50;
+      const hx = waterSide === "west" ? this.mapW * 0.14 : waterSide === "east" ? this.mapW * 0.86 : cx;
+      this.labels.push({ id: "ct_lb_4", text: cityBatch.harbor, x: hx, y: hy, style: "ocean", size: 16, curve: 0.08, rotation: 0 });
+    }
+    venueSpots.slice(0, 4).forEach((pt, idx) => {
       const vName = cityBatch.venues?.[idx];
       if (vName) {
         this.labels.push({
           id: `ct_vn_${idx}`,
           text: this.wrapMapLabel(vName, 16),
           x: pt.x,
-          y: pt.y + 42,
+          y: pt.y + 30,
           style: "city",
-          size: 11.5,
+          size: 10.5,
           curve: 0,
           rotation: 0,
         });
@@ -1269,11 +1556,13 @@ export class CartographyEngine {
   }
 
   // ==========================================================================
-  // 2C. Jaquays-Style ("Xandered") DUNGEON BUILDER (Blueprint Part IV & VII.5)
-  // Guaranteed >=2 Loops, >=2 Entrances, 3 Wall Styles (Dark VTT / Dyson Crosshatch / Solid Poche),
-  // Standard Architectural Doors + DM-Only Secret Doors [S] & Traps [T]!
+  // 2C. Jaquays-Style ("Xandered") DUNGEON BUILDER — 6 Distinct Architectural Plans!
+  // Plans: random | xandered_crypt | grand_stronghold | cavern_delve |
+  //        arcane_sanctum | sewer_cistern | dwarven_forge
+  // Supports Rect, Octagonal, Circular & Organic Cavern Chambers + 3 Wall Styles +
+  // Guaranteed >=2 Loops, >=2 Entrances, DM/Player Mode, & Miniature 5ft Prop Scaling!
   // ==========================================================================
-  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true, wallStyle = null } = {}) {
+  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true, wallStyle = null, plan = "random" } = {}) {
     this.studioMode = "dungeon";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "gothic";
@@ -1283,7 +1572,23 @@ export class CartographyEngine {
 
     const rng = new SeededRNG(this.seed);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
-    const dungBatch = customDungeonBatch && customDungeonBatch.mode === "dungeon" ? customDungeonBatch : forge.generateDungeonBatch(8);
+
+    const DGN_PLANS = [
+      "xandered_crypt",
+      "grand_stronghold",
+      "cavern_delve",
+      "arcane_sanctum",
+      "sewer_cistern",
+      "dwarven_forge",
+    ];
+    const activePlan = plan && plan !== "random" && DGN_PLANS.includes(plan)
+      ? plan
+      : rng.pick(DGN_PLANS);
+    this.dungeonPlan = activePlan;
+
+    const dungBatch = customDungeonBatch && customDungeonBatch.mode === "dungeon"
+      ? customDungeonBatch
+      : forge.generateDungeonBatch(10);
 
     this.heightmap.fill(0.55);
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
@@ -1292,25 +1597,111 @@ export class CartographyEngine {
     this.labels = [];
     this.dungeonFeatures = [];
 
-    // 1. Place 8 function-sized chambers snapped to 32px (5ft) grid (varied proportions, never identical boxes)
-    const sizeProfiles = [
-      [5, 4], [7, 5], [5, 5], [8, 5],
-      [4, 4], [6, 4], [5, 6], [7, 6],
-    ];
+    // 1. Build Plan-Specific Chambers (Varied Shapes: rect | octagon | circle | cavern!)
     const rooms = [];
-    for (let tries = 0; tries < 220 && rooms.length < 8; tries++) {
-      const prof = sizeProfiles[rooms.length % sizeProfiles.length];
-      const rw = (prof[0] + Math.floor(rng.range(-1, 2))) * 32;
-      const rh = (prof[1] + Math.floor(rng.range(-1, 2))) * 32;
-      const rx = Math.floor(rng.range(4, (this.mapW - rw) / 32 - 4)) * 32;
-      const ry = Math.floor(rng.range(5, (this.mapH - rh) / 32 - 4)) * 32;
-      if (rooms.some((r) => rx < r.x + r.w + 52 && rx + rw + 52 > r.x && ry < r.y + r.h + 52 && ry + rh + 52 > r.y)) {
-        continue;
+    const overlaps = (rx, ry, rw, rh, pad = 42) =>
+      rooms.some((r) => rx < r.x + r.w + pad && rx + rw + pad > r.x && ry < r.y + r.h + pad && ry + rh + pad > r.y);
+    const addRoom = (x, y, w, h, shape = "rect", role = "chamber") => {
+      const rx = Math.max(96, Math.min(this.mapW - w - 96, Math.round(x / 32) * 32));
+      const ry = Math.max(128, Math.min(this.mapH - h - 96, Math.round(y / 32) * 32));
+      rooms.push({ id: rooms.length, x: rx, y: ry, w, h, cx: rx + w * 0.5, cy: ry + h * 0.5, shape, role });
+    };
+
+    if (activePlan === "grand_stronghold") {
+      // Monumental central Throne/Feast Hall flanked by symmetrical wings & corner vaults
+      const midX = Math.round((this.mapW * rng.range(0.45, 0.55)) / 32) * 32;
+      const midY = Math.round((this.mapH * rng.range(0.44, 0.54)) / 32) * 32;
+      addRoom(midX - 160, midY - 96, 320, 192, "rect", "hall");
+      const wingOffsets = [
+        [-384, -192, 160, 128, "rect", "barracks"],
+        [224, -192, 160, 128, "rect", "armory"],
+        [-384, 64, 160, 128, "rect", "prison"],
+        [224, 64, 160, 128, "rect", "vault"],
+        [-96, -288, 192, 128, "octagon", "sanctum"],
+        [-96, 160, 192, 128, "rect", "entry"],
+        [-544, -64, 128, 128, "circle", "tower"],
+        [416, -64, 128, 128, "circle", "tower"],
+      ];
+      for (const [ox, oy, w, h, shp, role] of wingOffsets) {
+        const jx = ox + rng.int(-1, 1) * 32;
+        const jy = oy + rng.int(-1, 1) * 32;
+        if (!overlaps(midX + jx, midY + jy, w, h, 24)) addRoom(midX + jx, midY + jy, w, h, shp, role);
       }
-      rooms.push({ id: rooms.length, x: rx, y: ry, w: rw, h: rh, cx: rx + rw * 0.5, cy: ry + rh * 0.5 });
+    } else if (activePlan === "arcane_sanctum") {
+      // Central circular Observatory/Ritual Rotunda surrounded by radial octagonal & circular labs!
+      const cx0 = this.mapW * rng.range(0.46, 0.54);
+      const cy0 = this.mapH * rng.range(0.46, 0.54);
+      addRoom(cx0 - 112, cy0 - 112, 224, 224, "circle", "rotunda");
+      const nSpokes = rng.int(7, 9);
+      const startAng = rng.range(0, Math.PI * 2);
+      for (let i = 0; i < nSpokes; i++) {
+        const ang = startAng + (i / nSpokes) * Math.PI * 2 + rng.range(-0.14, 0.14);
+        const dist = rng.range(260, 390);
+        const rw = rng.pick([128, 160, 192]);
+        const rh = rng.pick([128, 160]);
+        const rx = cx0 + Math.cos(ang) * dist * 1.25 - rw * 0.5;
+        const ry = cy0 + Math.sin(ang) * dist * 0.85 - rh * 0.5;
+        const shp = i % 3 === 0 ? "circle" : i % 3 === 1 ? "octagon" : "rect";
+        if (!overlaps(rx, ry, rw, rh, 36)) addRoom(rx, ry, rw, rh, shp, i === 0 ? "entry" : "lab");
+      }
+    } else if (activePlan === "cavern_delve") {
+      // 9-11 Organic rounded cavern chambers scattered across the subterranean depth
+      const target = rng.int(9, 11);
+      for (let tries = 0; tries < 280 && rooms.length < target; tries++) {
+        const rw = rng.int(4, 8) * 32;
+        const rh = rng.int(4, 7) * 32;
+        const rx = rng.int(3, Math.floor((this.mapW - rw) / 32) - 3) * 32;
+        const ry = rng.int(4, Math.floor((this.mapH - rh) / 32) - 3) * 32;
+        if (!overlaps(rx, ry, rw, rh, 44)) addRoom(rx, ry, rw, rh, "cavern", "cavern");
+      }
+    } else if (activePlan === "sewer_cistern") {
+      // Central flooded cistern basin + long vaulted aqueduct galleries & side sluice rooms
+      const cx0 = this.mapW * 0.5;
+      const cy0 = this.mapH * 0.5;
+      addRoom(cx0 - 128, cy0 - 128, 256, 256, "octagon", "cistern");
+      const gallerySpecs = [
+        [cx0 - 480, cy0 - 64, 256, 128, "rect", "aqueduct"],
+        [cx0 + 224, cy0 - 64, 256, 128, "rect", "aqueduct"],
+        [cx0 - 96, cy0 - 320, 192, 128, "rect", "sluice"],
+        [cx0 - 96, cy0 + 192, 192, 128, "rect", "sluice"],
+        [cx0 - 448, cy0 - 288, 160, 128, "circle", "drain"],
+        [cx0 + 288, cy0 - 288, 160, 128, "circle", "drain"],
+        [cx0 - 448, cy0 + 160, 160, 128, "rect", "storage"],
+        [cx0 + 288, cy0 + 160, 160, 128, "rect", "storage"],
+      ];
+      for (const [gx, gy, w, h, shp, role] of gallerySpecs) {
+        const jx = gx + rng.int(-1, 1) * 32;
+        const jy = gy + rng.int(-1, 1) * 32;
+        if (!overlaps(jx, jy, w, h, 28)) addRoom(jx, jy, w, h, shp, role);
+      }
+    } else if (activePlan === "dwarven_forge") {
+      // Monumental pillared Great Hall + Foundry Wings + Clockwork Vaults
+      const startLeft = rng.next() > 0.5;
+      const hallX = startLeft ? 224 : this.mapW - 544;
+      addRoom(hallX, this.mapH * 0.5 - 128, 320, 256, "rect", "great_hall");
+      const target = rng.int(8, 10);
+      for (let tries = 0; tries < 240 && rooms.length < target; tries++) {
+        const rw = rng.int(4, 7) * 32;
+        const rh = rng.int(4, 6) * 32;
+        const rx = rng.int(3, Math.floor((this.mapW - rw) / 32) - 3) * 32;
+        const ry = rng.int(4, Math.floor((this.mapH - rh) / 32) - 3) * 32;
+        const shp = rng.next() < 0.35 ? "octagon" : "rect";
+        if (!overlaps(rx, ry, rw, rh, 44)) addRoom(rx, ry, rw, rh, shp, "forge");
+      }
+    } else {
+      // xandered_crypt: 9-11 varied-size asymmetric crypt chambers + circular ossuary rotunda
+      const target = rng.int(9, 11);
+      for (let tries = 0; tries < 260 && rooms.length < target; tries++) {
+        const rw = rng.int(4, 8) * 32;
+        const rh = rng.int(4, 6) * 32;
+        const rx = rng.int(3, Math.floor((this.mapW - rw) / 32) - 3) * 32;
+        const ry = rng.int(4, Math.floor((this.mapH - rh) / 32) - 3) * 32;
+        const shp = rooms.length === 3 ? "circle" : rooms.length === 6 ? "octagon" : "rect";
+        if (!overlaps(rx, ry, rw, rh, 46)) addRoom(rx, ry, rw, rh, shp, "crypt");
+      }
     }
 
-    // 2. Build Minimum Spanning Tree (connected spine) + >=2 Loop Shortcuts (Xandered cyclomatic E - V + 1 >= 2!)
+    // 2. Build Minimum Spanning Tree + >=3 Loop Shortcuts (Jaquays/Xandered E - V + 1 >= 2!)
     const edges = [];
     const edgeSet = new Set();
     const addEdge = (u, v, isSecret = false) => {
@@ -1332,27 +1723,23 @@ export class CartographyEngine {
             if (d < bestD) { bestD = d; bestU = u; bestV = v; }
           }
         }
-        if (bestU !== -1) {
-          addEdge(bestU, bestV, false);
-          inTree.add(bestV);
-        } else break;
+        if (bestU !== -1) { addEdge(bestU, bestV, false); inTree.add(bestV); }
+        else break;
       }
 
-      // Add 2-3 loop shortcuts between spatially close rooms not yet directly linked!
       const candidates = [];
       for (let i = 0; i < rooms.length; i++) {
         for (let j = i + 1; j < rooms.length; j++) {
-          const k = `${i}-${j}`;
-          if (!edgeSet.has(k)) {
+          if (!edgeSet.has(`${i}-${j}`)) {
             candidates.push({ u: i, v: j, d: Math.hypot(rooms[i].cx - rooms[j].cx, rooms[i].cy - rooms[j].cy) });
           }
         }
       }
       candidates.sort((a, b) => a.d - b.d);
       let loopsAdded = 0;
+      const targetLoops = rng.int(3, 4);
       for (const cand of candidates) {
-        if (loopsAdded >= 3) break;
-        // Mark the 2nd loop as a DM-Only Secret Shortcut!
+        if (loopsAdded >= targetLoops) break;
         addEdge(cand.u, cand.v, loopsAdded === 1);
         loopsAdded++;
       }
@@ -1370,8 +1757,7 @@ export class CartographyEngine {
       }
     }
 
-    // 3. Generate Standard Architectural & DM-Only Dungeon Features
-    // Dual Entrances (DGN-02: Main Entry in Room 0 + Secondary Side/Sewer Entry in furthest peripheral room)
+    // 3. Dual Entrances (DGN-02) + Doors, Portcullises, Secret Doors [S], & Traps [T]
     let secondEntryIdx = Math.min(rooms.length - 1, 2);
     if (rooms.length > 2) {
       let maxD = -1;
@@ -1381,50 +1767,24 @@ export class CartographyEngine {
       }
     }
     if (rooms[0]) {
-      this.dungeonFeatures.push({ id: "df_ent_1", kind: "stairs_up", x: rooms[0].x + 34, y: rooms[0].y + 34, horizontal: true, dmOnly: false, note: "Main Entrance" });
+      this.dungeonFeatures.push({ id: "df_ent_1", kind: "stairs_up", x: rooms[0].x + 26, y: rooms[0].y + 26, horizontal: true, dmOnly: false, note: "Main Entrance" });
     }
     if (rooms[secondEntryIdx]) {
-      this.dungeonFeatures.push({ id: "df_ent_2", kind: "stairs_up", x: rooms[secondEntryIdx].x + rooms[secondEntryIdx].w - 34, y: rooms[secondEntryIdx].y + 34, horizontal: true, dmOnly: false, note: "Side / Sewer Entry" });
+      this.dungeonFeatures.push({ id: "df_ent_2", kind: "stairs_up", x: rooms[secondEntryIdx].x + rooms[secondEntryIdx].w - 26, y: rooms[secondEntryIdx].y + 26, horizontal: true, dmOnly: false, note: "Side / Secret Entrance" });
     }
 
-    // Doors, Portcullises, Secret Doors [S], and Traps [T] along corridors
     edges.forEach((e, idx) => {
       const a = rooms[e.u];
       const b = rooms[e.v];
       const midX = (a.cx + b.cx) * 0.5;
       const midY = a.cy;
       if (e.isSecret) {
-        this.dungeonFeatures.push({
-          id: `df_sec_${idx}`,
-          kind: "secret_door",
-          x: midX,
-          y: midY,
-          horizontal: true,
-          dmOnly: true,
-          note: "Secret Pivot Wall (DC 15 Investigation)",
-        });
+        this.dungeonFeatures.push({ id: `df_sec_${idx}`, kind: "secret_door", x: midX, y: midY, horizontal: true, dmOnly: true, note: "Secret Pivot Wall (DC 15)" });
       } else {
         const kind = idx % 4 === 1 ? "locked_door" : idx % 4 === 2 ? "portcullis" : "door";
-        this.dungeonFeatures.push({
-          id: `df_dr_${idx}`,
-          kind,
-          x: midX,
-          y: midY,
-          horizontal: true,
-          dmOnly: false,
-          note: kind === "locked_door" ? "Iron-Bound Door (DC 14)" : kind === "portcullis" ? "Heavy Portcullis" : "Timber Door",
-        });
-        // Add a DM-only Trap on 2 key passages
-        if (idx === 2 || idx === 4) {
-          this.dungeonFeatures.push({
-            id: `df_trp_${idx}`,
-            kind: "trap",
-            x: b.cx,
-            y: (a.cy + b.cy) * 0.5,
-            horizontal: false,
-            dmOnly: true,
-            note: idx === 2 ? "Pressure-Plate Dart Trap" : "Concealed Pit Trap (20ft)",
-          });
+        this.dungeonFeatures.push({ id: `df_dr_${idx}`, kind, x: midX, y: midY, horizontal: true, dmOnly: false, note: kind });
+        if (idx === 2 || idx === 5) {
+          this.dungeonFeatures.push({ id: `df_trp_${idx}`, kind: "trap", x: b.cx, y: (a.cy + b.cy) * 0.5, horizontal: false, dmOnly: true, note: "Concealed Trap" });
         }
       }
     });
@@ -1435,53 +1795,83 @@ export class CartographyEngine {
       entrances: rooms.length > 1 ? 2 : 1,
       reachable: visited.size,
       wallStyle: style,
+      plan: activePlan,
     };
 
-    // 4. Render Dungeon Architecture in the chosen Blueprint Wall Style (Dark VTT / Dyson Crosshatch / Solid Poche)
+    // 4. Render Dungeon Architecture (All 3 Wall Styles + Rect/Octagon/Circle/Cavern Shapes!)
     this.renderDungeonArchitecture();
 
-    // 5. Furnish Dungeon Chambers with Varied, Context-Matched Nano-Banana Dungeon Props!
-    const roomNames = dungBatch.rooms || ["ENTRY CRYPT", "GUARD BARRACKS", "SUNKEN CISTERN", "HALL OF PILLARS", "ALCHEMIST'S LABORATORY", "WARDEN'S STUDY", "ROYAL TREASURY VAULT", "ARCANE SANCTUM"];
-    const pickProp = (ids) => {
-      for (const id of ids) if (STAMP_BY_ID[id]) return STAMP_BY_ID[id];
-      return STAMP_CATALOG.find((s) => s.category === "dungeon");
+    // 5. Furnish Chambers with Theme-Matched Miniature 5ft-Scale Props (0.28 - 0.44!) from ALL 104 Dungeon Props!
+    const PLAN_THEMES = {
+      xandered_crypt: {
+        subtitle: "Jaquays Catacombs & Ossuary Delve",
+        center: ["dgn_sarcophagus_king", "dgn_coffin_open", "dgn_altar_blood", "dgn_skeleton_throne", "dgn_statue_gargoyle", "dgn_statue_knight", "dgn_idol_demon", "dgn_rune_pentagram"],
+        corner: ["dgn_brazier_iron", "dgn_candelabra_gold", "dgn_urn_canopic", "dgn_bone_pile", "dgn_cobweb_giant", "dgn_trap_spikes", "dgn_chest_locked"],
+      },
+      grand_stronghold: {
+        subtitle: "Fortified Vault, Barracks & Throne Keep",
+        center: ["dgn_throne_iron", "dgn_table_feast", "dgn_bunk_bed", "dgn_cage_iron", "dgn_iron_maiden", "dgn_vault_safe", "dgn_chest_gold", "dgn_rug_ornate"],
+        corner: ["dgn_weapon_rack", "dgn_armor_stand", "dgn_target_dummy", "dgn_brazier_iron", "dgn_hearth_fireplace", "dgn_barrels_cluster", "dgn_banner_war", "dgn_chains_shackles"],
+      },
+      cavern_delve: {
+        subtitle: "Subterranean Underdark Caverns & Mines",
+        center: ["dgn_lava_pool", "dgn_tentacle_pit", "dgn_egg_clutch", "dgn_minecart_ore", "dgn_firepit_camp", "dgn_pit_chasm", "dgn_stalagmite_rock", "dgn_tent_underground"],
+        corner: ["dgn_mushroom_glow", "dgn_mushroom_red", "dgn_crystal_blue", "dgn_crystal_crimson", "dgn_spider_cocoon", "dgn_moss_vines", "dgn_bedroll_camp", "dgn_rubble_pile"],
+      },
+      arcane_sanctum: {
+        subtitle: "Arcane Observatory & Wizard Labyrinth",
+        center: ["dgn_portal_arcane", "dgn_orrery_brass", "dgn_alchemy_table", "dgn_cauldron_bubbling", "dgn_crystal_ball", "dgn_desk_wizard", "dgn_mosaic_floor", "dgn_rune_pentagram"],
+        corner: ["dgn_brazier_green", "dgn_bookshelf_arcane", "dgn_magic_mirror", "dgn_scroll_rack", "dgn_lectern_tome", "dgn_obelisk_runic", "dgn_crystal_blue", "dgn_candelabra_gold"],
+      },
+      sewer_cistern: {
+        subtitle: "Sunken Aqueducts & Flooded Cisterns",
+        center: ["dgn_fountain_stone", "dgn_well_dungeon", "dgn_sewer_grate", "dgn_acid_pool", "dgn_bridge_plank", "dgn_tentacle_pit", "dgn_crates_supply", "dgn_barrels_cluster"],
+        corner: ["dgn_lantern_hanging", "dgn_moss_vines", "dgn_sacks_grain", "dgn_cobweb_giant", "dgn_trap_bear", "dgn_cart_supply", "dgn_rubble_pile", "dgn_bone_pile"],
+      },
+      dwarven_forge: {
+        subtitle: "Deepforge Smelter Halls & Clockwork Vaults",
+        center: ["dgn_forge_furnace", "dgn_gears_brass", "dgn_hoard_coins", "dgn_pedestal_crown", "dgn_sword_stone", "dgn_reliquary_case", "dgn_bell_bronze", "dgn_statue_dragon"],
+        corner: ["dgn_anvil_hammer", "dgn_grindstone", "dgn_workbench_carp", "dgn_winch_chain", "dgn_lever_floor", "dgn_vault_safe", "dgn_brazier_iron", "dgn_pillar_broken"],
+      },
     };
-    const roomPropPool = [
-      ["dgn_brazier_iron", "dgn_sarcophagus_king", "dgn_table_feast"],
-      ["dgn_weapon_rack", "dgn_armor_stand", "dgn_bunk_bed"],
-      ["dgn_fountain_stone", "dgn_well_dungeon", "dgn_mushroom_glow"],
-      ["dgn_alchemy_table", "dgn_cauldron_bubbling", "dgn_bookshelf_arcane"],
-      ["dgn_desk_wizard", "dgn_orrery_brass", "dgn_magic_mirror"],
-      ["dgn_chest_gold", "dgn_hoard_coins", "dgn_vault_safe"],
-      ["dgn_throne_iron", "dgn_altar_blood", "dgn_portal_arcane"],
-    ];
+    const themePool = PLAN_THEMES[activePlan] || PLAN_THEMES.xandered_crypt;
+    const pickFrom = (arr) => {
+      const valid = arr.map((id) => STAMP_BY_ID[id]).filter(Boolean);
+      return valid.length ? rng.pick(valid) : STAMP_CATALOG.find((s) => s.category === "dungeon");
+    };
 
+    const roomNames = dungBatch.rooms || ["ENTRY CRYPT", "GUARD BARRACKS", "SUNKEN CISTERN", "HALL OF PILLARS", "ALCHEMIST'S LABORATORY", "WARDEN'S STUDY", "ROYAL TREASURY VAULT", "ARCANE SANCTUM", "DEEPFORGE VAULT", "INNER SANCTUARY"];
     rooms.forEach((r, idx) => {
       if (autoPopulate) {
         if (idx === 0) {
-          const stDef = pickProp(["dgn_stairs_spiral", "nb_dungeon_stairs"]);
-          const brDef = pickProp(["dgn_brazier_iron", "dgn_candelabra_gold"]);
-          if (stDef) this.stamps.push({ id: "dg_stairs_0", stampId: stDef.id, x: r.cx, y: r.cy + 14, scale: 0.62, rotation: 0, flipX: false, opacity: 1 });
-          if (brDef && r.w >= 160) this.stamps.push({ id: "dg_br_0", stampId: brDef.id, x: r.x + 36, y: r.y + 42, scale: 0.42, rotation: 0, flipX: false, opacity: 1 });
+          const stDef = pickFrom(["dgn_stairs_spiral", "dgn_stairs_grand", "nb_dungeon_stairs"]);
+          if (stDef) this.stamps.push({ id: "dg_stairs_0", stampId: stDef.id, x: r.cx, y: r.cy + 10, scale: 0.38, rotation: 0, flipX: false, opacity: 1 });
         } else if (idx === secondEntryIdx) {
-          const ladDef = pickProp(["dgn_ladder_wood", "dgn_trapdoor_iron", "nb_dungeon_stairs"]);
-          if (ladDef) this.stamps.push({ id: `dg_stairs_${idx}`, stampId: ladDef.id, x: r.cx, y: r.cy + 14, scale: 0.58, rotation: 0, flipX: false, opacity: 1 });
-        } else if (idx === rooms.length - 1) {
-          const bossDef = pickProp(["dgn_portal_arcane", "dgn_throne_iron", "nb_dungeon_altar"]);
-          const brazDef = pickProp(["dgn_brazier_green", "dgn_brazier_iron"]);
-          if (bossDef) this.stamps.push({ id: "dg_altar", stampId: bossDef.id, x: r.cx, y: r.cy + 16, scale: 0.72, rotation: 0, flipX: false, opacity: 1 });
-          if (brazDef && r.w >= 160) {
-            this.stamps.push(
-              { id: "dg_boss_b1", stampId: brazDef.id, x: r.x + 36, y: r.y + 44, scale: 0.40, rotation: 0, flipX: false, opacity: 1 },
-              { id: "dg_boss_b2", stampId: brazDef.id, x: r.x + r.w - 36, y: r.y + 44, scale: 0.40, rotation: 0, flipX: true, opacity: 1 }
-            );
-          }
+          const ladDef = pickFrom(["dgn_ladder_wood", "dgn_trapdoor_iron", "dgn_stairs_spiral"]);
+          if (ladDef) this.stamps.push({ id: `dg_stairs_${idx}`, stampId: ladDef.id, x: r.cx, y: r.cy + 10, scale: 0.36, rotation: 0, flipX: false, opacity: 1 });
         } else {
-          const set = roomPropPool[idx % roomPropPool.length];
-          const mainDef = pickProp([set[0]]);
-          const sideDef = pickProp([set[1]]);
-          if (mainDef) this.stamps.push({ id: `dg_prop_m_${idx}`, stampId: mainDef.id, x: r.cx, y: r.cy + 14, scale: 0.60, rotation: 0, flipX: false, opacity: 1 });
-          if (sideDef && r.w >= 160) this.stamps.push({ id: `dg_prop_s_${idx}`, stampId: sideDef.id, x: r.x + r.w - 42, y: r.y + 44, scale: 0.48, rotation: 0, flipX: false, opacity: 1 });
+          const mainDef = pickFrom(themePool.center);
+          if (mainDef) {
+            this.stamps.push({
+              id: `dg_m_${idx}`,
+              stampId: mainDef.id,
+              x: r.cx,
+              y: r.cy + 10,
+              scale: rng.range(0.36, 0.44),
+              rotation: rng.pick([0, 0, 90, -90]),
+              flipX: rng.next() > 0.5,
+              opacity: 1,
+            });
+          }
+        }
+        // Add 1-2 miniature corner props (braziers, chests, barrels, racks, crystals at scale 0.26-0.34!)
+        if (r.w >= 160 && r.h >= 128) {
+          const c1 = pickFrom(themePool.corner);
+          const c2 = pickFrom(themePool.corner);
+          const insetX = Math.min(42, r.w * 0.24);
+          const insetY = Math.min(38, r.h * 0.26);
+          if (c1) this.stamps.push({ id: `dg_c1_${idx}`, stampId: c1.id, x: r.x + insetX, y: r.y + insetY + 8, scale: rng.range(0.26, 0.33), rotation: 0, flipX: false, opacity: 1 });
+          if (c2 && rng.next() < 0.72) this.stamps.push({ id: `dg_c2_${idx}`, stampId: c2.id, x: r.x + r.w - insetX, y: r.y + r.h - insetY + 8, scale: rng.range(0.26, 0.33), rotation: 0, flipX: true, opacity: 1 });
         }
       }
       this.labels.push({
@@ -1489,16 +1879,16 @@ export class CartographyEngine {
         text: this.wrapMapLabel(`${idx + 1}. ${roomNames[idx % roomNames.length]}`, 17),
         playerText: `${idx + 1}`,
         x: r.cx,
-        y: r.y + r.h + 22,
+        y: r.y + r.h + 18,
         style: "city",
-        size: 12.5,
+        size: 11.5,
         curve: 0,
         rotation: 0,
       });
     });
 
     this.mapTitle = dungBatch.title;
-    this.mapSubtitle = dungBatch.subtitle;
+    this.mapSubtitle = `${themePool.subtitle} — ${dungBatch.subtitle}`;
     this.resolveLabelCollisions();
     this.dirtyTerrain = true;
     this.pushHistory();
@@ -1521,24 +1911,54 @@ export class CartographyEngine {
       octx.fillStyle = "#111111";
       octx.fillRect(0, 0, this.mapW, this.mapH);
     } else {
-      // Dark VTT Edge + Shadow
       octx.fillStyle = "#14171C";
       octx.fillRect(0, 0, this.mapW, this.mapH);
       octx.strokeStyle = "rgba(216, 207, 188, 0.045)";
       octx.lineWidth = 1;
       for (let i = -this.mapH; i < this.mapW; i += 24) {
-        octx.beginPath();
-        octx.moveTo(i, 0);
-        octx.lineTo(i + this.mapH, this.mapH);
-        octx.stroke();
+        octx.beginPath(); octx.moveTo(i, 0); octx.lineTo(i + this.mapH, this.mapH); octx.stroke();
       }
     }
 
-    // Build unified corridor + room rect list
-    const rects = [];
-    const cw = 48;
+    // Helper: trace any room shape (rect, circle, octagon, organic cavern) with optional expansion pad!
+    const traceShape = (rc, pad = 0) => {
+      const x = rc.x - pad, y = rc.y - pad, w = rc.w + pad * 2, h = rc.h + pad * 2;
+      const cx = x + w * 0.5, cy = y + h * 0.5;
+      const rx = w * 0.5, ry = h * 0.5;
+      octx.beginPath();
+      if (rc.shape === "circle") {
+        octx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      } else if (rc.shape === "octagon") {
+        const cutX = w * 0.24, cutY = h * 0.24;
+        octx.moveTo(x + cutX, y);
+        octx.lineTo(x + w - cutX, y);
+        octx.lineTo(x + w, y + cutY);
+        octx.lineTo(x + w, y + h - cutY);
+        octx.lineTo(x + w - cutX, y + h);
+        octx.lineTo(x + cutX, y + h);
+        octx.lineTo(x, y + h - cutY);
+        octx.lineTo(x, y + cutY);
+        octx.closePath();
+      } else if (rc.shape === "cavern") {
+        const pts = 16;
+        const seedOff = (rc.id || 1) * 1.73 + (this.seed % 97);
+        for (let i = 0; i < pts; i++) {
+          const a = (i / pts) * Math.PI * 2;
+          const wob = 0.84 + 0.16 * Math.sin(a * 3 + seedOff) + 0.10 * Math.cos(a * 5 - seedOff);
+          const px = cx + Math.cos(a) * rx * wob;
+          const py = cy + Math.sin(a) * ry * wob;
+          if (i === 0) octx.moveTo(px, py); else octx.lineTo(px, py);
+        }
+        octx.closePath();
+      } else {
+        octx.rect(x, y, w, h);
+      }
+    };
+
+    // Build unified corridor + room shapes list
+    const shapes = [];
+    const cw = this.dungeonPlan === "sewer_cistern" ? 44 : 38;
     for (const e of edges) {
-      // In Player Handout mode, secret passages are NOT carved into the visible map!
       if (e.isSecret && this.viewMode === "player") continue;
       const a = rooms[e.u];
       const b = rooms[e.v];
@@ -1546,20 +1966,19 @@ export class CartographyEngine {
       const x2 = Math.max(a.cx, b.cx);
       const y1 = Math.min(a.cy, b.cy);
       const y2 = Math.max(a.cy, b.cy);
-      rects.push({ x: x1 - cw * 0.5, y: a.cy - cw * 0.5, w: x2 - x1 + cw, h: cw, isSecret: e.isSecret });
-      rects.push({ x: b.cx - cw * 0.5, y: y1 - cw * 0.5, w: cw, h: y2 - y1 + cw, isSecret: e.isSecret });
+      shapes.push({ x: x1 - cw * 0.5, y: a.cy - cw * 0.5, w: x2 - x1 + cw, h: cw, shape: "rect", isSecret: e.isSecret });
+      shapes.push({ x: b.cx - cw * 0.5, y: y1 - cw * 0.5, w: cw, h: y2 - y1 + cw, shape: "rect", isSecret: e.isSecret });
     }
-    for (const r of rooms) rects.push({ x: r.x, y: r.y, w: r.w, h: r.h, isRoom: true });
+    for (const r of rooms) shapes.push({ ...r, isRoom: true });
 
-    // Pass 1: Dyson Crosshatch Outer Rock Band OR Dark VTT Wall Rim
+    // Pass 1: Dyson Crosshatch Outer Rock Band OR Solid Poche OR Dark VTT Wall Rim
     if (style === "dyson_crosshatch") {
       const rng = new SeededRNG(this.seed + 911);
       octx.strokeStyle = "#3A3A3A";
       octx.lineWidth = 1.1;
-      for (const rc of rects) {
-        const pad = 28;
+      for (const rc of shapes) {
+        const pad = 26;
         const x0 = rc.x - pad, y0 = rc.y - pad, w0 = rc.w + pad * 2, h0 = rc.h + pad * 2;
-        // Draw alternating 3-stroke hand-inked crosshatch clusters around the outer rock band!
         for (let gx = x0; gx < x0 + w0; gx += 16) {
           for (let gy = y0; gy < y0 + h0; gy += 16) {
             if (gx > rc.x - 4 && gx < rc.x + rc.w + 4 && gy > rc.y - 4 && gy < rc.y + rc.h + 4) continue;
@@ -1579,50 +1998,54 @@ export class CartographyEngine {
           }
         }
       }
-      // Heavy black architectural walls
       octx.fillStyle = "#111111";
-      for (const rc of rects) octx.fillRect(rc.x - 6, rc.y - 6, rc.w + 12, rc.h + 12);
+      for (const rc of shapes) { traceShape(rc, 6); octx.fill(); }
     } else if (style === "solid_poche") {
       octx.fillStyle = "#000000";
-      for (const rc of rects) octx.fillRect(rc.x - 8, rc.y - 8, rc.w + 16, rc.h + 16);
+      for (const rc of shapes) { traceShape(rc, 8); octx.fill(); }
     } else {
-      // Dark VTT crisp wall edge
       octx.fillStyle = "#0E1013";
-      for (const rc of rects) octx.fillRect(rc.x - 10, rc.y - 10, rc.w + 20, rc.h + 20);
+      for (const rc of shapes) { traceShape(rc, 10); octx.fill(); }
       octx.strokeStyle = "#D8CFBC";
       octx.lineWidth = 2.2;
-      for (const rc of rects) octx.strokeRect(rc.x - 4, rc.y - 4, rc.w + 8, rc.h + 8);
+      for (const rc of shapes) { traceShape(rc, 4); octx.stroke(); }
     }
 
-    // Pass 2: Clean Interior Floors + 5ft Grid
-    for (const rc of rects) {
+    // Pass 2: Clean Interior Floors + Clipped 5ft Grid
+    for (const rc of shapes) {
+      octx.save();
+      traceShape(rc, 0);
       if (style === "dyson_crosshatch") {
         octx.fillStyle = rc.isSecret ? "#EFECE2" : "#FFFFFF";
-        octx.fillRect(rc.x, rc.y, rc.w, rc.h);
-        octx.strokeStyle = "rgba(78, 120, 152, 0.42)"; // Classic Dyson Blue 5ft Grid (#4E7898)
-        octx.lineWidth = 0.9;
       } else if (style === "solid_poche") {
         octx.fillStyle = rc.isSecret ? "#DFD2B8" : "#F3E9D2";
-        octx.fillRect(rc.x, rc.y, rc.w, rc.h);
-        octx.strokeStyle = "rgba(43, 33, 24, 0.24)";
-        octx.lineWidth = 0.9;
       } else {
-        octx.fillStyle = rc.isSecret ? "#4B443E" : "#3A404B";
-        octx.fillRect(rc.x, rc.y, rc.w, rc.h);
-        octx.strokeStyle = "rgba(216, 207, 188, 0.18)";
-        octx.lineWidth = 0.9;
+        octx.fillStyle = rc.isSecret ? "#4B443E" : (this.dungeonPlan === "cavern_delve" ? "#453E38" : "#3A404B");
       }
-      for (let tx = rc.x; tx < rc.x + rc.w; tx += 32) {
-        for (let ty = rc.y; ty < rc.y + rc.h; ty += 32) {
-          octx.strokeRect(tx, ty, Math.min(32, rc.x + rc.w - tx), Math.min(32, rc.y + rc.h - ty));
-        }
+      octx.fill();
+      octx.clip();
+
+      octx.strokeStyle = style === "dyson_crosshatch"
+        ? "rgba(78, 120, 152, 0.42)"
+        : style === "solid_poche"
+          ? "rgba(43, 33, 24, 0.24)"
+          : "rgba(216, 207, 188, 0.18)";
+      octx.lineWidth = 0.9;
+      for (let tx = Math.floor(rc.x / 32) * 32; tx < rc.x + rc.w; tx += 32) {
+        octx.beginPath(); octx.moveTo(tx, rc.y); octx.lineTo(tx, rc.y + rc.h); octx.stroke();
       }
+      for (let ty = Math.floor(rc.y / 32) * 32; ty < rc.y + rc.h; ty += 32) {
+        octx.beginPath(); octx.moveTo(rc.x, ty); octx.lineTo(rc.x + rc.w, ty); octx.stroke();
+      }
+      octx.restore();
+
       if (rc.isSecret) {
         octx.save();
         octx.strokeStyle = "#C94A38";
         octx.lineWidth = 1.6;
         octx.setLineDash([5, 4]);
-        octx.strokeRect(rc.x + 2, rc.y + 2, rc.w - 4, rc.h - 4);
+        traceShape(rc, -2);
+        octx.stroke();
         octx.restore();
       }
     }
@@ -1630,21 +2053,25 @@ export class CartographyEngine {
     // Pass 3: Warm Torchlight Radial Glow for Dark VTT
     if (style === "dark_vtt") {
       for (const r of rooms) {
-        const glow = octx.createRadialGradient(r.cx, r.cy, 12, r.cx, r.cy, Math.max(r.w, r.h) * 0.68);
-        glow.addColorStop(0, "rgba(255, 198, 108, 0.28)");
+        octx.save();
+        traceShape(r, 0);
+        octx.clip();
+        const glow = octx.createRadialGradient(r.cx, r.cy, 10, r.cx, r.cy, Math.max(r.w, r.h) * 0.65);
+        glow.addColorStop(0, "rgba(255, 198, 108, 0.26)");
         glow.addColorStop(1, "rgba(0, 0, 0, 0.16)");
         octx.fillStyle = glow;
         octx.fillRect(r.x, r.y, r.w, r.h);
+        octx.restore();
       }
     }
     octx.restore();
   }
 
   // ==========================================================================
-  // 2D-ALT. Procedural TOWN / VILLAGE BUILDER (Blueprint Part VII.4)
-  // Single Anchor (River Ford + Crossroads Green), Sparse Lots, Orchards & Breathing Room!
+  // 2D-ALT. Procedural TOWN / VILLAGE BUILDER — 4 Distinct Randomized Hamlet Plans
+  // Plans: random | creek_ford | coastal_fishing | linear_ribbon | hilltop_green
   // ==========================================================================
-  generateVillage({ seed = cryptoSeed(), culture = "mixed", autoPopulate = true } = {}) {
+  generateVillage({ seed = cryptoSeed(), culture = "mixed", autoPopulate = true, plan = "random" } = {}) {
     this.studioMode = "village";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "mixed";
@@ -1654,9 +2081,34 @@ export class CartographyEngine {
 
     const rng = new SeededRNG(this.seed);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
-    const villageName = forge.settlementName({ yNorm: 0.5 });
+    const villageName = forge.settlementName({ yNorm: rng.next() });
+    const cityBatch = forge.generateCityBatch(6);
 
-    this.heightmap.fill(0.58);
+    const VIL_PLANS = ["creek_ford", "coastal_fishing", "linear_ribbon", "hilltop_green"];
+    const activePlan = plan && plan !== "random" && VIL_PLANS.includes(plan)
+      ? plan
+      : rng.pick(VIL_PLANS);
+    this.villagePlan = activePlan;
+
+    // 1. Sculpt Plan-Specific Terrain (Coastal Cove vs. Pastoral Inland)
+    const gw = this.gridW, gh = this.gridH;
+    const coveEdge = rng.pick(["south", "west", "east"]);
+    const covePhase = rng.range(0, Math.PI * 2);
+    for (let gy = 0; gy < gh; gy++) {
+      const yn = gy / gh;
+      for (let gx = 0; gx < gw; gx++) {
+        const xn = gx / gw;
+        let h = 0.60;
+        if (activePlan === "coastal_fishing") {
+          const w = Math.sin(xn * 5.4 + covePhase) * 0.04 + Math.cos(yn * 4.8 + covePhase) * 0.035;
+          if (coveEdge === "south") h = yn > (0.68 - Math.exp(-Math.pow((xn - 0.5) / 0.35, 2)) * 0.14 + w) ? 0.27 : 0.60;
+          else if (coveEdge === "west") h = xn < (0.28 + Math.exp(-Math.pow((yn - 0.5) / 0.35, 2)) * 0.12 + w) ? 0.27 : 0.60;
+          else h = xn > (0.72 - Math.exp(-Math.pow((yn - 0.5) / 0.35, 2)) * 0.12 + w) ? 0.27 : 0.60;
+        }
+        this.heightmap[gy * gw + gx] = h;
+      }
+    }
+    this.seaLevel = 0.45;
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
     this.stamps = [];
     this.splines = [];
@@ -1666,139 +2118,259 @@ export class CartographyEngine {
     octx.clearRect(0, 0, this.mapW, this.mapH);
     octx.save();
 
-    // Soft pastoral meadow backdrop
-    octx.fillStyle = this.theme.id === "obsidian_folio" ? "#262B22" : "#CBD4A6";
+    // Soft pastoral meadow wash (only visible over land)
+    octx.fillStyle = this.theme.id === "obsidian_folio" ? "rgba(38, 44, 34, 0.32)" : "rgba(164, 182, 114, 0.24)";
     octx.fillRect(0, 0, this.mapW, this.mapH);
 
-    // Subtle cultivated fields & pastures around the village perimeter
+    // Randomized cultivated fields & pastures
     const fieldColors = this.theme.id === "obsidian_folio"
       ? ["rgba(110,124,78,0.22)", "rgba(138,118,74,0.22)"]
-      : ["rgba(162,178,108,0.45)", "rgba(208,188,128,0.42)", "rgba(138,162,98,0.38)"];
-    for (let i = 0; i < 9; i++) {
-      const fx = rng.range(120, this.mapW - 340);
-      const fy = rng.range(120, this.mapH - 260);
-      const fw = rng.range(160, 260);
-      const fh = rng.range(110, 170);
+      : ["rgba(162,178,108,0.38)", "rgba(214,194,132,0.36)", "rgba(138,162,98,0.32)"];
+    const numFields = rng.int(7, 13);
+    for (let i = 0; i < numFields; i++) {
+      const fx = rng.range(120, this.mapW - 260);
+      const fy = rng.range(120, this.mapH - 220);
+      if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.03) continue;
+      const fw = rng.range(130, 230);
+      const fh = rng.range(90, 155);
       octx.save();
-      octx.translate(fx + fw * 0.5, fy + fh * 0.5);
-      octx.rotate(rng.range(-0.22, 0.22));
+      octx.translate(fx, fy);
+      octx.rotate(rng.range(-0.35, 0.35));
       octx.fillStyle = rng.pick(fieldColors);
       octx.fillRect(-fw * 0.5, -fh * 0.5, fw, fh);
-      // Plough furrow lines
       octx.strokeStyle = "rgba(72, 62, 38, 0.14)";
       octx.lineWidth = 1;
-      for (let ly = -fh * 0.45; ly < fh * 0.45; ly += 10) {
-        octx.beginPath();
-        octx.moveTo(-fw * 0.46, ly);
-        octx.lineTo(fw * 0.46, ly);
-        octx.stroke();
+      for (let ly = -fh * 0.44; ly < fh * 0.44; ly += 10) {
+        octx.beginPath(); octx.moveTo(-fw * 0.46, ly); octx.lineTo(fw * 0.46, ly); octx.stroke();
       }
-      octx.strokeStyle = "rgba(68, 56, 36, 0.32)";
-      octx.lineWidth = 1.4;
+      octx.strokeStyle = "rgba(68, 56, 36, 0.30)";
+      octx.lineWidth = 1.2;
       octx.strokeRect(-fw * 0.5, -fh * 0.5, fw, fh);
       octx.restore();
     }
 
-    // Winding village creek flowing N-S through the eastern edge
-    const creekPts = [];
-    const creekX = this.mapW * 0.64;
-    for (let y = 20; y <= this.mapH - 20; y += 70) {
-      creekPts.push({ x: creekX + Math.sin(y * 0.008 + this.seed) * 65, y });
+    // Plan-specific anchor center, creek/roads & bridges
+    let gx = this.mapW * rng.range(0.38, 0.62);
+    let gy = this.mapH * rng.range(0.40, 0.58);
+    if (activePlan === "coastal_fishing") {
+      if (coveEdge === "south") { gx = this.mapW * rng.range(0.42, 0.58); gy = this.mapH * 0.44; }
+      else if (coveEdge === "west") { gx = this.mapW * 0.58; gy = this.mapH * rng.range(0.40, 0.58); }
+      else { gx = this.mapW * 0.42; gy = this.mapH * rng.range(0.40, 0.58); }
     }
-    this.splines.push({ id: "vil_creek", type: "river", points: creekPts, width: 8.5 });
 
-    // Village Crossroads Green & Dirt Lanes converging on the ford/bridge
-    const gx = this.mapW * 0.46;
-    const gy = this.mapH * 0.50;
-    octx.fillStyle = "rgba(182, 162, 122, 0.72)";
-    octx.beginPath();
-    octx.ellipse(gx, gy, 74, 52, 0, 0, Math.PI * 2);
-    octx.fill();
-    octx.strokeStyle = "rgba(86, 68, 44, 0.42)";
-    octx.lineWidth = 2;
-    octx.stroke();
+    const roadPts = [];
+    if (activePlan === "creek_ford") {
+      // Winding creek on randomized side (East or West of village green)
+      const creekOnEast = rng.next() > 0.5;
+      const creekX = creekOnEast ? gx + rng.range(160, 240) : gx - rng.range(160, 240);
+      const creekPts = [];
+      for (let y = 20; y <= this.mapH - 20; y += 65) {
+        creekPts.push({ x: creekX + Math.sin(y * 0.008 + this.seed) * rng.range(45, 75), y });
+      }
+      this.splines.push({ id: "vil_creek", type: "river", points: creekPts, width: 6.8 });
 
-    // Dirt roads radiating out from the crossroads green (including across the creek bridge)
-    const lanes = [
-      [{ x: 60, y: gy + rng.range(-80, 80) }, { x: gx - 160, y: gy - 15 }, { x: gx, y: gy }],
-      [{ x: gx, y: gy }, { x: creekX, y: gy + 12 }, { x: this.mapW - 60, y: gy + rng.range(-60, 60) }],
-      [{ x: gx + rng.range(-60, 60), y: 60 }, { x: gx - 18, y: gy - 140 }, { x: gx, y: gy }],
-      [{ x: gx, y: gy }, { x: gx + 24, y: gy + 180 }, { x: gx + rng.range(-80, 80), y: this.mapH - 60 }],
-    ];
-    lanes.forEach((pts, i) => {
-      this.splines.push({ id: `vil_rd_${i}`, type: "road", points: pts, width: 3.4 });
-    });
+      // Crossroads green + dirt lanes + timber bridge
+      octx.fillStyle = "rgba(182, 162, 122, 0.72)";
+      octx.beginPath(); octx.ellipse(gx, gy, rng.range(52, 72), rng.range(38, 52), rng.range(-0.3, 0.3), 0, Math.PI * 2); octx.fill();
+      octx.strokeStyle = "rgba(86, 68, 44, 0.42)"; octx.lineWidth = 1.8; octx.stroke();
 
-    // Timber bridge across the creek
-    octx.fillStyle = "#8C633E";
-    octx.strokeStyle = "#2A1E12";
-    octx.lineWidth = 2;
-    octx.fillRect(creekX - 28, gy - 6, 56, 32);
-    octx.strokeRect(creekX - 28, gy - 6, 56, 32);
+      const brX = creekX + Math.sin(gy * 0.008 + this.seed) * 55;
+      octx.fillStyle = "#8C633E"; octx.strokeStyle = "#2A1E12"; octx.lineWidth = 1.8;
+      octx.fillRect(brX - 24, gy - 10, 48, 22); octx.strokeRect(brX - 24, gy - 10, 48, 22);
+
+      [
+        [{ x: 60, y: gy + rng.range(-90, 90) }, { x: gx - 160, y: gy + rng.range(-25, 25) }, { x: gx, y: gy }],
+        [{ x: gx, y: gy }, { x: brX, y: gy }, { x: this.mapW - 60, y: gy + rng.range(-90, 90) }],
+        [{ x: gx + rng.range(-80, 80), y: 60 }, { x: gx + rng.range(-25, 25), y: gy - 140 }, { x: gx, y: gy }],
+        [{ x: gx, y: gy }, { x: gx + rng.range(-25, 25), y: gy + 150 }, { x: gx + rng.range(-90, 90), y: this.mapH - 60 }],
+      ].forEach((pts, i) => this.splines.push({ id: `vil_rd_${i}`, type: "road", points: pts, width: 3.0 }));
+    } else if (activePlan === "linear_ribbon") {
+      // Sweeping S-curved King's Road across the map — buildings hug both sides!
+      const diag = rng.range(-220, 220);
+      const amp = rng.range(70, 130);
+      for (let t = 0; t <= 10; t++) {
+        const u = t / 10;
+        const rx = 70 + u * (this.mapW - 140);
+        const ry = this.mapH * 0.5 + (u - 0.5) * diag + Math.sin(u * Math.PI * 2 + covePhase) * amp;
+        roadPts.push({ x: rx, y: ry });
+      }
+      this.splines.push({ id: "vil_ribbon_rd", type: "road", points: roadPts, width: 3.8 });
+      // Side spur lane
+      const mid = roadPts[5];
+      this.splines.push({ id: "vil_spur", type: "road", points: [mid, { x: mid.x + rng.range(-60, 60), y: mid.y > this.mapH * 0.5 ? 70 : this.mapH - 70 }], width: 2.6 });
+      gx = mid.x; gy = mid.y;
+    } else if (activePlan === "hilltop_green") {
+      // Classic circular village green with 5 radial country lanes
+      octx.fillStyle = "rgba(182, 162, 122, 0.75)";
+      octx.beginPath(); octx.arc(gx, gy, rng.range(64, 86), 0, Math.PI * 2); octx.fill();
+      octx.strokeStyle = "rgba(86, 68, 44, 0.45)"; octx.lineWidth = 2; octx.stroke();
+      const numLanes = rng.int(4, 6);
+      for (let i = 0; i < numLanes; i++) {
+        const ang = (i / numLanes) * Math.PI * 2 + rng.range(-0.18, 0.18);
+        const mx = gx + Math.cos(ang) * 240 + rng.range(-30, 30);
+        const my = gy + Math.sin(ang) * 180 + rng.range(-30, 30);
+        const ex = Math.max(55, Math.min(this.mapW - 55, gx + Math.cos(ang) * 680));
+        const ey = Math.max(55, Math.min(this.mapH - 55, gy + Math.sin(ang) * 460));
+        this.splines.push({ id: `vil_rad_${i}`, type: "road", points: [{ x: gx, y: gy }, { x: mx, y: my }, { x: ex, y: ey }], width: 2.8 });
+      }
+    } else {
+      // coastal_fishing: dirt road curving into cove + wooden fishing piers
+      const inlandX = coveEdge === "west" ? this.mapW - 70 : coveEdge === "east" ? 70 : gx + rng.range(-120, 120);
+      const inlandY = coveEdge === "south" ? 70 : gy + rng.range(-90, 90);
+      this.splines.push({ id: "vil_cove_rd", type: "road", points: [{ x: inlandX, y: inlandY }, { x: gx, y: gy }], width: 3.2 });
+      octx.fillStyle = "#7D5B3B"; octx.strokeStyle = "#2A1E12"; octx.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) {
+        const off = (i - 1) * 95;
+        if (coveEdge === "south") {
+          let py = gy + 40; while (py < this.mapH - 120 && this.sampleHeight(gx + off, py) > this.seaLevel) py += 10;
+          octx.fillRect(gx + off - 5, py - 8, 10, 56); octx.strokeRect(gx + off - 5, py - 8, 10, 56);
+        } else if (coveEdge === "west") {
+          let px = gx - 40; while (px > 120 && this.sampleHeight(px, gy + off) > this.seaLevel) px -= 10;
+          octx.fillRect(px - 48, gy + off - 5, 56, 10); octx.strokeRect(px - 48, gy + off - 5, 56, 10);
+        } else {
+          let px = gx + 40; while (px < this.mapW - 120 && this.sampleHeight(px, gy + off) > this.seaLevel) px += 10;
+          octx.fillRect(px - 8, gy + off - 5, 56, 10); octx.strokeRect(px - 8, gy + off - 5, 56, 10);
+        }
+      }
+    }
     octx.restore();
 
-    // Sparse, breathing-room village buildings (Inn, Smithy, Mill, Chapel, Cottages, Woodland)
-    const cottageDef = STAMP_BY_ID["nb_topdown_cottage"] || STAMP_BY_ID["nb_city_block"];
-    const manorDef = STAMP_BY_ID["nb_topdown_manor"] || cottageDef;
-    const pavilionDef = STAMP_BY_ID["nb_topdown_pavilion"] || cottageDef;
-    const forestDef = STAMP_BY_ID["nb_forest_pine"] || STAMP_CATALOG.find((s) => s.category === "forests");
+    // 2. Place Properly Scaled Village Buildings (Scale 0.26 - 0.38!) & Randomized Names
+    const pickDef = (ids) => {
+      for (const id of ids) if (STAMP_BY_ID[id]) return STAMP_BY_ID[id];
+      return STAMP_CATALOG.find((s) => s.category === "topdown");
+    };
+    const innDef = pickDef(["td_tavern_inn", "nb_topdown_manor"]);
+    const smithDef = pickDef(["td_blacksmith_forge", "nb_topdown_pavilion"]);
+    const millDef = pickDef(["td_river_watermill", "td_timber_windmill"]);
+    const windDef = pickDef(["td_timber_windmill", "td_river_watermill"]);
+    const chapelDef = pickDef(["td_cathedral_roof", "nb_topdown_manor"]);
+    const wellDef = pickDef(["td_plaza_fountain", "dgn_well_dungeon"]);
+    const cottagePool = ["td_peasant_farm", "nb_topdown_cottage", "td_terraced_houses", "rur_timber_barn", "td_city_stables"]
+      .map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const ruralPool = ["rur_wheat_fields", "rur_apple_orchard", "rur_sheep_pasture", "rur_hillside_vineyard"]
+      .map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const forestPool = ["nb_forest_pine", "for_mossy_glade", "for_weeping_willow", "for_autumn_maple"]
+      .map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const boatPool = ["nau_fishing_trawler", "nb_nautical_caravel", "nb_longship"]
+      .map((id) => STAMP_BY_ID[id]).filter(Boolean);
 
-    const landmarks = [
-      { name: "THE GOLDEN SHEAF INN", def: manorDef, x: gx - 120, y: gy - 78, scale: 0.66 },
-      { name: "VILLAGE SMITHY", def: pavilionDef, x: gx + 108, y: gy - 82, scale: 0.56 },
-      { name: "OLD CREEK MILL", def: cottageDef, x: creekX - 74, y: gy + 112, scale: 0.62 },
-      { name: "CHAPEL OF DAWN", def: manorDef, x: gx - 135, y: gy + 125, scale: 0.60 },
-    ];
+    const placed = [];
+    const canPlace = (x, y, minDist) =>
+      x > 85 && x < this.mapW - 85 && y > 100 && y < this.mapH - 85 &&
+      this.sampleHeight(x, y) > this.seaLevel + 0.03 &&
+      !placed.some((p) => Math.hypot(p.x - x, p.y - y) < minDist);
+    const put = (def, x, y, scale, rot = 0, flip = false) => {
+      if (!def) return null;
+      const ent = { id: `vil_${placed.length}_${Math.random().toString(36).slice(2, 6)}`, stampId: def.id, x, y, scale, rotation: rot, flipX: flip, opacity: 1 };
+      this.stamps.push(ent);
+      placed.push({ x, y });
+      return ent;
+    };
 
+    const labeledSpots = [];
     if (autoPopulate) {
-      landmarks.forEach((lm, idx) => {
-        if (lm.def) {
-          this.stamps.push({ id: `vil_lm_${idx}`, stampId: lm.def.id, x: lm.x, y: lm.y, scale: lm.scale, rotation: 0, flipX: idx % 2 === 1, opacity: 1 });
+      if (activePlan === "hilltop_green" && wellDef) put(wellDef, gx, gy, 0.30, 0, false);
+
+      // Place 4 key landmarks with randomized positions & Gazetteer names!
+      const keyDefs = [
+        { def: innDef, scale: 0.36, label: cityBatch.venues?.[0] || `${villageName} Coaching Inn` },
+        { def: smithDef, scale: 0.34, label: cityBatch.venues?.[1] || `${villageName} Forge` },
+        { def: activePlan === "creek_ford" ? millDef : windDef, scale: 0.36, label: activePlan === "creek_ford" ? `${villageName} Mill` : `${villageName} Windmill` },
+        { def: chapelDef, scale: 0.38, label: cityBatch.citadel || `Chapel of ${villageName}` },
+      ];
+      keyDefs.forEach((kd, idx) => {
+        for (let t = 0; t < 40; t++) {
+          let lx, ly;
+          if (activePlan === "linear_ribbon" && roadPts.length) {
+            const rp = roadPts[2 + idx * 2] || roadPts[5];
+            const side = idx % 2 === 0 ? -1 : 1;
+            lx = rp.x + rng.range(-30, 30);
+            ly = rp.y + side * rng.range(52, 85);
+          } else {
+            const ang = (idx / 4) * Math.PI * 2 + rng.range(-0.35, 0.35);
+            const d = rng.range(95, 165);
+            lx = gx + Math.cos(ang) * d * 1.15;
+            ly = gy + Math.sin(ang) * d * 0.90;
+          }
+          if (canPlace(lx, ly, 76)) {
+            put(kd.def, lx, ly, kd.scale, rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+            labeledSpots.push({ x: lx, y: ly, text: kd.label });
+            break;
+          }
         }
       });
 
-      // 8-10 scattered farmstead cottages with generous yards
-      const placed = landmarks.map((l) => ({ x: l.x, y: l.y }));
-      for (let i = 0; i < 60 && placed.length < 13; i++) {
+      // 12-18 miniature cottages & farmsteads following the active plan!
+      const cottageTarget = rng.int(12, 18);
+      for (let t = 0; t < 180 && placed.length < cottageTarget + 5; t++) {
+        let cx0, cy0;
+        if (activePlan === "linear_ribbon" && roadPts.length) {
+          const rp = rng.pick(roadPts.slice(1, -1));
+          const side = rng.next() > 0.5 ? 1 : -1;
+          cx0 = rp.x + rng.range(-65, 65);
+          cy0 = rp.y + side * rng.range(48, 130);
+        } else {
+          const ang = rng.range(0, Math.PI * 2);
+          const dist = rng.range(135, 310);
+          cx0 = gx + Math.cos(ang) * dist * 1.2;
+          cy0 = gy + Math.sin(ang) * dist * 0.88;
+        }
+        if (!canPlace(cx0, cy0, 56)) continue;
+        put(rng.pick(cottagePool), cx0, cy0, rng.range(0.26, 0.35), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+      }
+
+      // 3-5 Rural Farm/Orchard/Pasture stamps in outer yards
+      for (let t = 0; t < 50 && t < 30; t++) {
         const ang = rng.range(0, Math.PI * 2);
-        const dist = rng.range(165, 340);
-        const cx = gx + Math.cos(ang) * dist * 1.25;
-        const cy = gy + Math.sin(ang) * dist * 0.85;
-        if (cx < 130 || cx > this.mapW - 130 || cy < 130 || cy > this.mapH - 130) continue;
-        if (Math.abs(cx - creekX) < 70) continue;
-        if (placed.some((p) => Math.hypot(p.x - cx, p.y - cy) < 105)) continue;
-        placed.push({ x: cx, y: cy });
-        if (cottageDef) {
-          this.stamps.push({
-            id: `vil_cot_${i}`,
-            stampId: cottageDef.id,
-            x: cx,
-            y: cy,
-            scale: rng.range(0.46, 0.58),
-            rotation: rng.pick([0, 90, -90, 180]),
-            flipX: rng.next() > 0.5,
-            opacity: 1,
-          });
+        const dist = rng.range(260, 420);
+        const rx = gx + Math.cos(ang) * dist * 1.15;
+        const ry = gy + Math.sin(ang) * dist * 0.82;
+        if (canPlace(rx, ry, 105) && ruralPool.length) {
+          put(rng.pick(ruralPool), rx, ry, rng.range(0.32, 0.40), 0, rng.next() > 0.5);
+          if (placed.length > cottageTarget + 9) break;
         }
       }
 
-      // Perimeter woodland groves & orchard trees
-      for (let i = 0; i < 22; i++) {
-        const ang = rng.range(0, Math.PI * 2);
-        const dist = rng.range(380, 660);
-        const tx = gx + Math.cos(ang) * dist * 1.15;
-        const ty = gy + Math.sin(ang) * dist * 0.72;
-        if (tx > 80 && tx < this.mapW - 80 && ty > 100 && ty < this.mapH - 90 && forestDef) {
-          this.stamps.push({ id: `vil_tr_${i}`, stampId: forestDef.id, x: tx, y: ty, scale: rng.range(0.42, 0.60), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
+      // Perimeter Woodland Groves (proportionate miniature scale 0.25-0.36)
+      for (let t = 0; t < 140; t++) {
+        const tx = rng.range(85, this.mapW - 85);
+        const ty = rng.range(100, this.mapH - 85);
+        if (Math.hypot(tx - gx, ty - gy) < 290) continue;
+        if (!canPlace(tx, ty, 58)) continue;
+        put(rng.pick(forestPool), tx, ty, rng.range(0.25, 0.36), 0, rng.next() > 0.5);
+        if (this.stamps.length >= 46) break;
+      }
+
+      // Fishing Boats in Cove if coastal_fishing
+      if (activePlan === "coastal_fishing" && boatPool.length) {
+        let boats = 0;
+        for (let t = 0; t < 80 && boats < 3; t++) {
+          const bx = rng.range(110, this.mapW - 110);
+          const by = rng.range(110, this.mapH - 90);
+          if (this.sampleHeight(bx, by) < this.seaLevel - 0.05 && !placed.some((p) => Math.hypot(p.x - bx, p.y - by) < 95)) {
+            this.stamps.push({ id: `vil_bt_${boats}`, stampId: rng.pick(boatPool).id, x: bx, y: by, scale: rng.range(0.30, 0.38), rotation: 0, flipX: rng.next() > 0.5, opacity: 0.92 });
+            placed.push({ x: bx, y: by });
+            boats++;
+          }
         }
       }
     }
 
+    const vPlanTitles = {
+      creek_ford: "Creek Ford & Mill Hamlet",
+      coastal_fishing: "Coastal Fishing Cove Village",
+      linear_ribbon: "King's Road Ribbon Village",
+      hilltop_green: "Hilltop Green & Windmill Parish",
+    };
+
     this.mapTitle = `VILLAGE OF ${villageName.toUpperCase()}`;
-    this.mapSubtitle = "Crossroads Hamlet & Creek Ford Folio";
-    this.labels.push({ id: "vil_lb_green", text: "VILLAGE GREEN", x: gx, y: gy, style: "region", size: 13, curve: 0, rotation: 0 });
-    landmarks.forEach((lm, idx) => {
-      this.labels.push({ id: `vil_lb_${idx}`, text: this.wrapMapLabel(lm.name, 16), x: lm.x, y: lm.y + 42, style: "city", size: 11.5, curve: 0, rotation: 0 });
+    this.mapSubtitle = vPlanTitles[activePlan];
+    if (activePlan !== "linear_ribbon") {
+      this.labels.push({ id: "vil_lb_green", text: activePlan === "coastal_fishing" ? `${villageName.toUpperCase()} COVE` : "VILLAGE GREEN", x: gx, y: gy, style: "region", size: 12, curve: 0, rotation: 0 });
+    }
+    labeledSpots.forEach((sp, idx) => {
+      this.labels.push({ id: `vil_lb_${idx}`, text: this.wrapMapLabel(sp.text.toUpperCase(), 16), x: sp.x, y: sp.y + 28, style: "city", size: 10.5, curve: 0, rotation: 0 });
     });
     this.resolveLabelCollisions();
 

@@ -1583,11 +1583,17 @@ function initControls() {
   }
   if (el("btnModeCity")) {
     el("btnModeCity").onclick = () => {
-      engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true });
+      const plan = el("cityPlanSelect")?.value || "random";
+      engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, plan });
       syncUiFromEngine();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
+    };
+  }
+  if (el("cityPlanSelect")) {
+    el("cityPlanSelect").onchange = () => {
+      if (engine.studioMode === "city") el("btnModeCity")?.click();
     };
   }
   if (el("btnModeVillage")) {
@@ -1602,11 +1608,17 @@ function initControls() {
   if (el("btnModeDungeon")) {
     el("btnModeDungeon").onclick = () => {
       const wStyle = el("dungeonWallStyleSelect")?.value || engine.dungeonWallStyle || "dark_vtt";
-      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, wallStyle: wStyle });
+      const dPlan = el("dungeonPlanSelect")?.value || "random";
+      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, wallStyle: wStyle, plan: dPlan });
       syncUiFromEngine();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
+    };
+  }
+  if (el("dungeonPlanSelect")) {
+    el("dungeonPlanSelect").onchange = () => {
+      if (engine.studioMode === "dungeon") el("btnModeDungeon")?.click();
     };
   }
   if (el("dungeonWallStyleSelect")) {

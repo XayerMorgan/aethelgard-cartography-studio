@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aethelgard Cartography Studio v2.4.0 — Fantasy Mapmaker</title>
+  <title>Aethelgard Cartography Studio v2.5.0 — Fantasy Mapmaker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
           <h1>AETHELGARD</h1>
-          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.4.0</span>
+          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.5.0</span>
         </div>
         <span>Cartography Studio</span>
       </div>
@@ -217,6 +217,30 @@
             <button class="preset-pill" id="btnModeCity" title="Generate Walled Medieval City & Harbor">🏰 City</button>
             <button class="preset-pill" id="btnModeVillage" title="Generate Crossroads Hamlet & Creek Ford Village">🏡 Village</button>
             <button class="preset-pill" id="btnModeDungeon" title="Generate Xandered 5ft Tactical Dungeon Battlemap">🗝 Dungeon</button>
+          </div>
+          <div class="field" style="margin-top:6px;">
+            <label for="cityPlanSelect">Medieval Town / City Plan</label>
+            <select id="cityPlanSelect">
+              <option value="random">🎲 Random Plan Every Roll (6 Plans)</option>
+              <option value="harbor_crescent">⚓ Crescent Harbor Port (Random Coast)</option>
+              <option value="river_bifurcation">🌉 Twin-Bank Bridged River City</option>
+              <option value="radial_citadel">🏰 Concentric Citadel &amp; Outer Suburbs</option>
+              <option value="island_fortress">🏝 River-Island Stronghold</option>
+              <option value="crossroads_burg">🏛 Inland Walled Market Burg</option>
+              <option value="cliff_acropolis">⛰ Hilltop Acropolis &amp; Terraced Town</option>
+            </select>
+          </div>
+          <div class="field" style="margin-top:6px;">
+            <label for="dungeonPlanSelect">Dungeon Architectural Plan</label>
+            <select id="dungeonPlanSelect">
+              <option value="random">🎲 Random Plan Every Roll (6 Plans)</option>
+              <option value="xandered_crypt">⚰ Jaquays Catacombs &amp; Ossuary</option>
+              <option value="grand_stronghold">🏰 Symmetrical Vault &amp; Barracks Keep</option>
+              <option value="cavern_delve">🕳 Organic Underdark Caverns &amp; Mines</option>
+              <option value="arcane_sanctum">✨ Wizard Observatory &amp; Labyrinth</option>
+              <option value="sewer_cistern">💧 Sunken Aqueducts &amp; Flooded Cisterns</option>
+              <option value="dwarven_forge">⚒ Deepforge Halls &amp; Clockwork Vaults</option>
+            </select>
           </div>
           <div class="field" style="margin-top:6px;">
             <label for="dungeonWallStyleSelect">Dungeon Wall Style (Blueprint p. 24)</label>
@@ -956,7 +980,7 @@
       </div>
 
       <!-- Bottom LCARS Footer Bar -->
-      <div class="lcars-footer-left" id="lcarsVersionFooter">v2.4.0 • LOCAL-FIRST • 397 UNIQUE PAINTED OBJECTS</div>
+      <div class="lcars-footer-left" id="lcarsVersionFooter">v2.5.0 • LOCAL-FIRST • 397 UNIQUE PAINTED OBJECTS</div>
       <div class="lcars-footer-right">
         <button class="btn" id="btnWizBack">◂ Previous Step</button>
         <div style="display:flex;gap:10px;">
