@@ -1,0 +1,50 @@
+{
+  "name": "aethelgard-cartography-studio",
+  "version": "2.6.0",
+  "description": "Aethelgard Cartography Studio — Local-First Fantasy Mapmaking Desktop Studio (World, City, Village & Xandered Dungeon)",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "author": "Aethelgard Cartography Studio",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.aethelgard.cartography.studio",
+    "productName": "Aethelgard Cartography Studio",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "index.html",
+      "styles.css",
+      "help.html",
+      "js/**/*",
+      "assets/**/*",
+      "audio/**/*",
+      "!assets/sprites/*.tmp"
+    ],
+    "win": {
+      "icon": "assets/aethelgard_icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Aethelgard_Cartography_Studio_v${version}.exe"
+    },
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": ["dmg"]
+    }
+  }
+}

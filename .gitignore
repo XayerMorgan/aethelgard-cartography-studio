@@ -1,4 +1,5 @@
-# Build & Packaging artifacts (published via GitHub Releases)
+# Build, Packaging & Node artifacts (compiled .exe published via GitHub Releases)
+node_modules/
 build/
 dist/
 *.spec
