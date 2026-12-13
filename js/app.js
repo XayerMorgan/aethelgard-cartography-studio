@@ -863,6 +863,9 @@ function placeStampAt(x, y) {
     ...(engine.addNewToActiveGroup && engine.activeGroupId ? { groupId: engine.activeGroupId } : {}),
   });
   atelierAudio.playSfx("stamp", 130);
+  if (STAMP_BY_ID[stampId]?.lightSource && engine.settings.animateLights !== false && typeof window.__ensureAnimLoop === "function") {
+    window.__ensureAnimLoop();
+  }
   updateHud();
   if (typeof window.__renderGroupList === "function") window.__renderGroupList();
 }
@@ -2111,6 +2114,50 @@ function initControls() {
       engine.render();
     };
   }
+  // v3.1.0 Dynamic Time-of-Day Lighting & Solar Clock
+  const formatClockHour = (h) => {
+    const norm = ((Number(h) % 24) + 24) % 24;
+    const hh = Math.floor(norm);
+    const mm = Math.round((norm - hh) * 60) % 60;
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  };
+  const syncLightingSliders = () => {
+    if (el("rngTimeHour")) el("rngTimeHour").value = String(engine.settings.timeHour ?? 12);
+    if (el("valTimeHour")) el("valTimeHour").textContent = formatClockHour(engine.settings.timeHour ?? 12);
+    if (el("rngShadowAngle")) el("rngShadowAngle").value = String(engine.settings.shadowAngle ?? 135);
+    if (el("valShadowAngle")) el("valShadowAngle").textContent = `${engine.settings.shadowAngle ?? 135}°`;
+    if (el("rngShadowLen")) el("rngShadowLen").value = String(engine.settings.shadowLength ?? 9);
+    if (el("valShadowLen")) el("valShadowLen").textContent = `${engine.settings.shadowLength ?? 9} px`;
+    if (el("rngShadowOp")) el("rngShadowOp").value = String(engine.settings.shadowOpacity ?? 0.36);
+    if (el("valShadowOp")) el("valShadowOp").textContent = `${Math.round((engine.settings.shadowOpacity ?? 0.36) * 100)}%`;
+  };
+  if (el("timeOfDaySelect")) {
+    el("timeOfDaySelect").onchange = (e) => {
+      engine.setTimeOfDay(e.target.value);
+      syncLightingSliders();
+      if (engine.settings.animateLights !== false && engine.hasActiveLightStamps() && typeof window.__ensureAnimLoop === "function") {
+        window.__ensureAnimLoop();
+      }
+      atelierAudio.playSfx("click", 120);
+    };
+  }
+  if (el("rngTimeHour")) {
+    el("rngTimeHour").oninput = (e) => {
+      engine.setTimeHour(parseFloat(e.target.value));
+      syncLightingSliders();
+    };
+  }
+  if (el("chkAnimateLights")) {
+    el("chkAnimateLights").onchange = (e) => {
+      engine.settings.animateLights = e.target.checked;
+      if (engine.settings.animateLights && engine.hasActiveLightStamps() && typeof window.__ensureAnimLoop === "function") {
+        window.__ensureAnimLoop();
+      } else {
+        engine.render();
+      }
+    };
+  }
+
   if (el("rngShadowAngle")) {
     el("rngShadowAngle").oninput = (e) => {
       engine.settings.shadowAngle = parseInt(e.target.value, 10);

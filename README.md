@@ -1,9 +1,9 @@
-# Aethelgard Cartography Studio `v3.0.0`
+# Aethelgard Cartography Studio `v3.1.0`
 
-[![Version: 3.0.0](https://img.shields.io/badge/Version-3.0.0-c89d42.svg)](./js/version.js)
+[![Version: 3.1.0](https://img.shields.io/badge/Version-3.1.0-c89d42.svg)](./js/version.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af5f.svg)](./LICENSE)
 
-A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring procedural & paintable terrain, **397 unique hand-painted Nano-Banana objects across 16 categories** (including **104 unique Dungeon props**, Rural/Farms, Military/Siege, Magic/Shrines, Arctic/Volcanic, Tavern/Shops, and Caverns/Underdark), **4 Studio Builders** (*World, City, Village, Xandered Dungeon* with *Dark VTT*, *Dyson Ink Crosshatch*, and *Solid Poché* wall styles), **DM vs. Player Handout Mode**, **Cartographic Quality Audit & Auto-Repair**, **6 original illuminated style models**, a **9-culture phonological Fantasy Name Forge**, **inline calligraphic text editing**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer** with **Chaos Injection** and a **persistent on-screen AI Telemetry Monitor**.
+A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring **Dynamic Time-of-Day Lighting (24h Solar Clock & Dawn→Midnight Presets)**, **10 Glowing Lantern / Campfire / Fire-Smoke Light Stamps**, **10 Iconic City Plans** (*including Imperial Ring, Star-Fortress, Lagoon Hexagon & River-Delta*), **Autumn Shrine & Sunset Harbor Palettes + Falling Autumn Leaves FX**, procedural & paintable terrain, **419+ unique objects across 18 categories**, **6 Studio Builders** (*World, City, Village, Xandered Dungeon, Interior & Camp*), **DM vs. Player Handout Mode**, **Cartographic Quality Audit & Auto-Repair**, a **9-culture phonological Fantasy Name Forge**, **inline calligraphic text editing**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer** with **Chaos Injection** and a **persistent on-screen AI Telemetry Monitor**.
 
 100% original IP — zero copyrighted names or third-party assets. Runs completely offline on your machine for full privacy.
 

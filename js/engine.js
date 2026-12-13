@@ -324,6 +324,64 @@ export const MAP_THEMES = {
     vignette: "rgba(22,52,32,0.16)",
     shadowColor: "rgba(28,58,42,0.38)",
   },
+  autumn_shrine: {
+    id: "autumn_shrine",
+    name: "Autumn Shrine (Crimson Maple & Warm Ochre)",
+    parchmentBase: [236, 214, 174],
+    landHigh: [212, 166, 112],
+    seaDeep: [48, 78, 86],
+    seaMid: [74, 112, 118],
+    seaShallow: [128, 166, 164],
+    ink: "#3A1F14",
+    inkMuted: "rgba(58,31,20,0.44)",
+    coastInk: "rgba(72,38,24,0.88)",
+    rippleColor: "rgba(255,244,224,0.54)",
+    rippleInk: "rgba(62,92,98,0.36)",
+    mountainLit: "#F2DEC0",
+    mountainDark: "#8F5A3C",
+    hillFill: "#D8A66C",
+    forestFill: "#C4522A",
+    forestDark: "#7A2616",
+    roofColor: "#C83B24",
+    accent: "#D44820",
+    riverColor: "#639AA0",
+    roadColor: "#9A6838",
+    borderColor: "#B8341E",
+    labelHalo: "rgba(252,238,210,0.90)",
+    oceanLabelColor: "#FCEFD8",
+    oceanLabelHalo: "rgba(38,64,72,0.74)",
+    vignette: "rgba(92,38,16,0.28)",
+    shadowColor: "rgba(82,36,24,0.40)",
+  },
+  sunset_harbor: {
+    id: "sunset_harbor",
+    name: "Sunset Harbor (Coral Dusk & Indigo Sea)",
+    parchmentBase: [244, 210, 178],
+    landHigh: [224, 174, 136],
+    seaDeep: [38, 44, 82],
+    seaMid: [66, 68, 118],
+    seaShallow: [138, 108, 146],
+    ink: "#2E1A22",
+    inkMuted: "rgba(46,26,34,0.46)",
+    coastInk: "rgba(64,34,48,0.90)",
+    rippleColor: "rgba(255,212,164,0.56)",
+    rippleInk: "rgba(116,74,110,0.38)",
+    mountainLit: "#F8D8BC",
+    mountainDark: "#7C5266",
+    hillFill: "#DBA482",
+    forestFill: "#6A7C58",
+    forestDark: "#3C4C3A",
+    roofColor: "#C85A3A",
+    accent: "#E87442",
+    riverColor: "#7878B4",
+    roadColor: "#9E6444",
+    borderColor: "#D86238",
+    labelHalo: "rgba(255,232,210,0.90)",
+    oceanLabelColor: "#FFE8CC",
+    oceanLabelHalo: "rgba(34,34,74,0.78)",
+    vignette: "rgba(68,26,44,0.32)",
+    shadowColor: "rgba(48,32,74,0.44)",
+  },
 };
 
 export const BIOME_BRUSHES = {
@@ -398,7 +456,10 @@ export class CartographyEngine {
       shadowAngle: 135,
       shadowLength: 9,
       shadowOpacity: 0.36,
-      weatherType: "none", // none | snow | rain | clouds | embers
+      timeOfDay: "noon", // dawn | morning | noon | golden_hour | sunset | dusk | midnight | custom
+      timeHour: 12.0,    // 0.0 - 24.0 continuous solar clock
+      animateLights: true,
+      weatherType: "none", // none | snow | rain | clouds | embers | leaves
       weatherIntensity: 0.55,
       weatherWind: 0.25,
       sunlightTint: "",
@@ -1240,6 +1301,10 @@ export class CartographyEngine {
       "island_fortress",
       "crossroads_burg",
       "cliff_acropolis",
+      "imperial_ring",
+      "star_fortress",
+      "lagoon_hexagon",
+      "river_delta",
     ];
     const activePlan = plan && plan !== "random" && ALL_PLANS.includes(plan)
       ? plan
@@ -1290,6 +1355,57 @@ export class CartographyEngine {
           // Inland plateau with optional small creek along the far edge
           const creekY = 0.84 + Math.sin(xn * 5.5 + riverPhase) * 0.04;
           h = yn > creekY ? 0.29 : 0.62;
+        } else if (activePlan === "imperial_ring") {
+          // Concentric circular Imperial Canal Moat separating Inner Palace Isle from Outer Metropolis
+          const dx = (xn - 0.50) / 0.165;
+          const dy = (yn - 0.50) / 0.215;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.86 && dist < 1.12) h = 0.28;
+          else h = 0.62;
+        } else if (activePlan === "star_fortress") {
+          // Vauban / Trace Italienne 8-pointed star-shaped defensive moat around fortress
+          const dx = (xn - 0.50) / 0.245;
+          const dy = (yn - 0.50) / 0.315;
+          const ang = Math.atan2(dy, dx);
+          const starR = 0.94 + 0.17 * Math.cos(ang * 8);
+          const dist = Math.hypot(dx, dy);
+          if (dist > starR * 0.96 && dist < starR * 1.24) h = 0.27;
+          else h = 0.62;
+        } else if (activePlan === "lagoon_hexagon") {
+          // Geometric Hexagonal Island Citadel floating in a coastal lagoon + 3 interior grand canals!
+          const dx = (xn - 0.50) / 0.265;
+          const dy = (yn - 0.50) / 0.345;
+          const ax = Math.abs(dx);
+          const ay = Math.abs(dy);
+          const hexDist = Math.max(ay, ax * 0.866025 + ay * 0.5);
+          // 3 grand canals cutting at 0°, 60°, 120° into a central hexagonal basin
+          const ang = Math.atan2(dy, dx);
+          const d0 = Math.abs(dy);
+          const d1 = Math.abs(dx * 0.866025 + dy * 0.5);
+          const d2 = Math.abs(-dx * 0.866025 + dy * 0.5);
+          const inCentralBasin = Math.hypot(dx, dy) < 0.19;
+          const inCanal = hexDist < 1.02 && (d0 < 0.055 || d1 < 0.055 || d2 < 0.055);
+          if (hexDist > 0.98) h = 0.25;
+          else if (inCentralBasin || inCanal) h = 0.29;
+          else h = 0.64;
+        } else if (activePlan === "river_delta") {
+          // Braided River-Delta Port: Northern trunk splitting into 3 distributary channels into southern bay
+          const bayLine = 0.80 + Math.sin(xn * 7.5 + riverPhase) * 0.035;
+          if (yn > bayLine) {
+            h = 0.25;
+          } else if (yn < 0.26) {
+            const trunkX = 0.50 + Math.sin(yn * 8.0 + riverPhase) * 0.025;
+            h = Math.abs(xn - trunkX) < 0.048 ? 0.27 : 0.62;
+          } else {
+            const t = (yn - 0.26) / 0.56;
+            const cLeft = 0.50 - t * 0.25 + Math.sin(yn * 9.0 + riverPhase) * 0.022;
+            const cMid = 0.50 + Math.sin(yn * 10.0 + riverPhase + 1.2) * 0.025;
+            const cRight = 0.50 + t * 0.25 + Math.cos(yn * 8.5 + riverPhase) * 0.022;
+            const inWest = Math.abs(xn - cLeft) < (0.036 + t * 0.018);
+            const inMid = Math.abs(xn - cMid) < (0.028 + t * 0.012);
+            const inEast = Math.abs(xn - cRight) < (0.036 + t * 0.018);
+            h = (inWest || inMid || inEast) ? 0.27 : 0.62;
+          }
         } else {
           // radial_citadel & crossroads_burg: lush pure inland terrain (no forced southern ocean!)
           h = 0.62;
@@ -1328,32 +1444,72 @@ export class CartographyEngine {
     } else if (activePlan === "cliff_acropolis") {
       cx = this.mapW * rng.range(0.44, 0.56);
       cy = this.mapH * 0.47;
+    } else if (activePlan === "imperial_ring" || activePlan === "star_fortress" || activePlan === "lagoon_hexagon") {
+      cx = this.mapW * 0.50;
+      cy = this.mapH * 0.50;
+    } else if (activePlan === "river_delta") {
+      cx = this.mapW * 0.50;
+      cy = this.mapH * 0.49;
     }
 
-    // Build randomized irregular medieval curtain-wall polygon (5 to 11 sides, organic aspect & jitter!)
-    const sides = activePlan === "island_fortress" ? rng.int(7, 10) : rng.int(6, 11);
-    const baseRx = activePlan === "island_fortress"
-      ? this.mapW * islandRx * 0.78
-      : activePlan === "river_bifurcation"
-        ? rng.range(250, 310)
-        : rng.range(270, 355);
-    const baseRy = activePlan === "island_fortress"
-      ? this.mapH * islandRy * 0.76
-      : activePlan === "river_bifurcation"
-        ? rng.range(165, 205)
-        : rng.range(210, 275);
-    const rotOff = rng.range(0, Math.PI * 2);
+    // Build randomized irregular or iconic geometric curtain-wall polygon!
+    const sides = activePlan === "star_fortress"
+      ? 16
+      : activePlan === "lagoon_hexagon"
+        ? 6
+        : activePlan === "imperial_ring"
+          ? 12
+          : activePlan === "island_fortress"
+            ? rng.int(7, 10)
+            : rng.int(6, 11);
+    const baseRx = activePlan === "imperial_ring"
+      ? 365
+      : activePlan === "star_fortress"
+        ? 340
+        : activePlan === "lagoon_hexagon"
+          ? 385
+          : activePlan === "river_delta"
+            ? 275
+            : activePlan === "island_fortress"
+              ? this.mapW * islandRx * 0.78
+              : activePlan === "river_bifurcation"
+                ? rng.range(250, 310)
+                : rng.range(270, 355);
+    const baseRy = activePlan === "imperial_ring"
+      ? 282
+      : activePlan === "star_fortress"
+        ? 272
+        : activePlan === "lagoon_hexagon"
+          ? 305
+          : activePlan === "river_delta"
+            ? 215
+            : activePlan === "island_fortress"
+              ? this.mapH * islandRy * 0.76
+              : activePlan === "river_bifurcation"
+                ? rng.range(165, 205)
+                : rng.range(210, 275);
+    const rotOff = activePlan === "star_fortress" || activePlan === "lagoon_hexagon" || activePlan === "imperial_ring"
+      ? 0
+      : rng.range(0, Math.PI * 2);
 
     const wallPts = [];
     for (let i = 0; i < sides; i++) {
       const ang = (i / sides) * Math.PI * 2 + rotOff;
-      const jitter = rng.range(0.84, 1.14);
-      let px = cx + Math.cos(ang) * baseRx * jitter;
-      let py = cy + Math.sin(ang) * baseRy * jitter;
-      // Keep wall vertices safely on land
-      if (this.sampleHeight(px, py) <= this.seaLevel + 0.02) {
-        px = cx + (px - cx) * 0.72;
-        py = cy + (py - cy) * 0.72;
+      let mult = rng.range(0.84, 1.14);
+      if (activePlan === "star_fortress") {
+        // Alternating sharp outer ravelin tips & recessed curtain flanks!
+        mult = i % 2 === 0 ? 1.10 : 0.76;
+      } else if (activePlan === "lagoon_hexagon" || activePlan === "imperial_ring") {
+        mult = 1.0;
+      }
+      let px = cx + Math.cos(ang) * baseRx * mult;
+      let py = cy + Math.sin(ang) * baseRy * mult;
+      // Keep organic wall vertices safely on land
+      if (activePlan !== "lagoon_hexagon" && activePlan !== "star_fortress" && activePlan !== "imperial_ring" && activePlan !== "river_delta") {
+        if (this.sampleHeight(px, py) <= this.seaLevel + 0.02) {
+          px = cx + (px - cx) * 0.72;
+          py = cy + (py - cy) * 0.72;
+        }
       }
       wallPts.push({ x: px, y: py });
     }
@@ -1431,6 +1587,57 @@ export class CartographyEngine {
     wallPts.forEach((p, i) => (i === 0 ? octx.moveTo(p.x, p.y) : octx.lineTo(p.x, p.y)));
     octx.closePath();
     octx.fill();
+
+    // Re-carve interior canals & moats cleanly so water shines right through urban cobblestones!
+    if (activePlan === "imperial_ring") {
+      // Inner circular palace wall & concentric stone canal ring
+      octx.save();
+      octx.globalCompositeOperation = "destination-out";
+      octx.lineWidth = 34;
+      octx.beginPath();
+      octx.ellipse(cx, cy, this.mapW * 0.165, this.mapH * 0.215, 0, 0, Math.PI * 2);
+      octx.stroke();
+      octx.restore();
+      // Inner Imperial Curtain Wall around the Sacred Isle
+      octx.save();
+      octx.strokeStyle = "#4F463B";
+      octx.lineWidth = 9;
+      octx.beginPath();
+      octx.ellipse(cx, cy, this.mapW * 0.142, this.mapH * 0.184, 0, 0, Math.PI * 2);
+      octx.stroke();
+      octx.strokeStyle = "#B2A48D";
+      octx.lineWidth = 4.5;
+      octx.stroke();
+      octx.restore();
+    } else if (activePlan === "lagoon_hexagon") {
+      // Carve the 3 grand intersecting canals & central hexagonal basin out of cobblestone overlay
+      octx.save();
+      octx.globalCompositeOperation = "destination-out";
+      octx.lineWidth = 24;
+      for (const ang of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+        octx.beginPath();
+        octx.moveTo(cx - Math.cos(ang) * baseRx * 0.96, cy - Math.sin(ang) * baseRy * 0.96);
+        octx.lineTo(cx + Math.cos(ang) * baseRx * 0.96, cy + Math.sin(ang) * baseRy * 0.96);
+        octx.stroke();
+      }
+      octx.beginPath();
+      octx.arc(cx, cy, 56, 0, Math.PI * 2);
+      octx.fill();
+      octx.restore();
+    } else if (activePlan === "river_delta") {
+      // Carve braided channels out of cobblestone overlay so delta waterways remain vivid!
+      octx.save();
+      octx.globalCompositeOperation = "destination-out";
+      octx.lineWidth = 28;
+      octx.lineCap = "round";
+      for (const offset of [-0.24, 0, 0.24]) {
+        octx.beginPath();
+        octx.moveTo(cx, this.mapH * 0.24);
+        octx.quadraticCurveTo(cx + offset * this.mapW * 0.55, this.mapH * 0.52, cx + offset * this.mapW, this.mapH * 0.84);
+        octx.stroke();
+      }
+      octx.restore();
+    }
 
     // If cliff_acropolis, draw a dramatic inner terraced acropolis escarpment on one side
     const keepX = activePlan === "cliff_acropolis" ? cx + rng.range(-120, 120) : cx + rng.range(-55, 55);
@@ -1680,6 +1887,93 @@ export class CartographyEngine {
         octx.strokeRect(bx - brW * 0.5, rY - brH * 0.5, brW, brH);
         octx.restore();
       }
+    } else if (activePlan === "imperial_ring") {
+      // 4 Grand Imperial Stone Bridges crossing the concentric palace canal ring
+      const rx = this.mapW * 0.165, ry = this.mapH * 0.215;
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2;
+        const bx = cx + Math.cos(ang) * rx;
+        const by = cy + Math.sin(ang) * ry;
+        octx.save();
+        octx.translate(bx, by);
+        octx.rotate(ang);
+        octx.fillStyle = "#B8A98F";
+        octx.strokeStyle = "#3E342A";
+        octx.lineWidth = 2;
+        octx.fillRect(-26, -11, 52, 22);
+        octx.strokeRect(-26, -11, 52, 22);
+        octx.fillStyle = "#7D7262";
+        octx.fillRect(-26, -11, 52, 4);
+        octx.fillRect(-26, 7, 52, 4);
+        octx.restore();
+      }
+    } else if (activePlan === "star_fortress") {
+      // 4 Fortified Stone Causeways spanning the Vauban star moat
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + Math.PI / 8;
+        const bx = cx + Math.cos(ang) * (baseRx * 1.14);
+        const by = cy + Math.sin(ang) * (baseRy * 1.14);
+        octx.save();
+        octx.translate(bx, by);
+        octx.rotate(ang);
+        octx.fillStyle = "#A99B84";
+        octx.strokeStyle = "#362C22";
+        octx.lineWidth = 2;
+        octx.fillRect(-44, -9, 88, 18);
+        octx.strokeRect(-44, -9, 88, 18);
+        octx.restore();
+      }
+    } else if (activePlan === "lagoon_hexagon") {
+      // 6 Wooden Sea-Piers jutting from the hexagonal sea-walls into the turquoise lagoon
+      octx.fillStyle = "#7D5B3B";
+      octx.strokeStyle = "#2B1D12";
+      octx.lineWidth = 1.4;
+      for (let i = 0; i < 6; i++) {
+        const p1 = wallPts[i], p2 = wallPts[(i + 1) % 6];
+        const mx = (p1.x + p2.x) * 0.5;
+        const my = (p1.y + p2.y) * 0.5;
+        const ang = Math.atan2(my - cy, mx - cx);
+        octx.save();
+        octx.translate(mx, my);
+        octx.rotate(ang);
+        octx.fillRect(0, -6, 66, 12);
+        octx.strokeRect(0, -6, 66, 12);
+        octx.restore();
+        pierSpots.push({ x: mx + Math.cos(ang) * 72, y: my + Math.sin(ang) * 72 });
+      }
+    } else if (activePlan === "river_delta") {
+      // Arched stone bridges spanning the 3 braided distributary channels + southern river wharves
+      for (const [bx, by, rot] of [
+        [this.mapW * 0.36, this.mapH * 0.54, 0.25],
+        [this.mapW * 0.50, this.mapH * 0.50, 0.0],
+        [this.mapW * 0.64, this.mapH * 0.54, -0.25],
+        [this.mapW * 0.42, this.mapH * 0.70, 0.18],
+        [this.mapW * 0.58, this.mapH * 0.70, -0.18],
+      ]) {
+        octx.save();
+        octx.translate(bx, by);
+        octx.rotate(rot);
+        octx.fillStyle = "#B8A98F";
+        octx.strokeStyle = "#2B1D12";
+        octx.lineWidth = 1.6;
+        octx.fillRect(-38, -9, 76, 18);
+        octx.strokeRect(-38, -9, 76, 18);
+        octx.fillStyle = "#7D7262";
+        octx.fillRect(-38, -9, 76, 3.5);
+        octx.fillRect(-38, 5.5, 76, 3.5);
+        octx.restore();
+      }
+      // Southern delta wharves
+      octx.fillStyle = "#7D5B3B";
+      octx.strokeStyle = "#2B1D12";
+      octx.lineWidth = 1.4;
+      for (const wx of [0.30, 0.44, 0.56, 0.70]) {
+        const px = this.mapW * wx;
+        const py = this.mapH * 0.78;
+        octx.fillRect(px - 6, py, 12, 54);
+        octx.strokeRect(px - 6, py, 12, 54);
+        pierSpots.push({ x: px, y: py + 58 });
+      }
     }
     octx.restore();
 
@@ -1832,9 +2126,9 @@ export class CartographyEngine {
       }
 
       // Proportionate Ships / Boats in Harbor or River (scale 0.32-0.40)
-      if (activePlan === "harbor_crescent" || activePlan === "island_fortress") {
+      if (activePlan === "harbor_crescent" || activePlan === "island_fortress" || activePlan === "lagoon_hexagon" || activePlan === "river_delta") {
         let ships = 0;
-        for (let t = 0; t < 120 && ships < rng.int(2, 4); t++) {
+        for (let t = 0; t < 140 && ships < rng.int(3, 5); t++) {
           const sx = rng.range(110, this.mapW - 110);
           const sy = rng.range(110, this.mapH - 90);
           if (this.sampleHeight(sx, sy) < this.seaLevel - 0.06 && canPlace(sx, sy, 110)) {
@@ -1852,6 +2146,10 @@ export class CartographyEngine {
       island_fortress: "Fortified River-Island Stronghold",
       crossroads_burg: "Inland Walled Market Burg",
       cliff_acropolis: "Hilltop Acropolis & Terraced Town",
+      imperial_ring: "Imperial Ring Metropolis & Inner Canal",
+      star_fortress: "Trace Italienne Star-Fortress Bastion",
+      lagoon_hexagon: "Hexagonal Lagoon Citadel & Grand Canals",
+      river_delta: "Braided River-Delta Merchant Port",
     };
 
     this.mapTitle = cityBatch.title;
@@ -1861,9 +2159,9 @@ export class CartographyEngine {
       { id: "ct_lb_2", text: cityBatch.ward, x: cx - baseRx * 0.58, y: cy - baseRy * 0.42, style: "region", size: 13, curve: 0, rotation: 0 },
       { id: "ct_lb_3", text: cityBatch.market, x: plazaX, y: plazaY + 46, style: "region", size: 13, curve: 0, rotation: 0 }
     );
-    if (activePlan === "harbor_crescent" || activePlan === "island_fortress") {
-      const hy = waterSide === "south" ? this.mapH * 0.87 : this.mapH * 0.50;
-      const hx = waterSide === "west" ? this.mapW * 0.14 : waterSide === "east" ? this.mapW * 0.86 : cx;
+    if (activePlan === "harbor_crescent" || activePlan === "island_fortress" || activePlan === "lagoon_hexagon" || activePlan === "river_delta") {
+      const hy = activePlan === "river_delta" ? this.mapH * 0.89 : activePlan === "lagoon_hexagon" ? this.mapH * 0.88 : waterSide === "south" ? this.mapH * 0.87 : this.mapH * 0.50;
+      const hx = activePlan === "river_delta" || activePlan === "lagoon_hexagon" ? cx : waterSide === "west" ? this.mapW * 0.14 : waterSide === "east" ? this.mapW * 0.86 : cx;
       this.labels.push({ id: "ct_lb_4", text: cityBatch.harbor, x: hx, y: hy, style: "ocean", size: 16, curve: 0.08, rotation: 0 });
     }
     venueSpots.slice(0, 4).forEach((pt, idx) => {
@@ -3322,6 +3620,9 @@ export class CartographyEngine {
       ctx.drawImage(this.parchmentCanvas, 0, 0);
       ctx.restore();
     }
+
+    // Layer 7C: Dynamic Time-of-Day Atmospheric Lighting + Glowing Lantern/Campfire/Fire-Smoke Emitters!
+    this.drawDynamicLighting(ctx);
 
     // Layer 8: Calligraphic Arched Labels
     if (this.settings.showLabels) {
@@ -4889,17 +5190,32 @@ export class CartographyEngine {
       ? Math.max(4, Math.round(intensity * 10))
       : type === "embers"
         ? Math.max(18, Math.round(intensity * 70))
-        : Math.max(45, Math.round(intensity * 220));
+        : type === "leaves"
+          ? Math.max(24, Math.round(intensity * 95))
+          : Math.max(45, Math.round(intensity * 220));
+    const leafPalette = ["#C83E24", "#E06A28", "#E8A430", "#9E2A22", "#D67B28", "#B6421E"];
     while (this.weatherParticles.length < desired) {
       this.weatherParticles.push({
         x: Math.random() * this.mapW,
         y: Math.random() * this.mapH,
-        r: type === "clouds" ? 90 + Math.random() * 140 : type === "snow" ? 1.8 + Math.random() * 3.4 : 1.5 + Math.random() * 2.5,
-        vy: type === "rain" ? 10 + Math.random() * 6 : type === "snow" ? 0.9 + Math.random() * 1.4 : type === "embers" ? -(0.6 + Math.random() * 1.1) : 0.15,
+        r: type === "clouds" ? 90 + Math.random() * 140 : type === "leaves" ? 5.0 + Math.random() * 4.5 : type === "snow" ? 1.8 + Math.random() * 3.4 : 1.5 + Math.random() * 2.5,
+        vy: type === "rain" ? 10 + Math.random() * 6 : type === "snow" ? 0.9 + Math.random() * 1.4 : type === "leaves" ? 0.8 + Math.random() * 1.1 : type === "embers" ? -(0.6 + Math.random() * 1.1) : 0.15,
         phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.08,
+        color: leafPalette[Math.floor(Math.random() * leafPalette.length)],
       });
     }
     if (this.weatherParticles.length > desired) this.weatherParticles.length = desired;
+  }
+
+  hasActiveLightStamps() {
+    if (this.settings.showStamps === false) return false;
+    return this.stamps.some((st) => {
+      if (!this.isStampVisible(st)) return false;
+      const def = STAMP_BY_ID[st.stampId];
+      return Boolean(def?.lightSource);
+    });
   }
 
   tickAnimation() {
@@ -4908,16 +5224,20 @@ export class CartographyEngine {
     if (type !== "none") {
       needsMore = true;
       this._ensureWeatherParticles();
-      const wind = (this.settings.weatherWind ?? 0.25) * (type === "rain" ? 4.5 : type === "clouds" ? 1.8 : 1.4);
+      const wind = (this.settings.weatherWind ?? 0.25) * (type === "rain" ? 4.5 : type === "clouds" ? 1.8 : type === "leaves" ? 2.1 : 1.4);
       for (const p of this.weatherParticles) {
-        p.phase += 0.035;
-        p.x += wind + (type === "snow" || type === "embers" ? Math.sin(p.phase) * 0.6 : 0);
-        p.y += p.vy;
+        p.phase += type === "leaves" ? 0.045 : 0.035;
+        p.x += wind + (type === "snow" || type === "embers" ? Math.sin(p.phase) * 0.6 : type === "leaves" ? Math.sin(p.phase) * 1.35 : 0);
+        p.y += p.vy + (type === "leaves" ? Math.cos(p.phase * 0.7) * 0.35 : 0);
+        if (type === "leaves") p.rot = (p.rot || 0) + (p.spin || 0.04);
         if (p.x > this.mapW + 160) p.x = -150;
         if (p.x < -160) p.x = this.mapW + 150;
         if (p.y > this.mapH + 40) { p.y = -20; p.x = Math.random() * this.mapW; }
         if (p.y < -40) { p.y = this.mapH + 20; p.x = Math.random() * this.mapW; }
       }
+    }
+    if (this.settings.animateLights !== false && this.hasActiveLightStamps()) {
+      needsMore = true;
     }
     if (this.laserTrail.length > 0) {
       const now = performance.now();
@@ -4925,6 +5245,190 @@ export class CartographyEngine {
       if (this.laserTrail.length > 0 || this.laserActive) needsMore = true;
     }
     return needsMore;
+  }
+
+  // ==========================================================================
+  // v3.1.0 DYNAMIC TIME-OF-DAY LIGHTING & GLOWING LANTERN/CAMPFIRE/SMOKE FX
+  // ==========================================================================
+  setTimeOfDay(preset) {
+    const PRESETS = {
+      dawn:        { hour: 6.0,  shadowAngle: 215, shadowLength: 17, shadowOpacity: 0.44 },
+      morning:     { hour: 9.0,  shadowAngle: 170, shadowLength: 11, shadowOpacity: 0.36 },
+      noon:        { hour: 12.0, shadowAngle: 135, shadowLength: 9,  shadowOpacity: 0.36 },
+      golden_hour: { hour: 17.0, shadowAngle: 52,  shadowLength: 16, shadowOpacity: 0.46 },
+      sunset:      { hour: 19.0, shadowAngle: 28,  shadowLength: 20, shadowOpacity: 0.50 },
+      dusk:        { hour: 21.0, shadowAngle: 20,  shadowLength: 12, shadowOpacity: 0.38 },
+      midnight:    { hour: 0.0,  shadowAngle: 315, shadowLength: 8,  shadowOpacity: 0.32 },
+    };
+    const cfg = PRESETS[preset];
+    if (!cfg) return;
+    this.settings.timeOfDay = preset;
+    this.settings.timeHour = cfg.hour;
+    this.settings.shadowAngle = cfg.shadowAngle;
+    this.settings.shadowLength = cfg.shadowLength;
+    this.settings.shadowOpacity = cfg.shadowOpacity;
+    this.render();
+  }
+
+  setTimeHour(hour) {
+    const h = ((Number(hour) % 24) + 24) % 24;
+    this.settings.timeHour = h;
+    this.settings.timeOfDay = "custom";
+    // Harmonize directional sun shadows smoothly along the daytime arc (6:00 -> 19:30)
+    if (h >= 5.5 && h <= 19.5) {
+      const t = (h - 5.5) / 14.0; // 0 at dawn -> 0.5 at noon -> 1 at sunset
+      this.settings.shadowAngle = Math.round(220 - t * 195);
+      this.settings.shadowLength = Math.round(8 + Math.pow(Math.abs(t - 0.5) * 2, 1.5) * 13);
+      this.settings.shadowOpacity = Number((0.34 + Math.abs(t - 0.5) * 0.32).toFixed(2));
+    } else {
+      this.settings.shadowAngle = 315;
+      this.settings.shadowLength = 9;
+      this.settings.shadowOpacity = 0.34;
+    }
+    this.render();
+  }
+
+  getLightingProfile() {
+    const h = ((Number(this.settings.timeHour ?? 12) % 24) + 24) % 24;
+    // Keyframes across 24-hour clock: [hour, multR, multG, multB, multA, tintR, tintG, tintB, tintA, emissive]
+    const keys = [
+      [0.0,  14,  20,  52, 0.58,  28,  42,  96, 0.16, 1.00], // Midnight
+      [4.5,  18,  24,  58, 0.52,  36,  48, 102, 0.14, 0.92], // Pre-dawn
+      [6.0,  62,  44,  68, 0.18, 255, 168, 124, 0.24, 0.45], // Dawn
+      [8.5,  30,  30,  40, 0.04, 255, 224, 172, 0.10, 0.08], // Morning
+      [12.0,  0,   0,   0, 0.00, 255, 255, 255, 0.00, 0.00], // High Noon
+      [15.5, 24,  18,  12, 0.03, 255, 214, 152, 0.10, 0.10], // Late Afternoon
+      [17.0, 58,  34,  22, 0.14, 255, 168,  82, 0.26, 0.48], // Golden Hour
+      [19.0, 78,  34,  56, 0.30, 246, 108,  72, 0.30, 0.78], // Sunset
+      [21.0, 24,  32,  76, 0.46,  46,  54, 118, 0.20, 0.94], // Dusk / Twilight
+      [24.0, 14,  20,  52, 0.58,  28,  42,  96, 0.16, 1.00], // Midnight wrap
+    ];
+    let a = keys[0], b = keys[keys.length - 1];
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (h >= keys[i][0] && h <= keys[i + 1][0]) {
+        a = keys[i]; b = keys[i + 1]; break;
+      }
+    }
+    const span = Math.max(0.001, b[0] - a[0]);
+    const t = Math.max(0, Math.min(1, (h - a[0]) / span));
+    const lerp = (i) => a[i] + (b[i] - a[i]) * t;
+    return {
+      multColor: `rgba(${Math.round(lerp(1))}, ${Math.round(lerp(2))}, ${Math.round(lerp(3))}, ${lerp(4).toFixed(3)})`,
+      multAlpha: lerp(4),
+      tintColor: `rgba(${Math.round(lerp(5))}, ${Math.round(lerp(6))}, ${Math.round(lerp(7))}, ${lerp(8).toFixed(3)})`,
+      tintAlpha: lerp(8),
+      emissive: lerp(9),
+    };
+  }
+
+  drawDynamicLighting(ctx) {
+    const prof = this.getLightingProfile();
+    const isPlayer = this.viewMode === "player";
+
+    // 1. Atmospheric Time-of-Day Color Grade & Nocturnal Multiply Wash
+    if (prof.multAlpha > 0.005) {
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = prof.multColor;
+      ctx.fillRect(0, 0, this.mapW, this.mapH);
+      ctx.restore();
+    }
+    if (prof.tintAlpha > 0.005) {
+      ctx.save();
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.fillStyle = prof.tintColor;
+      ctx.fillRect(0, 0, this.mapW, this.mapH);
+      ctx.restore();
+    }
+
+    // 2. Glowing Lantern / Campfire / Torch / Brazier / Fire-Smoke Light Emitters!
+    if (this.settings.showStamps === false || !this.stamps.length) return;
+    const nowSec = this._isExporting ? 1.2 : performance.now() * 0.001;
+    const wind = this.settings.weatherWind ?? 0.25;
+    const gs = this.globalObjectScale || 1.0;
+
+    // Collect explicit lightSource stamps + subtle firelight for existing dungeon/camp fire stamps
+    const emitters = [];
+    for (let i = 0; i < this.stamps.length; i++) {
+      const st = this.stamps[i];
+      if (!this.isStampVisible(st)) continue;
+      const def = STAMP_BY_ID[st.stampId];
+      if (!def) continue;
+      if (isPlayer && (st.dmOnly || def.dmOnly)) continue;
+      if (def.lightSource) {
+        emitters.push({ st, def, ls: def.lightSource, phase: (i * 1.73) % 6.28 });
+      } else if (prof.emissive > 0.25 && /campfire|brazier|torch|lantern|crystal|volcano|lava|beacon/i.test(`${st.stampId} ${def.name}`)) {
+        const isArcane = /crystal|portal|arcane/i.test(`${st.stampId} ${def.name}`);
+        emitters.push({
+          st, def,
+          ls: {
+            color: isArcane ? "rgba(182, 130, 255, 0.72)" : "rgba(255, 184, 78, 0.78)",
+            outerColor: "rgba(220, 82, 20, 0)",
+            radius: 95,
+            intensity: 0.70,
+            flicker: 0.12,
+            smoke: false,
+          },
+          phase: (i * 2.17) % 6.28,
+        });
+      }
+    }
+
+    if (!emitters.length) return;
+
+    // 2A. Additive Radial Light Halos (clipped to map bounds, screen blend so glow illuminates the dark wash naturally!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, this.mapW, this.mapH);
+    ctx.clip();
+    ctx.globalCompositeOperation = "screen";
+    for (const em of emitters) {
+      const { st, ls, phase } = em;
+      const flick = this.settings.animateLights !== false
+        ? 1 + Math.sin(nowSec * 6.5 + phase) * (ls.flicker * 0.55) + Math.cos(nowSec * 11.3 + phase * 1.7) * (ls.flicker * 0.35)
+        : 1;
+      // Even at High Noon, placed fire/lantern stamps keep a gentle warm aura (0.24), scaling to 1.0+ at Night!
+      const strength = Math.min(1.0, (0.24 + prof.emissive * 0.84) * (ls.intensity ?? 0.9) * flick);
+      const rad = (ls.radius || 110) * (st.scale || 1) * gs * (0.78 + prof.emissive * 0.42) * (0.96 + flick * 0.04);
+      const ly = st.y - (em.def.baseHeight * (st.scale || 1) * gs) * 0.16;
+
+      const grad = ctx.createRadialGradient(st.x, ly, Math.max(2, rad * 0.05), st.x, ly, rad);
+      grad.addColorStop(0, ls.color);
+      grad.addColorStop(0.38, ls.color.replace(/[\d.]+\)$/, `${(0.45 * strength).toFixed(3)})`));
+      grad.addColorStop(1, ls.outerColor || "rgba(0,0,0,0)");
+      ctx.globalAlpha = strength * (st.opacity ?? 1);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(st.x, ly, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2B. Drifting Fire-Smoke Plumes for Campfires, Bonfires, Chimneys & Smoke Stamps
+    ctx.save();
+    for (const em of emitters) {
+      if (!em.ls.smoke) continue;
+      const { st, ls, phase } = em;
+      const sc = (st.scale || 1) * gs;
+      const puffCount = ls.heavySmoke ? 5 : 3;
+      const baseAlpha = (ls.heavySmoke ? 0.28 : 0.18) * (1 - prof.emissive * 0.35);
+      for (let k = 0; k < puffCount; k++) {
+        const cycle = ((nowSec * 0.34 + phase * 0.25 + k / puffCount) % 1);
+        const px = st.x + wind * cycle * 48 * sc + Math.sin(cycle * 5.2 + phase + k) * 7 * sc;
+        const py = st.y - 12 * sc - cycle * (ls.heavySmoke ? 74 : 46) * sc;
+        const pr = (7 + cycle * (ls.heavySmoke ? 22 : 14)) * sc;
+        const pa = baseAlpha * Math.sin(cycle * Math.PI);
+        if (pa <= 0.01) continue;
+        const sg = ctx.createRadialGradient(px, py, pr * 0.1, px, py, pr);
+        sg.addColorStop(0, `rgba(214, 206, 198, ${pa.toFixed(3)})`);
+        sg.addColorStop(1, "rgba(180, 174, 168, 0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   drawWeatherFX(ctx) {
@@ -4972,6 +5476,34 @@ export class CartographyEngine {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+    } else if (type === "leaves") {
+      for (const p of this.weatherParticles) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot || 0);
+        // Subtle flutter foreshortening as the leaf tumbles
+        const flutter = 0.45 + 0.55 * Math.abs(Math.cos(p.phase * 1.4));
+        ctx.scale(1, flutter);
+        ctx.fillStyle = p.color || "#D65A28";
+        ctx.shadowColor = "rgba(42, 18, 8, 0.30)";
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetY = 2;
+        // Autumn leaf silhouette (pointed oval blade + midrib)
+        const lr = p.r || 6.5;
+        ctx.beginPath();
+        ctx.moveTo(-lr, 0);
+        ctx.quadraticCurveTo(0, -lr * 0.72, lr, 0);
+        ctx.quadraticCurveTo(0, lr * 0.72, -lr, 0);
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "rgba(62, 22, 10, 0.45)";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(-lr * 0.9, 0);
+        ctx.lineTo(lr * 0.8, 0);
+        ctx.stroke();
+        ctx.restore();
       }
     }
     ctx.restore();

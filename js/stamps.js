@@ -24,6 +24,7 @@ export const STAMP_CATEGORIES = [
   { id: "caverns",     name: "Caverns & Underdark",   icon: "🕳" },
   { id: "ornaments",   name: "Ornaments & Heraldry",  icon: "🧭" },
   { id: "factions",    name: "Monsters & Factions",   icon: "🐉" },
+  { id: "lighting",    name: "Lights & Fires",        icon: "🔥" },
   { id: "dm_markers",  name: "DM Markers (DM-Only)",  icon: "🛡" },
 ];
 
@@ -1179,6 +1180,312 @@ function buildStampCatalog() {
       props: m,
       renderer: renderDmMarkerBadge,
       seed: 900,
+    });
+  }
+
+  // ==========================================================================
+  // v3.1.0 GLOWING LANTERN, CAMPFIRE & FIRE-SMOKE LIGHT STAMPS (10 Dynamic Emitters!)
+  // Each stamp carries `lightSource` metadata read by engine.drawDynamicLighting()
+  // so placed lanterns, campfires, braziers & beacons cast real radial light at Dusk/Night!
+  // ==========================================================================
+  const LIGHT_STAMP_SPECS = [
+    {
+      id: "fx_iron_lantern",
+      name: "Wrought-Iron Street Lantern",
+      kind: "lantern",
+      w: 56, h: 64,
+      tags: "light lantern street lamp glow warm amber iron post",
+      lightSource: { color: "rgba(255, 214, 118, 0.92)", outerColor: "rgba(255, 142, 42, 0)", radius: 105, intensity: 0.90, flicker: 0.08, smoke: false },
+    },
+    {
+      id: "fx_hanging_brazier",
+      name: "Hanging Temple Brazier",
+      kind: "brazier",
+      w: 60, h: 60,
+      tags: "light brazier fire coals temple dungeon glow warm gold",
+      lightSource: { color: "rgba(255, 188, 76, 0.95)", outerColor: "rgba(235, 92, 24, 0)", radius: 132, intensity: 0.95, flicker: 0.14, smoke: true },
+    },
+    {
+      id: "fx_stone_campfire",
+      name: "Ringed Stone Campfire",
+      kind: "campfire",
+      w: 68, h: 68,
+      tags: "light campfire fire logs embers camp smoke glow warm",
+      lightSource: { color: "rgba(255, 174, 64, 0.96)", outerColor: "rgba(232, 78, 18, 0)", radius: 155, intensity: 1.00, flicker: 0.18, smoke: true },
+    },
+    {
+      id: "fx_bonfire_pyre",
+      name: "Signal Bonfire & Smoke Plume",
+      kind: "bonfire",
+      w: 76, h: 82,
+      tags: "light bonfire pyre signal fire flame smoke glow beacon",
+      lightSource: { color: "rgba(255, 160, 48, 0.98)", outerColor: "rgba(220, 58, 12, 0)", radius: 195, intensity: 1.05, flicker: 0.22, smoke: true, heavySmoke: true },
+    },
+    {
+      id: "fx_wall_torch",
+      name: "Dungeon Wall Torch Sconce",
+      kind: "torch",
+      w: 52, h: 58,
+      tags: "light torch sconce wall dungeon flame fire glow",
+      lightSource: { color: "rgba(255, 194, 86, 0.92)", outerColor: "rgba(240, 102, 22, 0)", radius: 112, intensity: 0.88, flicker: 0.16, smoke: false },
+    },
+    {
+      id: "fx_hearth_chimney",
+      name: "Smoking Hearth & Chimney Fire",
+      kind: "chimney",
+      w: 62, h: 68,
+      tags: "light chimney hearth smoke tavern house roof embers glow",
+      lightSource: { color: "rgba(255, 168, 78, 0.78)", outerColor: "rgba(218, 88, 28, 0)", radius: 92, intensity: 0.68, flicker: 0.10, smoke: true, heavySmoke: true },
+    },
+    {
+      id: "fx_arcane_lamp",
+      name: "Arcane Violet Crystal Lamp",
+      kind: "arcane",
+      w: 58, h: 64,
+      tags: "light arcane crystal magic violet purple lamp glow",
+      lightSource: { color: "rgba(198, 142, 255, 0.92)", outerColor: "rgba(112, 54, 228, 0)", radius: 138, intensity: 0.92, flicker: 0.09, smoke: false },
+    },
+    {
+      id: "fx_emerald_wisp",
+      name: "Fey Emerald Lantern / Wisp",
+      kind: "wisp",
+      w: 56, h: 58,
+      tags: "light fey emerald green wisp fairy lantern forest glow",
+      lightSource: { color: "rgba(116, 252, 198, 0.90)", outerColor: "rgba(24, 178, 134, 0)", radius: 124, intensity: 0.88, flicker: 0.12, smoke: false },
+    },
+    {
+      id: "fx_harbor_beacon",
+      name: "Harbor Lighthouse Beacon Fire",
+      kind: "beacon",
+      w: 72, h: 76,
+      tags: "light lighthouse beacon harbor signal fire tower glow",
+      lightSource: { color: "rgba(255, 228, 138, 0.96)", outerColor: "rgba(255, 152, 36, 0)", radius: 235, intensity: 1.05, flicker: 0.10, smoke: true },
+    },
+    {
+      id: "fx_smoke_plume",
+      name: "Rising Battle / Chimney Smoke",
+      kind: "smoke",
+      w: 72, h: 80,
+      tags: "smoke plume fire battle ruin fog ash chimney",
+      lightSource: { color: "rgba(255, 124, 48, 0.42)", outerColor: "rgba(180, 56, 18, 0)", radius: 75, intensity: 0.35, flicker: 0.12, smoke: true, heavySmoke: true },
+    },
+  ];
+
+  const renderLightStamp = (ctx, w, h, p) => {
+    ctx.save();
+    const cx = w * 0.5;
+    const cy = h * 0.60;
+
+    // Soft baked preview halo (real dynamic screen-blended glow is rendered in drawDynamicLighting!)
+    const halo = ctx.createRadialGradient(cx, cy - 4, 2, cx, cy - 4, Math.min(w, h) * 0.48);
+    halo.addColorStop(0, p.lightSource.color);
+    halo.addColorStop(0.55, p.lightSource.color.replace(/[\d.]+\)$/, "0.28)"));
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 4, Math.min(w, h) * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (p.kind === "campfire" || p.kind === "bonfire") {
+      const rRing = p.kind === "bonfire" ? 21 : 17;
+      // Charred ash bed
+      ctx.fillStyle = "rgba(38, 28, 22, 0.85)";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 4, rRing * 0.95, rRing * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Stone ring
+      const stones = p.kind === "bonfire" ? 11 : 9;
+      for (let i = 0; i < stones; i++) {
+        const a = (i / stones) * Math.PI * 2;
+        const sx = cx + Math.cos(a) * rRing;
+        const sy = cy + 4 + Math.sin(a) * (rRing * 0.72);
+        ctx.fillStyle = i % 2 === 0 ? "#8A8074" : "#6D645A";
+        ctx.strokeStyle = "#261B12";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 4.4, 3.3, a, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Crossed timber logs
+      ctx.strokeStyle = "#4A2E19";
+      ctx.lineWidth = p.kind === "bonfire" ? 4.4 : 3.6;
+      ctx.lineCap = "round";
+      for (const a of [-0.65, 0.15, 0.88]) {
+        ctx.beginPath();
+        ctx.moveTo(cx - Math.cos(a) * (rRing * 0.72), cy + 4 - Math.sin(a) * (rRing * 0.48));
+        ctx.lineTo(cx + Math.cos(a) * (rRing * 0.72), cy + 4 + Math.sin(a) * (rRing * 0.48));
+        ctx.stroke();
+      }
+      // Layered flames
+      const fh = p.kind === "bonfire" ? 26 : 18;
+      const drawFlame = (dx, scale, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(cx + dx, cy + 5);
+        ctx.quadraticCurveTo(cx + dx - 10 * scale, cy - fh * 0.35 * scale, cx + dx + 1, cy - fh * scale);
+        ctx.quadraticCurveTo(cx + dx + 10 * scale, cy - fh * 0.35 * scale, cx + dx, cy + 5);
+        ctx.fill();
+      };
+      drawFlame(-3, 1.0, "#E84C14");
+      drawFlame(4, 0.92, "#F2741C");
+      drawFlame(0, 0.78, "#FFB82E");
+      drawFlame(0, 0.45, "#FFF4B8");
+    } else if (p.kind === "lantern") {
+      // Wrought-iron lantern housing
+      ctx.strokeStyle = "#2B2520";
+      ctx.fillStyle = "#3E362E";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 16);
+      ctx.lineTo(cx, cy + 4);
+      ctx.stroke();
+      // Base pedestal
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 16, 7, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Glass lantern core
+      const lg = ctx.createRadialGradient(cx, cy - 5, 1, cx, cy - 5, 11);
+      lg.addColorStop(0, "#FFFCE0");
+      lg.addColorStop(0.55, "#FFD05C");
+      lg.addColorStop(1, "#D97B1C");
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.roundRect(cx - 7, cy - 14, 14, 18, 3);
+      ctx.fill();
+      ctx.strokeStyle = "#231D18";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // Lantern hood & finial
+      ctx.fillStyle = "#352E28";
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy - 13);
+      ctx.lineTo(cx, cy - 23);
+      ctx.lineTo(cx + 10, cy - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (p.kind === "brazier" || p.kind === "beacon") {
+      const rBowl = p.kind === "beacon" ? 18 : 14;
+      // Iron bowl
+      ctx.fillStyle = "#3B342E";
+      ctx.strokeStyle = "#1E1915";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rBowl, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing embers bed
+      const eg = ctx.createRadialGradient(cx, cy, 2, cx, cy, rBowl * 0.82);
+      eg.addColorStop(0, "#FFF6BD");
+      eg.addColorStop(0.45, "#FFA428");
+      eg.addColorStop(0.85, "#C83610");
+      eg.addColorStop(1, "#4A180A");
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rBowl * 0.80, 0, Math.PI * 2);
+      ctx.fill();
+      // Decorative iron spikes
+      ctx.strokeStyle = "#221C18";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * (rBowl - 2), cy + Math.sin(a) * (rBowl - 2));
+        ctx.lineTo(cx + Math.cos(a) * (rBowl + 5), cy + Math.sin(a) * (rBowl + 5));
+        ctx.stroke();
+      }
+    } else if (p.kind === "torch") {
+      // Wooden handle + iron bracket
+      ctx.strokeStyle = "#5C3A1E";
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy + 14);
+      ctx.lineTo(cx + 2, cy - 2);
+      ctx.stroke();
+      ctx.fillStyle = "#3A3430";
+      ctx.fillRect(cx - 3, cy - 4, 9, 4);
+      // Flame
+      ctx.fillStyle = "#F06A18";
+      ctx.beginPath();
+      ctx.moveTo(cx + 2, cy - 3);
+      ctx.quadraticCurveTo(cx - 6, cy - 13, cx + 3, cy - 22);
+      ctx.quadraticCurveTo(cx + 11, cy - 12, cx + 2, cy - 3);
+      ctx.fill();
+      ctx.fillStyle = "#FFF2A8";
+      ctx.beginPath();
+      ctx.arc(cx + 2, cy - 9, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.kind === "chimney") {
+      // Brick chimney crown + glowing flue + curls of smoke
+      ctx.fillStyle = "#7D4A38";
+      ctx.strokeStyle = "#2B1B14";
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(cx - 11, cy - 5, 22, 18);
+      ctx.strokeRect(cx - 11, cy - 5, 22, 18);
+      ctx.fillStyle = "#FF8C2A";
+      ctx.fillRect(cx - 6, cy - 2, 12, 8);
+      for (const [ox, oy, rad, op] of [[2, -12, 7, 0.34], [8, -21, 9.5, 0.24], [14, -30, 11, 0.16]]) {
+        ctx.fillStyle = `rgba(218, 214, 206, ${op})`;
+        ctx.beginPath();
+        ctx.arc(cx + ox, cy + oy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (p.kind === "arcane" || p.kind === "wisp") {
+      const cCore = p.kind === "arcane" ? "#F2DBFF" : "#D8FFF0";
+      const cMid = p.kind === "arcane" ? "#B46EFF" : "#42E8A8";
+      const cEdge = p.kind === "arcane" ? "#5A249E" : "#147A5C";
+      // Crystal diamond
+      ctx.fillStyle = cMid;
+      ctx.strokeStyle = cEdge;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 18);
+      ctx.lineTo(cx + 10, cy - 2);
+      ctx.lineTo(cx, cy + 12);
+      ctx.lineTo(cx - 10, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = cCore;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 12);
+      ctx.lineTo(cx + 4.5, cy - 2);
+      ctx.lineTo(cx, cy + 5);
+      ctx.lineTo(cx - 4.5, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+    } else if (p.kind === "smoke") {
+      // Rising layered smoke clouds + ember base
+      ctx.fillStyle = "rgba(255, 110, 32, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 10, 10, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (const [ox, oy, rad, op] of [[-2, 2, 10, 0.44], [5, -8, 13, 0.36], [-3, -18, 15, 0.28], [7, -29, 17, 0.20]]) {
+        ctx.fillStyle = `rgba(195, 190, 182, ${op})`;
+        ctx.beginPath();
+        ctx.arc(cx + ox, cy + oy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  };
+
+  for (const l of LIGHT_STAMP_SPECS) {
+    catalog.push({
+      id: l.id,
+      category: "lighting",
+      name: l.name,
+      tags: `lighting ${l.name.toLowerCase()} ${l.tags}`,
+      baseWidth: l.w,
+      baseHeight: l.h,
+      lightSource: l.lightSource,
+      props: l,
+      renderer: renderLightStamp,
+      seed: 950,
     });
   }
 
