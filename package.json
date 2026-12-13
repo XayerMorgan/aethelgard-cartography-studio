@@ -7,7 +7,8 @@
   "author": "Aethelgard Cartography Studio",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win portable",
+    "clean:exes": "node -e \"const fs=require('fs'),p=require('path'),d=p.join(__dirname,'dist');if(fs.existsSync(d))for(const f of fs.readdirSync(d))if(/^Aethelgard_Cartography_Studio_v.*\\.exe$/i.test(f))fs.unlinkSync(p.join(d,f));\"",
+    "dist:win": "npm run clean:exes && electron-builder --win portable",
     "dist:mac": "electron-builder --mac dmg"
   },
   "devDependencies": {
