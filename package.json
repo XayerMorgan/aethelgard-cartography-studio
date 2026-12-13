@@ -7,7 +7,7 @@
   "author": "Aethelgard Cartography Studio",
   "scripts": {
     "start": "electron .",
-    "clean:exes": "node -e \"const fs=require('fs'),p=require('path'),d=p.join(__dirname,'dist');if(fs.existsSync(d))for(const f of fs.readdirSync(d))if(/^Aethelgard_Cartography_Studio_v.*\\.exe$/i.test(f))fs.unlinkSync(p.join(d,f));\"",
+    "clean:exes": "node -e \"const fs=require('fs'),p=require('path'),d=p.join(__dirname,'dist');if(fs.existsSync(d))for(const f of fs.readdirSync(d))if(/^Aethelgard_Cartography_Studio.*\\.exe$/i.test(f))fs.unlinkSync(p.join(d,f));\"",
     "dist:win": "npm run clean:exes && electron-builder --win portable",
     "dist:mac": "electron-builder --mac dmg"
   },
@@ -41,7 +41,7 @@
       ]
     },
     "portable": {
-      "artifactName": "Aethelgard_Cartography_Studio_v${version}.exe"
+      "artifactName": "Aethelgard_Cartography_Studio.exe"
     },
     "mac": {
       "category": "public.app-category.graphics-design",
