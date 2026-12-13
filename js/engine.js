@@ -369,6 +369,12 @@ export class CartographyEngine {
       shadowAngle: 135,
       shadowLength: 9,
       shadowOpacity: 0.36,
+      weatherType: "none", // none | snow | rain | clouds | embers
+      weatherIntensity: 0.55,
+      weatherWind: 0.25,
+      sunlightTint: "",
+      waterTint: "",
+      cropPreset: "none", // none | a4_portrait | a4_landscape | letter_landscape | vtt_16_9 | square_vtt
       showFrame: true,
       showCompass: true,
       showScaleBar: true,
@@ -383,9 +389,24 @@ export class CartographyEngine {
     };
 
     // Map entities
-    this.stamps = [];  // { id, stampId, x, y, scale, rotation, flipX, opacity }
-    this.splines = []; // { id, type: 'river'|'road'|'border'|'sealane', points: [{x,y}], width }
+    this.stamps = [];  // { id, stampId, x, y, scale, rotation, flipX, opacity, groupId?, plotId? }
+    this.splines = []; // { id, type: 'river'|'road'|'border'|'sealane'|'wall_stone'|'wall_palisade'|'fence_hedge'|'avenue_buildings', points: [{x,y}], width, closed? }
     this.labels = [];  // { id, text, x, y, style: 'kingdom'|'ocean'|'region'|'city', size, curve, rotation }
+    this.plots = [];   // { id, kind: 'forest'|'market'|'farm'|'town'|'lake', points: [{x,y}], seed, density, stampIds: [] }
+    this.groups = [
+      { id: "buildings", name: "Buildings & Keeps", visible: true, locked: false },
+      { id: "nature", name: "Trees & Nature", visible: true, locked: false },
+      { id: "walls", name: "Walls, Roads & Rivers", visible: true, locked: false },
+      { id: "props", name: "Props & Landmarks", visible: true, locked: false },
+    ];
+    this.activeGroupId = null;
+    this.addNewToActiveGroup = false;
+    this.activePlot = null;
+    this.lastPlotId = null;
+    this.weatherParticles = [];
+    this.laserActive = false;
+    this.laserTrail = [];
+    this._isExporting = false;
 
     // Camera (Pan & Zoom)
     this.camera = { x: 0, y: 0, zoom: 1.0 };
@@ -3065,6 +3086,16 @@ export class CartographyEngine {
     // Layer 2: Heightfield Ocean + Bathymetry + Coastal Ripples + Ink Shoreline
     ctx.drawImage(this.terrainCanvas, 0, 0);
 
+    // Optional Custom Water Tint
+    if (this.settings.waterTint) {
+      ctx.save();
+      ctx.globalCompositeOperation = "color";
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = this.settings.waterTint;
+      ctx.fillRect(0, 0, this.mapW, this.mapH);
+      ctx.restore();
+    }
+
     // Layer 2B: City Builder / Dungeon Builder Architectural Substrate
     if (this.studioMode !== "world") {
       ctx.drawImage(this.modeOverlayCanvas, 0, 0);
@@ -3075,6 +3106,9 @@ export class CartographyEngine {
     ctx.globalAlpha = 0.85;
     ctx.drawImage(this.biomeCanvas, 0, 0);
     ctx.restore();
+
+    // Layer 3B: Interactive Plot Regions (Lake Plot fills & active/selected plot outlines)
+    this.drawPlots(ctx);
 
     // Layer 4: Rhumb Lines (classic Renaissance sea navigator lines)
     if (this.settings.showRhumbLines) {
@@ -3117,7 +3151,18 @@ export class CartographyEngine {
     }
 
     // Layer 9: Aged Paper Vignette + Ornate Cartographic Border + Compass + Scalebar + Dynamic Legend
+    if (this.settings.sunlightTint) {
+      ctx.save();
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = this.settings.sunlightTint;
+      ctx.fillRect(0, 0, this.mapW, this.mapH);
+      ctx.restore();
+    }
     this.drawVignette(ctx);
+    if (this.settings.weatherType && this.settings.weatherType !== "none") {
+      this.drawWeatherFX(ctx);
+    }
     if (this.settings.showFrame) {
       this.drawOrnateFrame(ctx);
     }
@@ -3129,6 +3174,16 @@ export class CartographyEngine {
     }
     if (this.settings.showLegend) {
       this.drawMapLegend(ctx, 62, this.mapH - 116);
+    }
+
+    // Print / Digital VTT Crop Box Overlay (editor only — export crops to this frame!)
+    if (!this._isExporting && this.settings.cropPreset && this.settings.cropPreset !== "none") {
+      this.drawCropOverlay(ctx);
+    }
+
+    // Live Tabletop Laser Pointer Trail (editor / spectator mode)
+    if (!this._isExporting && (this.laserActive || this.laserTrail.length > 0)) {
+      this.drawLaserPointer(ctx);
     }
 
     // Brush preview ring
@@ -3385,6 +3440,118 @@ export class CartographyEngine {
           ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
           ctx.stroke();
         }
+      } else if (sp.type === "wall_stone" || sp.type === "wall_palisade" || sp.type === "fence_hedge" || sp.type === "avenue_buildings") {
+        const pts = sp.points;
+        const isClosed = Boolean(sp.closed && pts.length >= 3);
+        const traceWall = () => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          if (isClosed) ctx.closePath();
+        };
+
+        if (sp.type === "wall_stone") {
+          const w = sp.width || 11;
+          ctx.shadowColor = "rgba(18, 12, 6, 0.45)";
+          ctx.shadowBlur = 9;
+          ctx.shadowOffsetX = 4;
+          ctx.shadowOffsetY = 6;
+          ctx.strokeStyle = "#4A4137";
+          ctx.lineWidth = w;
+          traceWall();
+          ctx.stroke();
+          ctx.shadowColor = "transparent";
+          ctx.strokeStyle = "#A39682";
+          ctx.lineWidth = Math.max(4, w * 0.54);
+          traceWall();
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(42, 34, 26, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 6]);
+          traceWall();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Auto-spaced Bastion Towers at vertices + every 125px along long segments
+          const towerPts = [];
+          const segCount = isClosed ? pts.length : pts.length - 1;
+          for (let i = 0; i < segCount; i++) {
+            const a = pts[i];
+            const b = pts[(i + 1) % pts.length];
+            towerPts.push(a);
+            const dist = Math.hypot(b.x - a.x, b.y - a.y);
+            const steps = Math.floor(dist / 125);
+            for (let s = 1; s < steps; s++) {
+              const t = s / steps;
+              towerPts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+            }
+          }
+          if (!isClosed) towerPts.push(pts[pts.length - 1]);
+          for (const tp of towerPts) {
+            ctx.fillStyle = "#6B6052";
+            ctx.strokeStyle = "#261B12";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(tp.x, tp.y, w * 1.02, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#B3A58F";
+            ctx.beginPath();
+            ctx.arc(tp.x - 1.5, tp.y - 1.5, w * 0.54, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (sp.type === "wall_palisade") {
+          const w = sp.width || 8;
+          ctx.shadowColor = "rgba(18, 12, 6, 0.35)";
+          ctx.shadowBlur = 5;
+          ctx.shadowOffsetX = 3;
+          ctx.shadowOffsetY = 4;
+          ctx.strokeStyle = "#4B331E";
+          ctx.lineWidth = w;
+          traceWall();
+          ctx.stroke();
+          ctx.shadowColor = "transparent";
+          ctx.strokeStyle = "#8C633E";
+          ctx.lineWidth = Math.max(3, w * 0.52);
+          ctx.setLineDash([3, 3]);
+          traceWall();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          for (const tp of pts) {
+            ctx.fillStyle = "#7D5634";
+            ctx.strokeStyle = "#26180C";
+            ctx.lineWidth = 1.6;
+            ctx.fillRect(tp.x - 8, tp.y - 8, 16, 16);
+            ctx.strokeRect(tp.x - 8, tp.y - 8, 16, 16);
+          }
+        } else if (sp.type === "fence_hedge") {
+          const w = sp.width || 6;
+          ctx.strokeStyle = "#3E5432";
+          ctx.lineWidth = w + 2;
+          traceWall();
+          ctx.stroke();
+          ctx.strokeStyle = "#6D8C54";
+          ctx.lineWidth = w;
+          ctx.setLineDash([7, 3]);
+          traceWall();
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (sp.type === "avenue_buildings") {
+          const w = sp.width || 11;
+          ctx.strokeStyle = "#7D6D52";
+          ctx.lineWidth = w + 3;
+          traceWall();
+          ctx.stroke();
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "#685E4E" : "#D4C3A0";
+          ctx.lineWidth = w;
+          traceWall();
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(80, 66, 46, 0.28)";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 6]);
+          traceWall();
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
       } else {
         ctx.beginPath();
         ctx.moveTo(sp.points[0].x, sp.points[0].y);
@@ -3475,9 +3642,10 @@ export class CartographyEngine {
     const baseShadow = theme.shadowColor || "rgba(32, 42, 64, 0.38)";
     const tintedShadow = baseShadow.replace(/[\d.]+\)\s*$/, `${shOp.toFixed(2)})`);
 
-    // Y-coordinate back-to-front depth sorting!
+    // Y-coordinate back-to-front depth sorting (respecting Object Group visibility!)
     const sorted = [...this.stamps].sort((a, b) => a.y - b.y);
     for (const st of sorted) {
+      if (!this.isStampVisible(st)) continue;
       const sprite = getStampSprite(st.stampId, theme);
       const def = STAMP_BY_ID[st.stampId];
       if (!sprite || !def) continue;
@@ -3956,6 +4124,8 @@ export class CartographyEngine {
       stamps: JSON.parse(JSON.stringify(this.stamps)),
       splines: JSON.parse(JSON.stringify(this.splines)),
       labels: JSON.parse(JSON.stringify(this.labels)),
+      plots: JSON.parse(JSON.stringify(this.plots)),
+      groups: JSON.parse(JSON.stringify(this.groups)),
       seaLevel: this.seaLevel,
       mapTitle: this.mapTitle,
       mapSubtitle: this.mapSubtitle,
@@ -4001,6 +4171,8 @@ export class CartographyEngine {
     this.stamps = JSON.parse(JSON.stringify(snap.stamps));
     this.splines = JSON.parse(JSON.stringify(snap.splines));
     this.labels = JSON.parse(JSON.stringify(snap.labels));
+    this.plots = snap.plots ? JSON.parse(JSON.stringify(snap.plots)) : [];
+    if (snap.groups) this.groups = JSON.parse(JSON.stringify(snap.groups));
     this.seaLevel = snap.seaLevel;
     if (typeof snap.mapTitle === "string") this.mapTitle = snap.mapTitle;
     if (typeof snap.mapSubtitle === "string") this.mapSubtitle = snap.mapSubtitle;
@@ -4057,9 +4229,10 @@ export class CartographyEngine {
         return { kind: "label", id: lb.id, entity: lb };
       }
     }
-    // 3. Check stamps (topmost first)
+    // 3. Check stamps (topmost first, skipping hidden or locked groups!)
     const sorted = [...this.stamps].sort((a, b) => b.y - a.y);
     for (const st of sorted) {
+      if (!this.isStampVisible(st) || this.isStampLocked(st)) continue;
       const def = STAMP_BY_ID[st.stampId];
       if (!def) continue;
       const rx = def.baseWidth * st.scale * 0.44;
@@ -4097,10 +4270,11 @@ export class CartographyEngine {
     };
   }
 
-  exportPNGCanvas(scale = 2) {
+  exportPNGCanvas(scale = 2, useCrop = true) {
+    const crop = useCrop ? this.getCropRect() : null;
     const out = document.createElement("canvas");
-    out.width = this.mapW * scale;
-    out.height = this.mapH * scale;
+    out.width = Math.round((crop ? crop.w : this.mapW) * scale);
+    out.height = Math.round((crop ? crop.h : this.mapH) * scale);
     const octx = out.getContext("2d");
 
     // Temporarily render directly to export canvas
@@ -4112,10 +4286,14 @@ export class CartographyEngine {
 
     this.canvas = out;
     this.ctx = octx;
-    this.camera = { x: 0, y: 0, zoom: scale };
+    this.camera = crop
+      ? { x: -crop.x * scale, y: -crop.y * scale, zoom: scale }
+      : { x: 0, y: 0, zoom: scale };
     this.selectedEntity = null;
     this.brushPreview.visible = false;
+    this._isExporting = true;
     this.render();
+    this._isExporting = false;
 
     this.canvas = prevCanvas;
     this.ctx = prevCtx;
@@ -4158,6 +4336,8 @@ export class CartographyEngine {
       stamps: this.stamps,
       splines: this.splines,
       labels: this.labels,
+      plots: this.plots,
+      groups: this.groups,
     });
   }
 
@@ -4176,6 +4356,8 @@ export class CartographyEngine {
     this.stamps = data.stamps || [];
     this.splines = data.splines || [];
     this.labels = data.labels || [];
+    this.plots = data.plots || [];
+    if (Array.isArray(data.groups) && data.groups.length) this.groups = data.groups;
     clearStampCache();
     this.dirtyParchment = true;
     this.dirtyTerrain = true;
@@ -4193,5 +4375,481 @@ export class CartographyEngine {
       this.render();
     }
     this.pushHistory();
+  }
+
+  // ==========================================================================
+  // 6. v2.8.0 Royal Workshop: Object Groups, Plot Brush, Auto-Building Paths,
+  //    Live Weather FX, Tabletop Laser Pointer & Print/VTT Crop Box
+  // ==========================================================================
+
+  inferGroupForStamp(stampId) {
+    const def = STAMP_BY_ID[stampId];
+    const cat = def ? def.category : "props";
+    if (["cities", "settlements", "topdown", "tavern", "rural"].includes(cat)) return "buildings";
+    if (["forests", "mountains", "hills", "arctic"].includes(cat)) return "nature";
+    if (["military", "walls"].includes(cat)) return "walls";
+    return "props";
+  }
+
+  getStampGroupId(st) {
+    return st.groupId || this.inferGroupForStamp(st.stampId);
+  }
+
+  getGroup(id) {
+    return this.groups.find((g) => g.id === id) || null;
+  }
+
+  isStampVisible(st) {
+    const g = this.getGroup(this.getStampGroupId(st));
+    return g ? g.visible !== false : true;
+  }
+
+  isStampLocked(st) {
+    const g = this.getGroup(this.getStampGroupId(st));
+    return g ? Boolean(g.locked) : false;
+  }
+
+  addGroup(name) {
+    const clean = (name || "").trim();
+    if (!clean) return null;
+    const id = "grp_" + Math.random().toString(36).slice(2, 7);
+    const grp = { id, name: clean, visible: true, locked: false };
+    this.groups.push(grp);
+    this.activeGroupId = id;
+    return grp;
+  }
+
+  toggleGroupVisible(id) {
+    const g = this.getGroup(id);
+    if (!g) return;
+    g.visible = !g.visible;
+    this.render();
+  }
+
+  toggleGroupLocked(id) {
+    const g = this.getGroup(id);
+    if (!g) return;
+    g.locked = !g.locked;
+    if (g.locked && this.selectedEntity?.kind === "stamp") {
+      const st = this.stamps.find((s) => s.id === this.selectedEntity.id);
+      if (st && this.getStampGroupId(st) === id) this.selectedEntity = null;
+    }
+    this.render();
+  }
+
+  deleteGroup(id) {
+    if (["buildings", "nature", "walls", "props"].includes(id)) return false;
+    this.groups = this.groups.filter((g) => g.id !== id);
+    for (const st of this.stamps) {
+      if (st.groupId === id) delete st.groupId;
+    }
+    if (this.activeGroupId === id) this.activeGroupId = null;
+    this.render();
+    return true;
+  }
+
+  _pointInPoly(x, y, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y;
+      const intersect = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-6) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  populatePlot(plot, reseed = false) {
+    if (!plot || !plot.points || plot.points.length < 3) return 0;
+    if (reseed) plot.seed = Math.floor(Math.random() * 899999 + 100000);
+    // Remove previous stamps owned by this plot
+    if (Array.isArray(plot.stampIds) && plot.stampIds.length) {
+      const oldSet = new Set(plot.stampIds);
+      this.stamps = this.stamps.filter((s) => !oldSet.has(s.id));
+    }
+    plot.stampIds = [];
+
+    const rng = new SeededRNG(plot.seed || 4207);
+    const xs = plot.points.map((p) => p.x);
+    const ys = plot.points.map((p) => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const area = Math.max(1000, (maxX - minX) * (maxY - minY) * 0.65);
+
+    const pools = {
+      forest: {
+        ids: ["nb_forest_pine", "nb_forest_oak", "for_mossy_glade", "for_autumn_maple", "for_tuscan_cypress", "for_bamboo_grove"],
+        scale: [0.30, 0.44], minDist: 42, groupId: "nature", avoidWater: true,
+      },
+      market: {
+        ids: ["td_market_stalls", "td_plaza_fountain", "td_tavern_inn", "td_terraced_houses", "td_blacksmith_forge", "nb_topdown_pavilion"],
+        scale: [0.28, 0.38], minDist: 50, groupId: "buildings", avoidWater: true,
+      },
+      farm: {
+        ids: ["rur_wheat_fields", "rur_apple_orchard", "rur_sheep_pasture", "rur_hillside_vineyard", "td_timber_windmill", "td_peasant_farm"],
+        scale: [0.30, 0.42], minDist: 64, groupId: "buildings", avoidWater: true,
+      },
+      town: {
+        ids: ["td_terraced_houses", "td_tavern_inn", "td_blacksmith_forge", "td_city_stables", "td_noble_garden", "nb_city_block", "nb_topdown_cottage"],
+        scale: [0.27, 0.37], minDist: 46, groupId: "buildings", avoidWater: true,
+      },
+      lake: {
+        ids: ["nau_fishing_trawler", "nb_longship", "for_reed_marsh"],
+        scale: [0.24, 0.34], minDist: 88, groupId: "props", avoidWater: false,
+      },
+    };
+    const cfg = pools[plot.kind] || pools.forest;
+    const poolDefs = cfg.ids.map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    if (!poolDefs.length) return 0;
+
+    const density = plot.density || 1.0;
+    const target = Math.max(3, Math.min(48, Math.round((area / (cfg.minDist * cfg.minDist * 1.45)) * density)));
+    const placed = [];
+    for (let tries = 0; tries < target * 14 && placed.length < target; tries++) {
+      const px = rng.range(minX + 12, maxX - 12);
+      const py = rng.range(minY + 12, maxY - 12);
+      if (!this._pointInPoly(px, py, plot.points)) continue;
+      if (cfg.avoidWater && this.studioMode !== "dungeon" && this.sampleHeight(px, py) <= this.seaLevel + 0.01) continue;
+      if (placed.some((p) => Math.hypot(p.x - px, p.y - py) < cfg.minDist)) continue;
+      const def = rng.pick(poolDefs);
+      const st = {
+        id: `plt_${plot.id}_${placed.length}_${Math.random().toString(36).slice(2, 5)}`,
+        stampId: def.id,
+        x: px,
+        y: py,
+        scale: rng.range(cfg.scale[0], cfg.scale[1]),
+        rotation: plot.kind === "forest" || plot.kind === "lake" ? 0 : rng.pick([0, 90, -90, 180]),
+        flipX: rng.next() > 0.5,
+        opacity: 1,
+        groupId: this.addNewToActiveGroup && this.activeGroupId ? this.activeGroupId : cfg.groupId,
+        plotId: plot.id,
+      };
+      this.stamps.push(st);
+      plot.stampIds.push(st.id);
+      placed.push({ x: px, y: py });
+    }
+    this.lastPlotId = plot.id;
+    return placed.length;
+  }
+
+  rerollPlot(plotId) {
+    const targetId = plotId || this.lastPlotId || (this.plots.length ? this.plots[this.plots.length - 1].id : null);
+    const plot = this.plots.find((p) => p.id === targetId);
+    if (!plot) return 0;
+    const n = this.populatePlot(plot, true);
+    this.pushHistory();
+    this.render();
+    return n;
+  }
+
+  detachPlot(plotId) {
+    const targetId = plotId || this.lastPlotId || (this.plots.length ? this.plots[this.plots.length - 1].id : null);
+    const idx = this.plots.findIndex((p) => p.id === targetId);
+    if (idx < 0) return false;
+    const plot = this.plots[idx];
+    for (const st of this.stamps) {
+      if (st.plotId === plot.id) delete st.plotId;
+    }
+    this.plots.splice(idx, 1);
+    this.lastPlotId = this.plots.length ? this.plots[this.plots.length - 1].id : null;
+    this.pushHistory();
+    this.render();
+    return true;
+  }
+
+  drawPlots(ctx) {
+    const theme = this.theme;
+    const [smR, smG, smB] = theme.seaMid;
+    const [ssR, ssG, ssB] = theme.seaShallow;
+    for (const pl of this.plots) {
+      if (!pl.points || pl.points.length < 3) continue;
+      if (pl.kind === "lake") {
+        ctx.save();
+        ctx.beginPath();
+        pl.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${Math.round(ssR * 0.55 + smR * 0.45)}, ${Math.round(ssG * 0.55 + smG * 0.45)}, ${Math.round(ssB * 0.55 + smB * 0.45)}, 0.88)`;
+        ctx.fill();
+        ctx.strokeStyle = theme.coastInk || "rgba(38,28,18,0.65)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.strokeStyle = theme.rippleColor || "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([8, 6]);
+        ctx.stroke();
+        ctx.restore();
+      } else if (!this._isExporting && pl.id === this.lastPlotId) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(245, 196, 81, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        pl.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // Live polygon being traced right now
+    if (!this._isExporting && this.activePlot && this.activePlot.points.length >= 1) {
+      const pts = this.activePlot.points;
+      ctx.save();
+      ctx.fillStyle = "rgba(245, 196, 81, 0.12)";
+      ctx.strokeStyle = "#F5C451";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      if (this.hoverPos) ctx.lineTo(this.hoverPos.x, this.hoverPos.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const p of pts) {
+        ctx.fillStyle = "#F5C451";
+        ctx.strokeStyle = "#18130c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  populateBuildingsAlongSpline(sp) {
+    if (!sp || !sp.points || sp.points.length < 2) return 0;
+    const housePool = [
+      "td_terraced_houses", "td_tavern_inn", "td_blacksmith_forge",
+      "td_city_stables", "nb_city_block", "nb_topdown_cottage",
+    ].map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    if (!housePool.length) return 0;
+
+    const rng = new SeededRNG(Math.floor(Math.random() * 999999));
+    let count = 0;
+    const pts = sp.points;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 42) continue;
+      const ang = Math.atan2(dy, dx);
+      const deg = Math.round((ang * 180) / Math.PI);
+      const nx = -Math.sin(ang), ny = Math.cos(ang);
+      const steps = Math.max(1, Math.floor(dist / 54));
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps;
+        const bx = a.x + dx * t;
+        const by = a.y + dy * t;
+        for (const side of [-1, 1]) {
+          if (rng.next() < 0.22) continue;
+          const off = rng.range(28, 38) * side;
+          const sx = bx + nx * off;
+          const sy = by + ny * off;
+          if (this.studioMode !== "dungeon" && this.sampleHeight(sx, sy) <= this.seaLevel + 0.02) continue;
+          if (this.stamps.some((e) => Math.hypot(e.x - sx, e.y - sy) < 34)) continue;
+          const def = rng.pick(housePool);
+          this.stamps.push({
+            id: `rd_b_${Date.now()}_${count}_${Math.random().toString(36).slice(2, 5)}`,
+            stampId: def.id,
+            x: sx, y: sy,
+            scale: rng.range(0.28, 0.36),
+            rotation: deg,
+            flipX: side < 0,
+            opacity: 1,
+            groupId: this.addNewToActiveGroup && this.activeGroupId ? this.activeGroupId : "buildings",
+          });
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  _ensureWeatherParticles() {
+    const type = this.settings.weatherType || "none";
+    if (type === "none") { this.weatherParticles = []; return; }
+    const intensity = this.settings.weatherIntensity ?? 0.55;
+    const desired = type === "clouds"
+      ? Math.max(4, Math.round(intensity * 10))
+      : type === "embers"
+        ? Math.max(18, Math.round(intensity * 70))
+        : Math.max(45, Math.round(intensity * 220));
+    while (this.weatherParticles.length < desired) {
+      this.weatherParticles.push({
+        x: Math.random() * this.mapW,
+        y: Math.random() * this.mapH,
+        r: type === "clouds" ? 90 + Math.random() * 140 : type === "snow" ? 1.8 + Math.random() * 3.4 : 1.5 + Math.random() * 2.5,
+        vy: type === "rain" ? 10 + Math.random() * 6 : type === "snow" ? 0.9 + Math.random() * 1.4 : type === "embers" ? -(0.6 + Math.random() * 1.1) : 0.15,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    if (this.weatherParticles.length > desired) this.weatherParticles.length = desired;
+  }
+
+  tickAnimation() {
+    let needsMore = false;
+    const type = this.settings.weatherType || "none";
+    if (type !== "none") {
+      needsMore = true;
+      this._ensureWeatherParticles();
+      const wind = (this.settings.weatherWind ?? 0.25) * (type === "rain" ? 4.5 : type === "clouds" ? 1.8 : 1.4);
+      for (const p of this.weatherParticles) {
+        p.phase += 0.035;
+        p.x += wind + (type === "snow" || type === "embers" ? Math.sin(p.phase) * 0.6 : 0);
+        p.y += p.vy;
+        if (p.x > this.mapW + 160) p.x = -150;
+        if (p.x < -160) p.x = this.mapW + 150;
+        if (p.y > this.mapH + 40) { p.y = -20; p.x = Math.random() * this.mapW; }
+        if (p.y < -40) { p.y = this.mapH + 20; p.x = Math.random() * this.mapW; }
+      }
+    }
+    if (this.laserTrail.length > 0) {
+      const now = performance.now();
+      this.laserTrail = this.laserTrail.filter((pt) => now - pt.t < 750);
+      if (this.laserTrail.length > 0 || this.laserActive) needsMore = true;
+    }
+    return needsMore;
+  }
+
+  drawWeatherFX(ctx) {
+    const type = this.settings.weatherType || "none";
+    if (type === "none") return;
+    this._ensureWeatherParticles();
+    const wind = this.settings.weatherWind ?? 0.25;
+    ctx.save();
+    if (type === "snow") {
+      for (const p of this.weatherParticles) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.shadowColor = "rgba(40, 72, 110, 0.35)";
+        ctx.shadowBlur = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (type === "rain") {
+      ctx.strokeStyle = "rgba(204, 228, 248, 0.56)";
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = "round";
+      for (const p of this.weatherParticles) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + wind * 8, p.y + 18);
+        ctx.stroke();
+      }
+    } else if (type === "clouds") {
+      for (const p of this.weatherParticles) {
+        const g = ctx.createRadialGradient(p.x, p.y, p.r * 0.1, p.x, p.y, p.r);
+        g.addColorStop(0, "rgba(26, 34, 48, 0.18)");
+        g.addColorStop(0.55, "rgba(255, 252, 242, 0.10)");
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.r * 1.45, p.r * 0.78, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (type === "embers") {
+      for (const p of this.weatherParticles) {
+        const glow = 0.55 + 0.45 * Math.sin(p.phase * 2.2);
+        ctx.fillStyle = `rgba(255, 198, 76, ${glow.toFixed(2)})`;
+        ctx.shadowColor = "rgba(255, 110, 28, 0.85)";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  pushLaserPoint(mapX, mapY) {
+    this.laserTrail.push({ x: mapX, y: mapY, t: performance.now() });
+    if (this.laserTrail.length > 40) this.laserTrail.shift();
+  }
+
+  drawLaserPointer(ctx) {
+    const now = performance.now();
+    const pts = this.laserTrail.filter((p) => now - p.t < 750);
+    if (!pts.length) return;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const age = 1 - (now - b.t) / 750;
+      ctx.strokeStyle = `rgba(255, 58, 48, ${(age * 0.82).toFixed(2)})`;
+      ctx.lineWidth = Math.max(1.5, age * 7);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    const tip = pts[pts.length - 1];
+    const pulse = 1 + 0.18 * Math.sin(now * 0.015);
+    ctx.shadowColor = "rgba(255, 52, 42, 0.95)";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#FF3A30";
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, 7 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FFF5D6";
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  getCropRect() {
+    const preset = this.settings.cropPreset || "none";
+    if (preset === "none") return null;
+    const ratios = {
+      a4_portrait: { r: 210 / 297, label: "A4 Portrait (Print)" },
+      a4_landscape: { r: 297 / 210, label: "A4 Landscape (Print)" },
+      letter_landscape: { r: 11 / 8.5, label: "US Letter Landscape" },
+      vtt_16_9: { r: 16 / 9, label: "Digital VTT (16:9)" },
+      square_vtt: { r: 1.0, label: "Square Battlemap (1:1)" },
+    };
+    const spec = ratios[preset];
+    if (!spec) return null;
+    const pad = 44;
+    const maxW = this.mapW - pad * 2;
+    const maxH = this.mapH - pad * 2;
+    let w = maxW, h = w / spec.r;
+    if (h > maxH) { h = maxH; w = h * spec.r; }
+    return {
+      x: Math.round((this.mapW - w) * 0.5),
+      y: Math.round((this.mapH - h) * 0.5),
+      w: Math.round(w),
+      h: Math.round(h),
+      label: spec.label,
+    };
+  }
+
+  drawCropOverlay(ctx) {
+    const c = this.getCropRect();
+    if (!c) return;
+    ctx.save();
+    // Dim outside crop area
+    ctx.fillStyle = "rgba(8, 10, 14, 0.44)";
+    ctx.fillRect(0, 0, this.mapW, c.y);
+    ctx.fillRect(0, c.y + c.h, this.mapW, this.mapH - (c.y + c.h));
+    ctx.fillRect(0, c.y, c.x, c.h);
+    ctx.fillRect(c.x + c.w, c.y, this.mapW - (c.x + c.w), c.h);
+    // Dashed golden export border
+    ctx.strokeStyle = "#F5C451";
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([10, 6]);
+    ctx.strokeRect(c.x, c.y, c.w, c.h);
+    ctx.setLineDash([]);
+    // Top badge
+    const badge = `EXPORT CROP: ${c.label} (${c.w * 2}×${c.h * 2}px @2x)`;
+    ctx.font = "700 12px 'Inter', sans-serif";
+    const tw = ctx.measureText(badge).width + 20;
+    ctx.fillStyle = "rgba(18, 15, 11, 0.90)";
+    ctx.fillRect(c.x + 8, c.y + 8, tw, 24);
+    ctx.strokeStyle = "#F5C451";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(c.x + 8, c.y + 8, tw, 24);
+    ctx.fillStyle = "#F5C451";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(badge, c.x + 18, c.y + 20);
+    ctx.restore();
   }
 }

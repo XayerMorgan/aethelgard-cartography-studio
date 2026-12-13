@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aethelgard Cartography Studio v2.7.1 — Fantasy Mapmaker</title>
+  <title>Aethelgard Cartography Studio v2.8.0 — Fantasy Mapmaker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
           <h1>AETHELGARD</h1>
-          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.7.1</span>
+          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.8.0</span>
         </div>
         <span>Cartography Studio</span>
       </div>
@@ -133,6 +133,13 @@
         <span class="rail-key">K</span><span class="rail-ico">⬡</span><span class="rail-lbl">Border</span>
       </button>
       <div class="rail-divider"></div>
+      <button class="rail-btn rail-gold" data-tool="plot" title="Interactive Plot Brush — Trace a polygon to auto-fill Forests, Markets, Farms or Lakes (G) · Press Tab to re-roll">
+        <span class="rail-key">G</span><span class="rail-ico">⬢</span><span class="rail-lbl">Plot</span>
+      </button>
+      <button class="rail-btn rail-gold" data-tool="wallpath" title="Architectural Path Brush — Draw Stone Walls with Bastion Towers, Palisades or Building-Lined Avenues (W)">
+        <span class="rail-key">W</span><span class="rail-ico">🏰</span><span class="rail-lbl">Wall</span>
+      </button>
+      <div class="rail-divider"></div>
       <button class="rail-btn rail-crimson" data-tool="eraser" title="Erase Stamps & Labels (E)">
         <span class="rail-key">E</span><span class="rail-ico">🧹</span><span class="rail-lbl">Erase</span>
       </button>
@@ -192,6 +199,45 @@
         <div class="section-card">
           <div class="section-title"><span>Watercolor Biome Washes</span></div>
           <div class="biome-grid" id="biomeGrid"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Interactive Plot Brush (Auto-Fill)</span></div>
+          <p class="helper-copy" style="font-size:11px;">Choose <strong>Plot (G)</strong>, click corners on the map, then <strong>Double-Click / Right-Click / Enter</strong> to auto-fill!</p>
+          <div class="field">
+            <label for="plotKindSelect">Plot Biome / District Preset</label>
+            <select id="plotKindSelect">
+              <option value="forest">🌲 Forest Grove Plot (Auto-Trees)</option>
+              <option value="town">🏘 Medieval Town Quarter</option>
+              <option value="market">🎪 Market District &amp; Stalls</option>
+              <option value="farm">🌾 Rural Farmstead &amp; Orchards</option>
+              <option value="lake">💧 Organic Lake / Pond Plot</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="rngPlotDensity">Fill Density</label><strong id="valPlotDensity" class="val-readout">100%</strong></div>
+            <input type="range" id="rngPlotDensity" min="0.4" max="1.8" step="0.1" value="1.0" />
+          </div>
+          <div class="field-row">
+            <button class="btn btn-sm" id="btnPlotReroll" style="flex:1;justify-content:center;" title="Randomize the last Plot (Hotkey: Tab)">🎲 Re-Roll (Tab)</button>
+            <button class="btn btn-sm" id="btnPlotDetach" style="flex:1;justify-content:center;" title="Convert Plot objects into free editable stamps">✂ Detach All</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Wall &amp; Architectural Path Brush</span></div>
+          <p class="helper-copy" style="font-size:11px;">Choose <strong>Wall (W)</strong> and click-drag or click points. Hold <strong>Shift</strong> on release to auto-line buildings!</p>
+          <div class="field">
+            <label for="wallPathTypeSelect">Path Architecture Style</label>
+            <select id="wallPathTypeSelect">
+              <option value="wall_stone">🏰 Stone Curtain Wall + Auto-Towers</option>
+              <option value="wall_palisade">🪵 Timber Palisade + Watchtowers</option>
+              <option value="fence_hedge">🌿 Stone Hedge / Estate Fence</option>
+              <option value="avenue_buildings">🛣 Cobblestone Avenue + Auto-Buildings</option>
+            </select>
+          </div>
+          <label class="toggle-row"><span>Closed Loop (Auto-Close Wall Ring)</span><input type="checkbox" id="chkWallClosed" /></label>
+          <label class="toggle-row"><span>Auto-Line Houses Along Path</span><input type="checkbox" id="chkWallAutoBuild" /></label>
         </div>
 
         <div class="section-card">
@@ -378,6 +424,7 @@
         <span>Stamps: <strong id="hudStamps">0</strong></span>
         <button class="hud-pill-btn active" id="btnHudToggleObjects" title="Toggle Objects / Stamps Layer ON or OFF (Clean Rooms / Terrain View)">👁 Objects: ON</button>
         <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)">🛡 View: DM</button>
+        <button class="hud-pill-btn" id="btnHudLaser" title="Toggle Tabletop / VTT Spectator Laser Pointer">🔴 Laser: OFF</button>
         <span>Space+Drag: Pan</span>
       </div>
     </section>
@@ -475,6 +522,10 @@
               <option value="river">Tapered Painted River</option>
               <option value="road">Dashed Imperial Road</option>
               <option value="border">Political Realm Border</option>
+              <option value="wall_stone">Stone Curtain Wall + Auto-Towers</option>
+              <option value="wall_palisade">Timber Palisade + Watchtowers</option>
+              <option value="fence_hedge">Stone Hedge / Estate Fence</option>
+              <option value="avenue_buildings">Cobblestone Avenue</option>
             </select>
           </div>
           <div class="field">
@@ -619,6 +670,63 @@
             <button class="btn btn-sm" id="btnRunAudit" style="flex:1;justify-content:center;">🔍 Re-Audit</button>
             <button class="btn btn-primary btn-sm" id="btnAutoRepair" style="flex:1;justify-content:center;">⚡ Auto-Repair</button>
           </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">
+            <span>Object Groups &amp; Folders</span>
+          </div>
+          <div id="groupList" style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;"></div>
+          <div class="field-row">
+            <input type="text" id="inpNewGroup" placeholder="New group name (e.g. Harbor)..." style="flex:1;" />
+            <button class="btn btn-sm" id="btnAddGroup">+ Add</button>
+          </div>
+          <label class="toggle-row" style="margin-top:6px;"><span>Assign New Stamps to Active Group</span><input type="checkbox" id="chkAddNewToGroup" /></label>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Live Weather &amp; Atmosphere FX</span></div>
+          <div class="field">
+            <label for="weatherTypeSelect">Weather Effect</label>
+            <select id="weatherTypeSelect">
+              <option value="none">☀ Clear Skies (Off)</option>
+              <option value="snow">❄ Falling Snowflakes</option>
+              <option value="rain">🌧 Gentle Storm Rain</option>
+              <option value="clouds">☁ Drifting Cloud Shadows</option>
+              <option value="embers">✨ Glowing Fireflies / Embers</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngWeatherInt">Intensity</label><strong id="valWeatherInt" class="val-readout">55%</strong></div>
+              <input type="range" id="rngWeatherInt" min="0.15" max="1.0" step="0.05" value="0.55" />
+            </div>
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngWeatherWind">Wind</label><strong id="valWeatherWind" class="val-readout">+25%</strong></div>
+              <input type="range" id="rngWeatherWind" min="-1.0" max="1.0" step="0.05" value="0.25" />
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;gap:8px;margin-top:4px;">
+            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Sun Wash <input type="color" id="inpSunTint" value="#ffdf9e" style="width:28px;height:22px;padding:0;border:none;background:none;" /></label>
+            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Water Tint <input type="color" id="inpWaterTint" value="#3c7da6" style="width:28px;height:22px;padding:0;border:none;background:none;" /></label>
+            <button class="btn btn-sm" id="btnResetTints" title="Clear custom tints">Reset</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Print &amp; VTT Export Crop Box</span></div>
+          <div class="field">
+            <label for="cropPresetSelect">Export Area Frame</label>
+            <select id="cropPresetSelect">
+              <option value="none">Full Atlas (3200×2000 @2x)</option>
+              <option value="a4_portrait">📄 A4 Portrait (Print)</option>
+              <option value="a4_landscape">📄 A4 Landscape (Print)</option>
+              <option value="letter_landscape">📄 US Letter Landscape</option>
+              <option value="vtt_16_9">🖥 Digital VTT Widescreen (16:9)</option>
+              <option value="square_vtt">⚔ Square Battlemap (1:1)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnExportCroppedPng" style="width:100%;justify-content:center;">📷 Export Cropped PNG (@2x)</button>
         </div>
 
         <div class="section-card">

@@ -68,6 +68,8 @@ const TOOL_LABELS = {
   river: "Tapered River",
   road: "Imperial Road",
   border: "Realm Border",
+  plot: "Plot Brush (Click Corners)",
+  wallpath: "Wall & Path Brush",
   eraser: "Eraser",
 };
 
@@ -81,6 +83,8 @@ const TOOL_HOTKEYS = {
   r: "river",
   p: "road",
   k: "border",
+  g: "plot",
+  w: "wallpath",
   e: "eraser",
 };
 
@@ -124,10 +128,13 @@ function setTool(toolName) {
   engine.brushPreview.visible = ["land_raise", "land_lower", "biome_paint", "eraser"].includes(toolName);
   engine.brushPreview.radius = uiState.brushRadius;
 
-  if (["land_raise", "land_lower", "biome_paint", "river", "road", "border"].includes(toolName)) {
+  if (["land_raise", "land_lower", "biome_paint", "river", "road", "border", "plot", "wallpath"].includes(toolName)) {
     switchLeftTab("terrain");
   } else if (toolName === "stamp") {
     switchLeftTab("stamps");
+  }
+  if (toolName !== "plot" && engine.activePlot) {
+    engine.activePlot = null;
   }
 
   canvas.style.cursor = toolName === "select" ? "default" : toolName === "label" ? "text" : "crosshair";
@@ -725,9 +732,11 @@ function placeStampAt(x, y) {
     rotation: 0,
     flipX,
     opacity: 1,
+    ...(engine.addNewToActiveGroup && engine.activeGroupId ? { groupId: engine.activeGroupId } : {}),
   });
   atelierAudio.playSfx("stamp", 130);
   updateHud();
+  if (typeof window.__renderGroupList === "function") window.__renderGroupList();
 }
 
 function updateHud() {
@@ -748,6 +757,10 @@ function updateHud() {
 }
 
 canvas.addEventListener("dblclick", (e) => {
+  if (uiState.tool === "plot" && engine.activePlot && engine.activePlot.points.length >= 3) {
+    finishActivePlot();
+    return;
+  }
   const pos = engine.screenToMap(e.clientX, e.clientY);
   const hit = engine.hitTest(pos.x, pos.y);
   if (hit && hit.kind === "label") {
@@ -763,6 +776,27 @@ canvas.addEventListener("dblclick", (e) => {
     engine.render();
   }
 });
+
+canvas.addEventListener("contextmenu", (e) => {
+  if (uiState.tool === "plot" && engine.activePlot) {
+    e.preventDefault();
+    if (engine.activePlot.points.length >= 3) finishActivePlot();
+    else { engine.activePlot = null; engine.render(); }
+  }
+});
+
+function finishActivePlot() {
+  const pl = engine.activePlot;
+  if (!pl || pl.points.length < 3) { engine.activePlot = null; engine.render(); return; }
+  engine.activePlot = null;
+  engine.plots.push(pl);
+  engine.populatePlot(pl, false);
+  engine.pushHistory();
+  updateHud();
+  if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+  atelierAudio.playSfx("chime", 180);
+  engine.render();
+}
 
 canvas.addEventListener("pointerdown", (e) => {
   if (uiState.inlineEditTarget) commitInlineTextEditor();
@@ -791,13 +825,37 @@ canvas.addEventListener("pointerdown", (e) => {
   } else if (uiState.tool === "biome_paint") {
     engine.paintBiome(pos.x, pos.y, uiState.brushRadius, uiState.activeBiome);
     engine.render();
-  } else if (["river", "road", "border"].includes(uiState.tool)) {
+  } else if (["river", "road", "border", "wallpath"].includes(uiState.tool)) {
+    const isWall = uiState.tool === "wallpath";
+    const spType = isWall ? (el("wallPathTypeSelect")?.value || "wall_stone") : uiState.tool;
+    const spWidth = spType === "wall_stone" ? 11 : spType === "avenue_buildings" ? 11 : spType === "wall_palisade" ? 8 : spType === "fence_hedge" ? 6 : uiState.tool === "river" ? 5.5 : uiState.tool === "border" ? 3.2 : 2.2;
     engine.activeSpline = {
       id: `sp_${Date.now()}`,
-      type: uiState.tool,
+      type: spType,
       points: [pos],
-      width: uiState.tool === "river" ? 5.5 : uiState.tool === "border" ? 3.2 : 2.2,
+      width: spWidth,
+      closed: isWall ? Boolean(el("chkWallClosed")?.checked) : false,
     };
+    engine.render();
+  } else if (uiState.tool === "plot") {
+    if (!engine.activePlot) {
+      engine.activePlot = {
+        id: `plot_${Date.now()}`,
+        kind: el("plotKindSelect")?.value || "forest",
+        points: [pos],
+        seed: Math.floor(Math.random() * 899999 + 100000),
+        density: parseFloat(el("rngPlotDensity")?.value || "1.0"),
+        stampIds: [],
+      };
+    } else {
+      const first = engine.activePlot.points[0];
+      if (engine.activePlot.points.length >= 3 && Math.hypot(pos.x - first.x, pos.y - first.y) < 22 / Math.max(0.3, engine.camera.zoom)) {
+        finishActivePlot();
+      } else {
+        engine.activePlot.points.push(pos);
+      }
+    }
+    uiState.isPointerDown = false;
     engine.render();
   } else if (uiState.tool === "label") {
     const hit = engine.hitTest(pos.x, pos.y);
@@ -842,6 +900,11 @@ canvas.addEventListener("pointermove", (e) => {
   const pos = engine.screenToMap(e.clientX, e.clientY);
   engine.hoverPos = pos;
 
+  if (engine.laserActive) {
+    engine.pushLaserPoint(pos.x, pos.y);
+    if (typeof window.__ensureAnimLoop === "function") window.__ensureAnimLoop();
+  }
+
   if (uiState.isPanning) {
     const dpr = window.devicePixelRatio || 1;
     engine.camera.x += (e.clientX - uiState.lastPan.x) * dpr;
@@ -852,7 +915,7 @@ canvas.addEventListener("pointermove", (e) => {
   }
 
   if (!uiState.isPointerDown) {
-    if (engine.brushPreview.visible) engine.render();
+    if (engine.brushPreview.visible || engine.activePlot) engine.render();
     return;
   }
 
@@ -930,10 +993,20 @@ canvas.addEventListener("pointermove", (e) => {
   }
 });
 
-canvas.addEventListener("pointerup", () => {
+canvas.addEventListener("pointerup", (e) => {
   if (uiState.isPanning) { uiState.isPanning = false; return; }
   if (engine.activeSpline) {
-    if (engine.activeSpline.points.length >= 2) engine.splines.push(engine.activeSpline);
+    const sp = engine.activeSpline;
+    if (sp.points.length >= 2) {
+      engine.splines.push(sp);
+      const shouldLine = sp.type === "avenue_buildings"
+        || (uiState.tool === "wallpath" && el("chkWallAutoBuild")?.checked)
+        || (e.shiftKey && ["road", "avenue_buildings", "wall_stone"].includes(sp.type));
+      if (shouldLine) {
+        engine.populateBuildingsAlongSpline(sp);
+        if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+      }
+    }
     engine.activeSpline = null;
     engine.pushHistory();
     updateHud();
@@ -1000,6 +1073,18 @@ window.addEventListener("keydown", (e) => {
     if (engine.redo()) syncUiFromEngine();
   } else if (e.key === "Delete" || e.key === "Backspace") {
     deleteSelected();
+  } else if (e.key === "Tab" && engine.plots.length > 0) {
+    e.preventDefault();
+    engine.rerollPlot();
+    updateHud();
+    if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+    atelierAudio.playSfx("chime", 160);
+  } else if (e.key === "Enter" && engine.activePlot && engine.activePlot.points.length >= 3) {
+    e.preventDefault();
+    finishActivePlot();
+  } else if (e.key === "Escape" && engine.activePlot) {
+    engine.activePlot = null;
+    engine.render();
   } else if (e.key === "[" && engine.selectedEntity?.kind === "stamp") {
     el("qbSmaller")?.click();
   } else if (e.key === "]" && engine.selectedEntity?.kind === "stamp") {
@@ -1825,6 +1910,174 @@ function initControls() {
     engine.dirtyTerrain = true;
     engine.render();
   };
+
+  // v2.8.0 Royal Workshop: Lightweight Animation Loop (only runs when Weather or Laser is active!)
+  let animRafId = null;
+  const ensureAnimLoop = () => {
+    if (animRafId) return;
+    const step = () => {
+      const keepGoing = engine.tickAnimation();
+      engine.render();
+      if (keepGoing) {
+        animRafId = requestAnimationFrame(step);
+      } else {
+        animRafId = null;
+      }
+    };
+    animRafId = requestAnimationFrame(step);
+  };
+  window.__ensureAnimLoop = ensureAnimLoop;
+
+  // 1. Plot Brush controls
+  if (el("rngPlotDensity")) {
+    el("rngPlotDensity").oninput = (e) => {
+      if (el("valPlotDensity")) el("valPlotDensity").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+    };
+  }
+  if (el("btnPlotReroll")) {
+    el("btnPlotReroll").onclick = () => {
+      const n = engine.rerollPlot();
+      updateHud();
+      renderGroupList();
+      if (n > 0) atelierAudio.playSfx("chime", 160);
+    };
+  }
+  if (el("btnPlotDetach")) {
+    el("btnPlotDetach").onclick = () => {
+      if (engine.detachPlot()) {
+        updateHud();
+        renderGroupList();
+        atelierAudio.playSfx("click", 120);
+      }
+    };
+  }
+
+  // 2. Object Groups / Layer Folders
+  const renderGroupList = () => {
+    const box = el("groupList");
+    if (!box) return;
+    box.innerHTML = "";
+    for (const g of engine.groups) {
+      const count = engine.stamps.filter((s) => engine.getStampGroupId(s) === g.id).length;
+      const isAct = engine.activeGroupId === g.id;
+      const row = document.createElement("div");
+      row.style.cssText = `display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:7px;background:${isAct ? "rgba(214,181,110,0.16)" : "rgba(255,255,255,0.03)"};border:1px solid ${isAct ? "rgba(214,181,110,0.55)" : "rgba(255,255,255,0.08)"};cursor:pointer;`;
+      row.onclick = () => { engine.activeGroupId = isAct ? null : g.id; renderGroupList(); };
+
+      const eyeBtn = document.createElement("button");
+      eyeBtn.className = "btn btn-sm";
+      eyeBtn.style.cssText = "padding:2px 6px;font-size:11px;";
+      eyeBtn.textContent = g.visible ? "👁" : "🚫";
+      eyeBtn.title = g.visible ? "Hide Group" : "Show Group";
+      eyeBtn.onclick = (ev) => { ev.stopPropagation(); engine.toggleGroupVisible(g.id); renderGroupList(); };
+
+      const lockBtn = document.createElement("button");
+      lockBtn.className = "btn btn-sm";
+      lockBtn.style.cssText = "padding:2px 6px;font-size:11px;";
+      lockBtn.textContent = g.locked ? "🔒" : "🔓";
+      lockBtn.title = g.locked ? "Unlock Group" : "Lock Group (Prevent Editing)";
+      lockBtn.onclick = (ev) => { ev.stopPropagation(); engine.toggleGroupLocked(g.id); renderGroupList(); };
+
+      const nameEl = document.createElement("span");
+      nameEl.style.cssText = "flex:1;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+      nameEl.textContent = `${g.name} (${count})`;
+
+      row.append(eyeBtn, lockBtn, nameEl);
+      if (!["buildings", "nature", "walls", "props"].includes(g.id)) {
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn btn-sm";
+        delBtn.style.cssText = "padding:2px 5px;font-size:10px;";
+        delBtn.textContent = "✕";
+        delBtn.title = "Delete Custom Group";
+        delBtn.onclick = (ev) => { ev.stopPropagation(); engine.deleteGroup(g.id); renderGroupList(); };
+        row.appendChild(delBtn);
+      }
+      box.appendChild(row);
+    }
+  };
+  window.__renderGroupList = renderGroupList;
+  renderGroupList();
+
+  if (el("btnAddGroup")) {
+    el("btnAddGroup").onclick = () => {
+      const inp = el("inpNewGroup");
+      if (inp && engine.addGroup(inp.value)) {
+        inp.value = "";
+        renderGroupList();
+      }
+    };
+  }
+  if (el("chkAddNewToGroup")) {
+    el("chkAddNewToGroup").onchange = (e) => { engine.addNewToActiveGroup = e.target.checked; };
+  }
+
+  // 3. Live Weather & Atmosphere FX
+  if (el("weatherTypeSelect")) {
+    el("weatherTypeSelect").onchange = (e) => {
+      engine.settings.weatherType = e.target.value;
+      engine.weatherParticles = [];
+      if (engine.settings.weatherType !== "none") ensureAnimLoop();
+      else engine.render();
+    };
+  }
+  if (el("rngWeatherInt")) {
+    el("rngWeatherInt").oninput = (e) => {
+      engine.settings.weatherIntensity = parseFloat(e.target.value);
+      if (el("valWeatherInt")) el("valWeatherInt").textContent = `${Math.round(engine.settings.weatherIntensity * 100)}%`;
+    };
+  }
+  if (el("rngWeatherWind")) {
+    el("rngWeatherWind").oninput = (e) => {
+      engine.settings.weatherWind = parseFloat(e.target.value);
+      const pct = Math.round(engine.settings.weatherWind * 100);
+      if (el("valWeatherWind")) el("valWeatherWind").textContent = `${pct >= 0 ? "+" : ""}${pct}%`;
+    };
+  }
+  if (el("inpSunTint")) {
+    el("inpSunTint").oninput = (e) => { engine.settings.sunlightTint = e.target.value; engine.render(); };
+  }
+  if (el("inpWaterTint")) {
+    el("inpWaterTint").oninput = (e) => { engine.settings.waterTint = e.target.value; engine.render(); };
+  }
+  if (el("btnResetTints")) {
+    el("btnResetTints").onclick = () => {
+      engine.settings.sunlightTint = "";
+      engine.settings.waterTint = "";
+      engine.render();
+    };
+  }
+
+  // 4. Tabletop / Spectator Laser Pointer
+  if (el("btnHudLaser")) {
+    el("btnHudLaser").onclick = () => {
+      engine.laserActive = !engine.laserActive;
+      const b = el("btnHudLaser");
+      b.classList.toggle("active", engine.laserActive);
+      b.textContent = engine.laserActive ? "🔴 Laser: ON" : "🔴 Laser: OFF";
+      if (engine.laserActive) ensureAnimLoop();
+      else { engine.laserTrail = []; engine.render(); }
+    };
+  }
+
+  // 5. Print & Digital VTT Export Crop Box
+  if (el("cropPresetSelect")) {
+    el("cropPresetSelect").onchange = (e) => {
+      engine.settings.cropPreset = e.target.value;
+      engine.render();
+    };
+  }
+  if (el("btnExportCroppedPng")) {
+    el("btnExportCroppedPng").onclick = () => {
+      const url = engine.exportPNG(2);
+      const a = document.createElement("a");
+      const slug = (engine.mapTitle || "aethelgard_map").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      const suf = engine.settings.cropPreset !== "none" ? `_${engine.settings.cropPreset}` : "";
+      a.download = `${slug}${suf}.png`;
+      a.href = url;
+      a.click();
+      atelierAudio.playSfx("chime", 180);
+    };
+  }
 
   // Exports, Copy to Clipboard & Save/Load
   el("btnCopyPng").onclick = async () => {
