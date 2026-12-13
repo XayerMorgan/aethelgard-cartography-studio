@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aethelgard Cartography Studio v2.6.0 — Fantasy Mapmaker</title>
+  <title>Aethelgard Cartography Studio v2.7.0 — Fantasy Mapmaker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
           <h1>AETHELGARD</h1>
-          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.6.0</span>
+          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.7.0</span>
         </div>
         <span>Cartography Studio</span>
       </div>
@@ -38,6 +38,10 @@
         </button>
         <select id="themeSelect" title="Cartographic Style Model">
           <option value="sovereign_atlas">Sovereign Atlas</option>
+          <option value="sunlit_burgh">Sunlit Burgh (Cobalt Shadows)</option>
+          <option value="winter_frost">Frostbridge Ink &amp; Snow</option>
+          <option value="flooded_lagoon">Sunken Lagoon &amp; Seafoam</option>
+          <option value="golden_meadow">Sunlit Meadow &amp; Amber Ink</option>
           <option value="world_of_wonder">World of Wonder</option>
           <option value="iron_crown">Iron Crown (Dark Sea)</option>
           <option value="chronicler_vellum">Chronicler Vellum</option>
@@ -631,7 +635,7 @@
         </div>
 
         <div class="section-card">
-          <div class="section-title"><span>Grid &amp; Atmosphere</span></div>
+          <div class="section-title"><span>Pro Hex / Square Grid &amp; Coordinates</span></div>
           <div class="field">
             <label for="gridSelect">Map Grid Overlay</label>
             <select id="gridSelect">
@@ -640,6 +644,53 @@
               <option value="square">Tactical Square Grid</option>
               <option value="graticule">Lat / Lon Graticule</option>
             </select>
+          </div>
+          <div class="field">
+            <label for="gridLabelSelect">Cell / Hex Coordinate Code</label>
+            <select id="gridLabelSelect">
+              <option value="alpha_num">Alpha-Numeric (A1, B2, C3...)</option>
+              <option value="numeric_xy">Hex-Crawl 4-Digit (0101, 0203...)</option>
+              <option value="xy_coords">X,Y Coordinates (1,1 · 2,3...)</option>
+              <option value="sequential">Sequential Numbers (1, 2, 3...)</option>
+              <option value="none">Grid Lines Only (No Codes)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field" style="flex:1;">
+              <label for="gridColorSelect">Grid Ink Color</label>
+              <select id="gridColorSelect">
+                <option value="#261B12">Sepia Ink</option>
+                <option value="#D93B2B">Crimson Red (Tactical)</option>
+                <option value="#2D4F8E">Cobalt Blue</option>
+                <option value="#D4AF5F">Gilded Brass</option>
+                <option value="#EEF6FA">Frost White</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;">
+              <div class="field-row"><label for="rngGridSize">Cell Size</label><strong id="valGridSize" class="val-readout">48 px</strong></div>
+              <input type="range" id="rngGridSize" min="28" max="96" step="4" value="48" />
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="rngGridOp">Grid Opacity</label><strong id="valGridOp" class="val-readout">42%</strong></div>
+            <input type="range" id="rngGridOp" min="0.10" max="1.0" step="0.05" value="0.42" />
+          </div>
+          <label class="toggle-row"><span>X / Y Edge Axis Rulers (A,B,C / 1,2,3)</span><input type="checkbox" id="chkGridRulers" checked /></label>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title"><span>Sun Light, Cast Shadows &amp; Atmosphere</span></div>
+          <div class="field">
+            <div class="field-row"><label for="rngShadowAngle">Sun Shadow Direction</label><strong id="valShadowAngle" class="val-readout">135°</strong></div>
+            <input type="range" id="rngShadowAngle" min="0" max="360" step="5" value="135" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="rngShadowLen">Shadow Length</label><strong id="valShadowLen" class="val-readout">9 px</strong></div>
+            <input type="range" id="rngShadowLen" min="0" max="24" step="1" value="9" />
+          </div>
+          <div class="field">
+            <div class="field-row"><label for="rngShadowOp">Shadow Opacity</label><strong id="valShadowOp" class="val-readout">36%</strong></div>
+            <input type="range" id="rngShadowOp" min="0" max="0.80" step="0.04" value="0.36" />
           </div>
           <div class="field">
             <div class="field-row"><label for="rngGlobalScale">Universal Object Scale (All Stamps)</label><strong id="valGlobalScale" class="val-readout">100%</strong></div>
@@ -980,7 +1031,7 @@
       </div>
 
       <!-- Bottom LCARS Footer Bar -->
-      <div class="lcars-footer-left" id="lcarsVersionFooter">v2.6.0 • LOCAL-FIRST • 397 UNIQUE PAINTED OBJECTS</div>
+      <div class="lcars-footer-left" id="lcarsVersionFooter">v2.7.0 • LOCAL-FIRST • 397 UNIQUE PAINTED OBJECTS</div>
       <div class="lcars-footer-right">
         <button class="btn" id="btnWizBack">◂ Previous Step</button>
         <div style="display:flex;gap:10px;">

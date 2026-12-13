@@ -177,6 +177,123 @@ export const MAP_THEMES = {
     oceanLabelColor: "#D6B56E",
     oceanLabelHalo: "rgba(16,22,30,0.78)",
     vignette: "rgba(0,0,0,0.58)",
+    shadowColor: "rgba(0,0,0,0.55)",
+  },
+  sunlit_burgh: {
+    id: "sunlit_burgh",
+    name: "Sunlit Burgh (Cobalt Shadows)",
+    parchmentBase: [242, 238, 212],
+    landHigh: [224, 219, 190],
+    seaDeep: [48, 92, 134],
+    seaMid: [76, 126, 166],
+    seaShallow: [132, 178, 206],
+    ink: "#23293A",
+    inkMuted: "rgba(35,41,58,0.42)",
+    coastInk: "rgba(35,41,58,0.88)",
+    rippleColor: "rgba(242,246,252,0.52)",
+    rippleInk: "rgba(44,68,116,0.34)",
+    mountainLit: "#ECE7D5",
+    mountainDark: "#6A7894",
+    hillFill: "#E0D9BE",
+    forestFill: "#7C9264",
+    forestDark: "#4B6042",
+    roofColor: "#7F8B9C",
+    accent: "#3B5B9A",
+    riverColor: "#4D82B5",
+    roadColor: "#7D7362",
+    borderColor: "#3B5B9A",
+    labelHalo: "rgba(244,240,218,0.88)",
+    oceanLabelColor: "#F2F6FC",
+    oceanLabelHalo: "rgba(34,62,102,0.70)",
+    vignette: "rgba(26,38,68,0.22)",
+    shadowColor: "rgba(42,68,128,0.46)",
+  },
+  winter_frost: {
+    id: "winter_frost",
+    name: "Frostbridge Ink & Snow",
+    parchmentBase: [242, 245, 248],
+    landHigh: [224, 232, 240],
+    seaDeep: [64, 114, 132],
+    seaMid: [96, 148, 164],
+    seaShallow: [152, 194, 206],
+    ink: "#1E2630",
+    inkMuted: "rgba(30,38,48,0.38)",
+    coastInk: "rgba(30,42,56,0.88)",
+    rippleColor: "rgba(248,252,255,0.62)",
+    rippleInk: "rgba(56,92,114,0.32)",
+    mountainLit: "#F5F8FA",
+    mountainDark: "#7F93A6",
+    hillFill: "#E2E9F0",
+    forestFill: "#98AAB6",
+    forestDark: "#5A6E7D",
+    roofColor: "#6B7F94",
+    accent: "#3B6B82",
+    riverColor: "#6CA6B8",
+    roadColor: "#7B8A99",
+    borderColor: "#3B6B82",
+    labelHalo: "rgba(246,249,252,0.92)",
+    oceanLabelColor: "#F2F8FC",
+    oceanLabelHalo: "rgba(42,84,102,0.72)",
+    vignette: "rgba(36,54,76,0.20)",
+    shadowColor: "rgba(54,84,122,0.38)",
+  },
+  flooded_lagoon: {
+    id: "flooded_lagoon",
+    name: "Sunken Lagoon & Seafoam",
+    parchmentBase: [236, 232, 212],
+    landHigh: [216, 212, 188],
+    seaDeep: [76, 138, 140],
+    seaMid: [112, 174, 172],
+    seaShallow: [164, 212, 204],
+    ink: "#263332",
+    inkMuted: "rgba(38,51,50,0.40)",
+    coastInk: "rgba(38,56,56,0.86)",
+    rippleColor: "rgba(236,252,248,0.54)",
+    rippleInk: "rgba(54,104,104,0.32)",
+    mountainLit: "#E8E4D2",
+    mountainDark: "#7E948E",
+    hillFill: "#D8D6C0",
+    forestFill: "#7EA186",
+    forestDark: "#4E725A",
+    roofColor: "#8A8270",
+    accent: "#2C7A78",
+    riverColor: "#68B4B0",
+    roadColor: "#7A7462",
+    borderColor: "#2C7A78",
+    labelHalo: "rgba(240,238,222,0.86)",
+    oceanLabelColor: "#F0FAF8",
+    oceanLabelHalo: "rgba(46,98,100,0.68)",
+    vignette: "rgba(30,66,68,0.22)",
+    shadowColor: "rgba(42,88,104,0.38)",
+  },
+  golden_meadow: {
+    id: "golden_meadow",
+    name: "Sunlit Meadow & Amber Ink",
+    parchmentBase: [246, 236, 192],
+    landHigh: [232, 216, 162],
+    seaDeep: [62, 108, 128],
+    seaMid: [96, 146, 158],
+    seaShallow: [158, 196, 192],
+    ink: "#302414",
+    inkMuted: "rgba(48,36,20,0.42)",
+    coastInk: "rgba(48,34,16,0.88)",
+    rippleColor: "rgba(252,246,222,0.52)",
+    rippleInk: "rgba(62,92,102,0.32)",
+    mountainLit: "#F4E8C4",
+    mountainDark: "#9E8B62",
+    hillFill: "#E8D8A0",
+    forestFill: "#7E9656",
+    forestDark: "#4E6632",
+    roofColor: "#A66A38",
+    accent: "#B8432E",
+    riverColor: "#5C98A8",
+    roadColor: "#8C6838",
+    borderColor: "#C84232",
+    labelHalo: "rgba(250,242,208,0.88)",
+    oceanLabelColor: "#FAF4DC",
+    oceanLabelHalo: "rgba(46,84,96,0.68)",
+    vignette: "rgba(86,62,24,0.24)",
+    shadowColor: "rgba(66,76,98,0.36)",
   },
 };
 
@@ -241,9 +358,17 @@ export class CartographyEngine {
     this.globalObjectScale = 1.0;
     this.compass = { x: this.mapW - 124, y: this.mapH - 124, scale: 1.0, rotation: 0 };
 
-    // Atmosphere & Layer toggles
+    // Atmosphere, Lighting & Pro Grid settings
     this.settings = {
       showGrid: "none", // none | square | hex | graticule
+      gridLabels: "alpha_num", // none | alpha_num (A1) | numeric_xy (0101) | xy_coords ((1,1)) | sequential (1..N)
+      gridColor: "#261B12",
+      gridOpacity: 0.42,
+      gridSize: 48,
+      gridAxisRulers: true,
+      shadowAngle: 135,
+      shadowLength: 9,
+      shadowOpacity: 0.36,
       showFrame: true,
       showCompass: true,
       showScaleBar: true,
@@ -2963,34 +3088,107 @@ export class CartographyEngine {
 
   drawGridOverlay(ctx) {
     const mode = this.settings.showGrid;
-    ctx.save();
-    ctx.strokeStyle = this.theme.inkMuted;
-    ctx.globalAlpha = 0.25;
-    ctx.lineWidth = 0.9;
-    const step = 64;
+    const labelMode = this.settings.gridLabels || "none";
+    const gridCol = this.settings.gridColor || this.theme.ink;
+    const gridAlpha = Math.max(0.08, Math.min(1.0, this.settings.gridOpacity ?? 0.42));
+    const cellSize = Math.max(28, Math.min(96, this.settings.gridSize || 48));
+    const showRulers = this.settings.gridAxisRulers !== false;
 
+    const colAlpha = (c) => {
+      let n = c;
+      let s = "";
+      do {
+        s = String.fromCharCode(65 + (n % 26)) + s;
+        n = Math.floor(n / 26) - 1;
+      } while (n >= 0);
+      return s;
+    };
+    const formatCoord = (col, row, seq) => {
+      if (labelMode === "alpha_num") return `${colAlpha(col)}${row + 1}`;
+      if (labelMode === "numeric_xy") return `${String(col + 1).padStart(2, "0")}${String(row + 1).padStart(2, "0")}`;
+      if (labelMode === "xy_coords") return `${col + 1},${row + 1}`;
+      if (labelMode === "sequential") return `${seq}`;
+      return "";
+    };
+
+    ctx.save();
+    ctx.strokeStyle = gridCol;
+    ctx.fillStyle = gridCol;
+    ctx.lineWidth = 1.1;
+
+    const margin = 36;
     if (mode === "square" || mode === "graticule") {
-      const s = mode === "graticule" ? 160 : step;
-      for (let x = s; x < this.mapW; x += s) {
-        ctx.beginPath();
-        ctx.moveTo(x, 36);
-        ctx.lineTo(x, this.mapH - 36);
-        ctx.stroke();
+      const s = mode === "graticule" ? Math.max(120, cellSize * 3) : cellSize;
+      ctx.globalAlpha = gridAlpha;
+      const cols = Math.floor((this.mapW - margin * 2) / s);
+      const rows = Math.floor((this.mapH - margin * 2) / s);
+      for (let c = 0; c <= cols; c++) {
+        const x = margin + c * s;
+        ctx.beginPath(); ctx.moveTo(x, margin); ctx.lineTo(x, margin + rows * s); ctx.stroke();
       }
-      for (let y = s; y < this.mapH; y += s) {
-        ctx.beginPath();
-        ctx.moveTo(36, y);
-        ctx.lineTo(this.mapW - 36, y);
-        ctx.stroke();
+      for (let r = 0; r <= rows; r++) {
+        const y = margin + r * s;
+        ctx.beginPath(); ctx.moveTo(margin, y); ctx.lineTo(margin + cols * s, y); ctx.stroke();
+      }
+
+      if (labelMode !== "none") {
+        ctx.font = `700 ${Math.max(8, Math.min(12, Math.round(s * 0.21)))}px ui-monospace, Consolas, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.globalAlpha = Math.min(0.92, gridAlpha + 0.28);
+        let seq = 1;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const txt = formatCoord(c, r, seq++);
+            if (txt) {
+              const tx = margin + c * s + s * 0.5;
+              const ty = margin + r * s + 4;
+              ctx.lineWidth = 2.4;
+              ctx.strokeStyle = this.theme.labelHalo || "rgba(255,255,255,0.75)";
+              ctx.strokeText(txt, tx, ty);
+              ctx.fillText(txt, tx, ty);
+            }
+          }
+        }
+      }
+
+      if (showRulers) {
+        ctx.font = "700 10px ui-monospace, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.globalAlpha = Math.min(0.95, gridAlpha + 0.35);
+        for (let c = 0; c < cols; c++) {
+          const rx = margin + c * s + s * 0.5;
+          const lbl = labelMode === "xy_coords" || labelMode === "numeric_xy" ? String(c + 1) : colAlpha(c);
+          ctx.lineWidth = 2.6; ctx.strokeStyle = this.theme.labelHalo; ctx.strokeText(lbl, rx, margin - 10);
+          ctx.fillText(lbl, rx, margin - 10);
+        }
+        for (let r = 0; r < rows; r++) {
+          const ry = margin + r * s + s * 0.5;
+          ctx.lineWidth = 2.6; ctx.strokeStyle = this.theme.labelHalo; ctx.strokeText(String(r + 1), margin - 11, ry);
+          ctx.fillText(String(r + 1), margin - 11, ry);
+        }
       }
     } else if (mode === "hex") {
-      const r = 38;
+      const r = Math.round(cellSize * 0.82);
       const dx = r * 1.5;
       const dy = r * Math.sqrt(3);
-      for (let col = 0; col * dx < this.mapW + r; col++) {
-        for (let row = 0; row * dy < this.mapH + r; row++) {
-          const cx = col * dx + 40;
-          const cy = row * dy + (col % 2 ? dy * 0.5 : 0) + 40;
+      const startX = margin + r;
+      const startY = margin + dy * 0.5;
+      const maxCols = Math.ceil((this.mapW - margin * 2) / dx);
+      const maxRows = Math.ceil((this.mapH - margin * 2) / dy);
+      const fontSize = Math.max(8, Math.min(12, Math.round(r * 0.26)));
+
+      let seq = 1;
+      for (let col = 0; col < maxCols; col++) {
+        for (let row = 0; row < maxRows; row++) {
+          const cx = startX + col * dx;
+          const cy = startY + row * dy + (col % 2 ? dy * 0.5 : 0);
+          if (cx - r > this.mapW - margin || cy - r > this.mapH - margin) continue;
+
+          ctx.globalAlpha = gridAlpha;
+          ctx.strokeStyle = gridCol;
+          ctx.lineWidth = 1.15;
           ctx.beginPath();
           for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3;
@@ -3001,6 +3199,42 @@ export class CartographyEngine {
           }
           ctx.closePath();
           ctx.stroke();
+
+          if (labelMode !== "none") {
+            const txt = formatCoord(col, row, seq++);
+            if (txt) {
+              ctx.globalAlpha = Math.min(0.92, gridAlpha + 0.30);
+              ctx.font = `700 ${fontSize}px ui-monospace, Consolas, monospace`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "top";
+              const ty = cy - dy * 0.42;
+              ctx.lineWidth = 2.6;
+              ctx.strokeStyle = this.theme.labelHalo || "rgba(255,255,255,0.78)";
+              ctx.strokeText(txt, cx, ty);
+              ctx.fillStyle = gridCol;
+              ctx.fillText(txt, cx, ty);
+            }
+          }
+        }
+      }
+
+      if (showRulers) {
+        ctx.font = "700 10px ui-monospace, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.globalAlpha = Math.min(0.95, gridAlpha + 0.35);
+        for (let col = 0; col < maxCols; col++) {
+          const rx = startX + col * dx;
+          if (rx > this.mapW - margin) break;
+          const lbl = labelMode === "xy_coords" || labelMode === "numeric_xy" ? String(col + 1) : colAlpha(col);
+          ctx.lineWidth = 2.6; ctx.strokeStyle = this.theme.labelHalo; ctx.strokeText(lbl, rx, margin - 10);
+          ctx.fillStyle = gridCol; ctx.fillText(lbl, rx, margin - 10);
+        }
+        for (let row = 0; row < maxRows; row++) {
+          const ry = startY + row * dy;
+          if (ry > this.mapH - margin) break;
+          ctx.lineWidth = 2.6; ctx.strokeStyle = this.theme.labelHalo; ctx.strokeText(String(row + 1), margin - 11, ry);
+          ctx.fillStyle = gridCol; ctx.fillText(String(row + 1), margin - 11, ry);
         }
       }
     }
@@ -3156,6 +3390,15 @@ export class CartographyEngine {
 
   drawStamps(ctx) {
     const theme = this.theme;
+    const shLen = this.settings.shadowLength ?? 9;
+    const shOp = this.settings.shadowOpacity ?? 0.36;
+    const shRad = ((this.settings.shadowAngle ?? 135) * Math.PI) / 180;
+    const shOx = Math.cos(shRad) * shLen;
+    const shOy = Math.sin(shRad) * shLen;
+    // Theme-harmonized directional sun-cast shadow (cool cobalt in Sunlit Burgh, slate in Winter Frost!)
+    const baseShadow = theme.shadowColor || "rgba(32, 42, 64, 0.38)";
+    const tintedShadow = baseShadow.replace(/[\d.]+\)\s*$/, `${shOp.toFixed(2)})`);
+
     // Y-coordinate back-to-front depth sorting!
     const sorted = [...this.stamps].sort((a, b) => a.y - b.y);
     for (const st of sorted) {
@@ -3170,9 +3413,16 @@ export class CartographyEngine {
       ctx.save();
       ctx.globalAlpha = st.opacity ?? 1;
       ctx.translate(st.x, st.y);
+      if (shLen > 0.5 && shOp > 0.02) {
+        ctx.shadowColor = tintedShadow;
+        ctx.shadowOffsetX = shOx * this.camera.zoom;
+        ctx.shadowOffsetY = shOy * this.camera.zoom;
+        ctx.shadowBlur = Math.max(2, shLen * 0.45) * this.camera.zoom;
+      }
       if (st.rotation) ctx.rotate((st.rotation * Math.PI) / 180);
       if (st.flipX) ctx.scale(-1, 1);
       ctx.drawImage(sprite, -dw * 0.5, -dh * 0.72, dw, dh);
+      ctx.shadowColor = "transparent";
 
       // Selection ring + brass corner resize handle!
       if (this.selectedEntity && this.selectedEntity.kind === "stamp" && this.selectedEntity.id === st.id) {

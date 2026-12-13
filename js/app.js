@@ -1768,6 +1768,44 @@ function initControls() {
   refreshAuditPanel();
 
   el("gridSelect").onchange = (e) => { engine.settings.showGrid = e.target.value; engine.render(); };
+  if (el("gridLabelSelect")) el("gridLabelSelect").onchange = (e) => { engine.settings.gridLabels = e.target.value; engine.render(); };
+  if (el("gridColorSelect")) el("gridColorSelect").onchange = (e) => { engine.settings.gridColor = e.target.value; engine.render(); };
+  if (el("chkGridRulers")) el("chkGridRulers").onchange = (e) => { engine.settings.gridAxisRulers = e.target.checked; engine.render(); };
+  if (el("rngGridSize")) {
+    el("rngGridSize").oninput = (e) => {
+      engine.settings.gridSize = parseInt(e.target.value, 10);
+      if (el("valGridSize")) el("valGridSize").textContent = `${engine.settings.gridSize} px`;
+      engine.render();
+    };
+  }
+  if (el("rngGridOp")) {
+    el("rngGridOp").oninput = (e) => {
+      engine.settings.gridOpacity = parseFloat(e.target.value);
+      if (el("valGridOp")) el("valGridOp").textContent = `${Math.round(engine.settings.gridOpacity * 100)}%`;
+      engine.render();
+    };
+  }
+  if (el("rngShadowAngle")) {
+    el("rngShadowAngle").oninput = (e) => {
+      engine.settings.shadowAngle = parseInt(e.target.value, 10);
+      if (el("valShadowAngle")) el("valShadowAngle").textContent = `${engine.settings.shadowAngle}°`;
+      engine.render();
+    };
+  }
+  if (el("rngShadowLen")) {
+    el("rngShadowLen").oninput = (e) => {
+      engine.settings.shadowLength = parseInt(e.target.value, 10);
+      if (el("valShadowLen")) el("valShadowLen").textContent = `${engine.settings.shadowLength} px`;
+      engine.render();
+    };
+  }
+  if (el("rngShadowOp")) {
+    el("rngShadowOp").oninput = (e) => {
+      engine.settings.shadowOpacity = parseFloat(e.target.value);
+      if (el("valShadowOp")) el("valShadowOp").textContent = `${Math.round(engine.settings.shadowOpacity * 100)}%`;
+      engine.render();
+    };
+  }
   if (el("rngGlobalScale")) {
     el("rngGlobalScale").oninput = (e) => {
       engine.globalObjectScale = parseFloat(e.target.value);
