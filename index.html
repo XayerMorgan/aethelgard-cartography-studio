@@ -45,6 +45,16 @@
           <option value="autumn_shrine">Autumn Shrine (Crimson Maple)</option>
           <option value="sunset_harbor">Sunset Harbor (Coral Dusk)</option>
           <option value="antique_circular">Antique Circular Folio (Lore Marginalia)</option>
+          <option value="desert_sultanate">Astral Sultanate (Saffron &amp; Lapis)</option>
+          <option value="emerald_feywild">Sylvan Feywild (Sage &amp; Moonlit Teal)</option>
+          <option value="volcanic_ashen">Cinder &amp; Obsidian (Basalt &amp; Magma)</option>
+          <option value="nautical_chart">Admiralty Nautical Chart (Prussian Blue)</option>
+          <option value="sakura_scroll">Imperial Blossom Scroll (Rice Paper &amp; Vermilion)</option>
+          <option value="gothic_crimson">Bloodmoon Barony (Bone &amp; Crimson)</option>
+          <option value="celestial_blueprint">Astral Indigo Blueprint (Ivory Ink)</option>
+          <option value="tropical_archipelago">Coral Reef &amp; Turquoise Lagoon</option>
+          <option value="monochrome_woodcut">16th-Century Woodcut Engraving (B&amp;W)</option>
+          <option value="copperplate_atlas">Gilded Copperplate Engraving (Verdigris)</option>
           <option value="storybook_adventure">Storybook Adventure (Vibrant)</option>
           <option value="world_of_wonder">World of Wonder</option>
           <option value="iron_crown">Iron Crown (Dark Sea)</option>
@@ -359,8 +369,8 @@
           <div class="field" data-modes="city" style="margin-top:6px;">
             <label for="cityPlanSelect">Medieval Town / City Plan</label>
             <select id="cityPlanSelect">
-              <option value="random">🎲 Random Plan Every Roll (10 Plans)</option>
-              <option value="harbor_crescent">⚓ Crescent Harbor Port (Random Coast)</option>
+              <option value="random">🎲 Random Plan Every Roll (20 Plans)</option>
+              <option value="harbor_crescent">⚓ Crescent Harbor Port (Editable Breakwaters)</option>
               <option value="river_bifurcation">🌉 Twin-Bank Bridged River City</option>
               <option value="radial_citadel">🏰 Concentric Citadel &amp; Outer Suburbs</option>
               <option value="island_fortress">🏝 River-Island Stronghold</option>
@@ -370,12 +380,22 @@
               <option value="star_fortress">✴ Trace Italienne Star-Fortress Bastion</option>
               <option value="lagoon_hexagon">🔷 Hexagonal Lagoon Citadel &amp; Canals</option>
               <option value="river_delta">🌊 Braided River-Delta Merchant Port</option>
+              <option value="canal_venice">🛶 Venetian Grand Canal Republic</option>
+              <option value="twin_citadels">⚔ Twin-Strait Rival Fortresses</option>
+              <option value="oasis_caravanserai">🌴 Walled Desert Oasis Caravanserai</option>
+              <option value="cliffside_terrace">🏟 Coastal Amphitheater Terrace City</option>
+              <option value="roman_castrum">🛡 Imperial Rectangular Castrum Grid</option>
+              <option value="bridge_city">🌁 Inhabited Great-Bridge Span Town</option>
+              <option value="sunken_atoll_port">🐚 Ring-Reef Atoll Sanctuary Port</option>
+              <option value="forest_glade_haven">🌿 Sylvan Glade &amp; Starlight Enclave</option>
+              <option value="mining_pit_town">⛏ Terraced Quarry-Rim Mining Burg</option>
+              <option value="cathedral_precinct">⛪ Cruciform Abbey &amp; Cathedral Precinct</option>
             </select>
           </div>
           <div class="field" data-modes="dungeon" style="margin-top:6px;">
             <label for="dungeonPlanSelect">Dungeon Architectural Plan</label>
             <select id="dungeonPlanSelect">
-              <option value="random">🎲 Random Plan Every Roll (7 Plans)</option>
+              <option value="random">🎲 Random Plan Every Roll (20 Plans)</option>
               <option value="xandered_crypt">⚰ Jaquays Catacombs &amp; Ossuary</option>
               <option value="grand_stronghold">🏰 Symmetrical Vault &amp; Barracks Keep</option>
               <option value="cavern_delve">🕳 Organic Underdark Caverns &amp; Mines</option>
@@ -383,6 +403,19 @@
               <option value="arcane_sanctum">✨ Wizard Observatory &amp; Labyrinth</option>
               <option value="sewer_cistern">💧 Sunken Aqueducts &amp; Flooded Cisterns</option>
               <option value="dwarven_forge">⚒ Deepforge Halls &amp; Clockwork Vaults</option>
+              <option value="sunken_temple">🏛 Flooded Ziggurat &amp; Twin Colonnades</option>
+              <option value="spider_warren">🕸 Silk-Hung Arachnid Brood Warren</option>
+              <option value="prison_panopticon">⛓ Circular Panopticon Prison &amp; Cells</option>
+              <option value="catacomb_grid">💀 Ossuary Alcove Grid &amp; Reliquary</option>
+              <option value="volcanic_caldera_lair">🌋 Magma-Ringed Caldera Dragon Lair</option>
+              <option value="abandoned_mine">⛏ Branching Haulage Shafts &amp; Ore Stopes</option>
+              <option value="wizards_spire">🗼 Four-Tier Circular Wizard's Spire</option>
+              <option value="thieves_guild_cellars">🗝 Smugglers' Cellars &amp; Canal Vaults</option>
+              <option value="gladiator_arena">⚔ Subterranean Fighting Pit &amp; Beast Pens</option>
+              <option value="necropolis_mausoleum">🕯 Processional Nave &amp; Noble Chapels</option>
+              <option value="clockwork_orrery">⚙ Concentric Brass Gear Orrery</option>
+              <option value="ice_glacier_rift">❄ Crystalline Frost Glacier Rift</option>
+              <option value="fortress_undercroft">🛡 Bastion Star-Undercroft &amp; Sally-Ports</option>
             </select>
           </div>
           <div class="field" data-modes="dungeon" style="margin-top:6px;">
@@ -402,7 +435,7 @@
         <div class="section-card">
           <div class="section-title"><span id="wgCardHeading">Procedural Generator Settings</span></div>
           <div class="field" data-modes="world">
-            <label for="wgArchetype">Landmass Archetype</label>
+            <label for="wgArchetype">Landmass Archetype (20 Layouts)</label>
             <select id="wgArchetype">
               <option value="crown_spine">Crown Spine &amp; Eastern Isles</option>
               <option value="sundered_continents">World of Wonder (Twin Continents &amp; Maelstrom)</option>
@@ -410,6 +443,20 @@
               <option value="twin_realms">Twin Realms &amp; Strait</option>
               <option value="shattered_isles">Shattered Archipelago</option>
               <option value="ring_sea">Ring Continent &amp; Inland Sea</option>
+              <option value="great_inland_bay">Great Inland Sea &amp; Western Strait</option>
+              <option value="northern_fjords">Glacial Northern Fjords &amp; Barrier Isles</option>
+              <option value="crescent_atoll">Volcanic Crescent Atoll &amp; Lagoon</option>
+              <option value="polar_supercontinent">Polar Supercontinent &amp; Southern Capes</option>
+              <option value="isthmus_bridge">Twin Continents &amp; Strategic Isthmus</option>
+              <option value="trident_peninsulas">Trident Peninsulas &amp; Highland Crown</option>
+              <option value="caldera_crater">Sunken Super-Caldera &amp; Central Peak</option>
+              <option value="river_rift_valley">Tectonic Sea-Rift Valley &amp; Twin Highlands</option>
+              <option value="stepping_stone_chain">Diagonal Stepping-Stone Trade Chain</option>
+              <option value="dual_hemispheres">Dual Hemispheres (Antique Circular Ideal)</option>
+              <option value="emerald_sound">Emerald Sound &amp; Twin Barrier Headlands</option>
+              <option value="shattered_pangea">Shattered Pangea (4 Drifting Plates)</option>
+              <option value="coastal_heartland">Coastal Heartland &amp; Offshore Fortress Isle</option>
+              <option value="dragon_tail_cape">Serpentine Dragon-Tail Peninsula</option>
             </select>
           </div>
           <div class="field">
@@ -445,6 +492,11 @@
             <span>Auto-Populate Objects (Uncheck = Rooms / Terrain Only)</span>
             <input type="checkbox" id="wgAutoPop" checked />
           </label>
+          <div class="field" style="margin-top:4px;">
+            <div class="field-row"><label for="rngObjectDensity">Object Density (Clutter Control)</label><strong id="valObjectDensity" class="val-readout">62% (Balanced)</strong></div>
+            <input type="range" id="rngObjectDensity" min="0.25" max="1.00" step="0.05" value="0.62" />
+          </div>
+          <button class="btn btn-lg-block" id="btnAutoDeclutter" title="Automatically thin overlapping stamps &amp; colliding labels while keeping key landmarks (Undoable)">🧹 Auto-Declutter Map (Keep Landmarks)</button>
           <button class="btn btn-primary btn-lg-block" id="btnGenerateWorld" data-modes="world">🌍 Generate New World</button>
           <div class="field-row" data-modes="world" style="margin-top:6px;">
             <div class="field" style="flex:1;">

@@ -2101,6 +2101,26 @@ function initControls() {
       atelierAudio.playSfx("chime", 200);
     };
   }
+  if (el("rngObjectDensity")) {
+    el("rngObjectDensity").oninput = (e) => {
+      const v = parseFloat(e.target.value);
+      engine.settings.objectDensity = v;
+      const tier = v <= 0.42 ? "Sparse" : v >= 0.82 ? "Dense" : "Balanced";
+      if (el("valObjectDensity")) el("valObjectDensity").textContent = `${Math.round(v * 100)}% (${tier})`;
+    };
+  }
+  if (el("btnAutoDeclutter")) {
+    el("btnAutoDeclutter").onclick = () => {
+      const res = engine.autoDeclutter();
+      updateHud();
+      if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+      atelierAudio.playSfx("chime", 150);
+      const b = el("btnAutoDeclutter");
+      const orig = b.textContent;
+      b.textContent = `✓ Decluttered (−${res.removedStamps} stamps, −${res.removedLabels} labels)`;
+      setTimeout(() => { b.textContent = orig; }, 2200);
+    };
+  }
   el("btnRerollNames").onclick = () => {
     engine.rerollAllNames(el("wgCulture").value);
     syncUiFromEngine();

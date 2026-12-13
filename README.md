@@ -1,9 +1,9 @@
-# Aethelgard Cartography Studio `v3.2.0`
+# Aethelgard Cartography Studio `v3.3.0`
 
-[![Version: 3.2.0](https://img.shields.io/badge/Version-3.2.0-c89d42.svg)](./js/version.js)
+[![Version: 3.3.0](https://img.shields.io/badge/Version-3.3.0-c89d42.svg)](./js/version.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af5f.svg)](./LICENSE)
 
-A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring **Wall-Occluded 2D Dungeon Raycast Lighting & Natural Cave/Masonry Hybrid Plans**, **CoK-Style Live Environment & Shadow Sculptor** (*Sun/Shadow/Water Tint, Brightness/Contrast/Saturation, 5 Mood Presets & Custom Grid Thickness/Rotation*), **Smart Symbols** (*Align-to-Edge, Mirror, Sprinkle Painter & On-Canvas `Q/E/R/F/M/C` Hotkeys*), **Signature Antique Circular Folio (with N/S/E/W Medallions & Lore Marginalia), Hand-Drawn Parchment Dungeon & Red Ink Blueprint Styles**, **Tapered Color-Graded Rivers**, **Object Groups Outliner**, **Dynamic Time-of-Day Lighting (24h Solar Clock)**, **10 Glowing Light/Fire-Smoke Stamps**, **10 Iconic City Plans**, **419+ unique objects across 18 categories**, **6 Studio Builders**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer**.
+A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring **24 Distinct Cartographic Palettes**, **60 Structural Layouts (20 World Archetypes · 20 City Plans · 20 Dungeon Plans)**, **100% Editable City Curtain Walls, Main Roads & Fortified Harbor Breakwaters**, **Object Density Slider & 1-Click Auto-Declutter Engine**, **Wall-Occluded 2D Dungeon Raycast Lighting**, **CoK-Style Live Environment & Shadow Sculptor**, **Smart Symbols (`Align-to-Edge`, `Mirror`, `Sprinkle Painter`)**, **Tapered Color-Graded Rivers**, **419+ unique objects across 18 categories**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer**.
 
 100% original IP — zero copyrighted names or third-party assets. Runs completely offline on your machine for full privacy.
 

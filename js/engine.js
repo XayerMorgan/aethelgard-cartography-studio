@@ -411,6 +411,296 @@ export const MAP_THEMES = {
     vignette: "rgba(62,44,24,0.28)",
     shadowColor: "rgba(36,28,20,0.36)",
   },
+  desert_sultanate: {
+    id: "desert_sultanate",
+    name: "Astral Sultanate (Saffron Dunes & Lapis Sea)",
+    parchmentBase: [242, 214, 158],
+    landHigh: [222, 178, 108],
+    seaDeep: [18, 46, 104],
+    seaMid: [30, 74, 142],
+    seaShallow: [72, 134, 178],
+    ink: "#36200E",
+    inkMuted: "rgba(54,32,14,0.44)",
+    coastInk: "rgba(64,36,14,0.88)",
+    rippleColor: "rgba(255,232,178,0.52)",
+    rippleInk: "rgba(28,62,124,0.38)",
+    mountainLit: "#F5DFB0",
+    mountainDark: "#A66A36",
+    hillFill: "#D8A45C",
+    forestFill: "#6A8A48",
+    forestDark: "#3E5A28",
+    roofColor: "#C84B28",
+    accent: "#C84B28",
+    riverColor: "#3A88B4",
+    roadColor: "#9A6232",
+    borderColor: "#B83C1E",
+    labelHalo: "rgba(250,234,196,0.92)",
+    oceanLabelColor: "#F9E6B8",
+    oceanLabelHalo: "rgba(18,44,96,0.82)",
+    vignette: "rgba(104,64,22,0.30)",
+    shadowColor: "rgba(74,42,18,0.38)",
+  },
+  emerald_feywild: {
+    id: "emerald_feywild",
+    name: "Sylvan Feywild (Misty Sage & Moonlit Teal)",
+    parchmentBase: [218, 232, 212],
+    landHigh: [184, 212, 176],
+    seaDeep: [22, 58, 68],
+    seaMid: [38, 92, 102],
+    seaShallow: [96, 162, 160],
+    ink: "#1A3228",
+    inkMuted: "rgba(26,50,40,0.46)",
+    coastInk: "rgba(24,56,44,0.88)",
+    rippleColor: "rgba(218,248,236,0.56)",
+    rippleInk: "rgba(38,92,102,0.36)",
+    mountainLit: "#E2EFE0",
+    mountainDark: "#5A7D6C",
+    hillFill: "#9EC094",
+    forestFill: "#2F8A5A",
+    forestDark: "#1B5238",
+    roofColor: "#8E4AA8",
+    accent: "#7C3C9E",
+    riverColor: "#4EA8A2",
+    roadColor: "#8A7A58",
+    borderColor: "#7C3C9E",
+    labelHalo: "rgba(232,246,228,0.92)",
+    oceanLabelColor: "#D8F6EC",
+    oceanLabelHalo: "rgba(18,52,62,0.80)",
+    vignette: "rgba(24,64,48,0.28)",
+    shadowColor: "rgba(22,58,52,0.38)",
+  },
+  volcanic_ashen: {
+    id: "volcanic_ashen",
+    name: "Cinder & Obsidian (Basalt Land & Magma Amber)",
+    parchmentBase: [78, 72, 68],
+    landHigh: [106, 94, 86],
+    seaDeep: [24, 28, 36],
+    seaMid: [38, 44, 54],
+    seaShallow: [66, 62, 66],
+    ink: "#F2DEC2",
+    inkMuted: "rgba(242,222,194,0.52)",
+    coastInk: "rgba(232,126,52,0.75)",
+    rippleColor: "rgba(242,148,72,0.38)",
+    rippleInk: "rgba(18,20,26,0.55)",
+    mountainLit: "#9E8C80",
+    mountainDark: "#38302C",
+    hillFill: "#6A5E56",
+    forestFill: "#4E5648",
+    forestDark: "#2E342A",
+    roofColor: "#E86424",
+    accent: "#F28430",
+    riverColor: "#E26828",
+    roadColor: "#A88C72",
+    borderColor: "#F28430",
+    labelHalo: "rgba(28,22,20,0.90)",
+    oceanLabelColor: "#F5CCA0",
+    oceanLabelHalo: "rgba(16,18,24,0.88)",
+    vignette: "rgba(14,8,6,0.48)",
+    shadowColor: "rgba(10,6,6,0.58)",
+  },
+  nautical_chart: {
+    id: "nautical_chart",
+    name: "Admiralty Nautical Chart (Hydrographic Cream & Prussian Blue)",
+    parchmentBase: [246, 242, 228],
+    landHigh: [232, 224, 202],
+    seaDeep: [168, 198, 222],
+    seaMid: [192, 218, 236],
+    seaShallow: [216, 234, 246],
+    ink: "#162A44",
+    inkMuted: "rgba(22,42,68,0.45)",
+    coastInk: "rgba(22,42,68,0.92)",
+    rippleColor: "rgba(255,255,255,0.65)",
+    rippleInk: "rgba(42,88,136,0.38)",
+    mountainLit: "#F4EFE0",
+    mountainDark: "#8A94A0",
+    hillFill: "#D4CEB8",
+    forestFill: "#7E9A7A",
+    forestDark: "#4B684A",
+    roofColor: "#C43428",
+    accent: "#C43428",
+    riverColor: "#3C76A8",
+    roadColor: "#786C58",
+    borderColor: "#C43428",
+    labelHalo: "rgba(248,245,234,0.94)",
+    oceanLabelColor: "#18385C",
+    oceanLabelHalo: "rgba(232,244,252,0.88)",
+    vignette: "rgba(32,54,78,0.18)",
+    shadowColor: "rgba(24,48,78,0.32)",
+  },
+  sakura_scroll: {
+    id: "sakura_scroll",
+    name: "Imperial Blossom Scroll (Rice Paper, Vermilion & Indigo)",
+    parchmentBase: [248, 240, 226],
+    landHigh: [236, 222, 202],
+    seaDeep: [34, 52, 86],
+    seaMid: [54, 78, 118],
+    seaShallow: [118, 142, 174],
+    ink: "#261B1A",
+    inkMuted: "rgba(38,27,26,0.46)",
+    coastInk: "rgba(38,27,26,0.90)",
+    rippleColor: "rgba(248,236,228,0.52)",
+    rippleInk: "rgba(46,66,104,0.38)",
+    mountainLit: "#FAF2E8",
+    mountainDark: "#8E7A82",
+    hillFill: "#DFC8BE",
+    forestFill: "#D87A88",
+    forestDark: "#8E3C4C",
+    roofColor: "#C83428",
+    accent: "#C83428",
+    riverColor: "#5C84B4",
+    roadColor: "#9A745E",
+    borderColor: "#C83428",
+    labelHalo: "rgba(252,246,238,0.92)",
+    oceanLabelColor: "#FBF2E6",
+    oceanLabelHalo: "rgba(28,44,74,0.82)",
+    vignette: "rgba(72,42,46,0.22)",
+    shadowColor: "rgba(56,36,48,0.34)",
+  },
+  gothic_crimson: {
+    id: "gothic_crimson",
+    name: "Bloodmoon Barony (Pale Bone, Crimson & Midnight Sea)",
+    parchmentBase: [226, 218, 208],
+    landHigh: [198, 188, 178],
+    seaDeep: [24, 18, 32],
+    seaMid: [42, 28, 52],
+    seaShallow: [78, 52, 84],
+    ink: "#1E1216",
+    inkMuted: "rgba(30,18,22,0.50)",
+    coastInk: "rgba(128,24,32,0.88)",
+    rippleColor: "rgba(218,162,168,0.36)",
+    rippleInk: "rgba(36,22,44,0.50)",
+    mountainLit: "#DDD4CA",
+    mountainDark: "#6A5A60",
+    hillFill: "#B8AAA2",
+    forestFill: "#4A5248",
+    forestDark: "#282E28",
+    roofColor: "#9C1C24",
+    accent: "#A81C24",
+    riverColor: "#6A3446",
+    roadColor: "#7A6258",
+    borderColor: "#9C1C24",
+    labelHalo: "rgba(234,226,218,0.92)",
+    oceanLabelColor: "#EED6D8",
+    oceanLabelHalo: "rgba(24,14,28,0.88)",
+    vignette: "rgba(42,12,18,0.38)",
+    shadowColor: "rgba(34,14,24,0.44)",
+  },
+  celestial_blueprint: {
+    id: "celestial_blueprint",
+    name: "Astral Indigo Blueprint (Prussian Paper & Ivory Ink)",
+    parchmentBase: [28, 54, 96],
+    landHigh: [42, 76, 128],
+    seaDeep: [16, 34, 66],
+    seaMid: [22, 46, 86],
+    seaShallow: [36, 68, 116],
+    ink: "#F4EFE2",
+    inkMuted: "rgba(244,239,226,0.55)",
+    coastInk: "rgba(244,239,226,0.92)",
+    rippleColor: "rgba(176,214,250,0.42)",
+    rippleInk: "rgba(14,28,56,0.48)",
+    mountainLit: "#DCE8F8",
+    mountainDark: "#5A82B8",
+    hillFill: "#3E6AA6",
+    forestFill: "#4A88A8",
+    forestDark: "#2A5878",
+    roofColor: "#E8C468",
+    accent: "#F2CE72",
+    riverColor: "#96C8F4",
+    roadColor: "#E2D4AE",
+    borderColor: "#F2CE72",
+    labelHalo: "rgba(16,34,66,0.88)",
+    oceanLabelColor: "#D8ECFF",
+    oceanLabelHalo: "rgba(12,26,52,0.88)",
+    vignette: "rgba(8,18,38,0.42)",
+    shadowColor: "rgba(8,16,34,0.52)",
+  },
+  tropical_archipelago: {
+    id: "tropical_archipelago",
+    name: "Coral Reef & Turquoise (Sun-Bleached Sand & Aqua Lagoon)",
+    parchmentBase: [248, 236, 204],
+    landHigh: [228, 214, 168],
+    seaDeep: [18, 96, 124],
+    seaMid: [34, 148, 168],
+    seaShallow: [112, 214, 212],
+    ink: "#26322C",
+    inkMuted: "rgba(38,50,44,0.44)",
+    coastInk: "rgba(32,78,86,0.88)",
+    rippleColor: "rgba(232,255,252,0.68)",
+    rippleInk: "rgba(28,128,148,0.34)",
+    mountainLit: "#F6ECD0",
+    mountainDark: "#829A74",
+    hillFill: "#C4D498",
+    forestFill: "#3E9C5C",
+    forestDark: "#22663A",
+    roofColor: "#D85A34",
+    accent: "#D85A34",
+    riverColor: "#3CC2C4",
+    roadColor: "#B08C54",
+    borderColor: "#D85A34",
+    labelHalo: "rgba(252,244,224,0.92)",
+    oceanLabelColor: "#F2FFFC",
+    oceanLabelHalo: "rgba(16,84,108,0.78)",
+    vignette: "rgba(22,86,98,0.22)",
+    shadowColor: "rgba(24,78,84,0.34)",
+  },
+  monochrome_woodcut: {
+    id: "monochrome_woodcut",
+    name: "16th-Century Woodcut Engraving (Pure Rag Paper & Charcoal Ink)",
+    parchmentBase: [238, 232, 218],
+    landHigh: [222, 215, 198],
+    seaDeep: [196, 190, 176],
+    seaMid: [208, 202, 188],
+    seaShallow: [224, 218, 204],
+    ink: "#161412",
+    inkMuted: "rgba(22,20,18,0.48)",
+    coastInk: "rgba(22,20,18,0.96)",
+    rippleColor: "rgba(22,20,18,0.28)",
+    rippleInk: "rgba(22,20,18,0.44)",
+    mountainLit: "#ECE6D8",
+    mountainDark: "#6E6A62",
+    hillFill: "#CFC8B8",
+    forestFill: "#8A867C",
+    forestDark: "#4A4842",
+    roofColor: "#3A3632",
+    accent: "#1E1C1A",
+    riverColor: "#4A4842",
+    roadColor: "#6A665E",
+    borderColor: "#161412",
+    labelHalo: "rgba(244,240,228,0.95)",
+    oceanLabelColor: "#1E1C1A",
+    oceanLabelHalo: "rgba(232,226,214,0.92)",
+    vignette: "rgba(38,34,28,0.24)",
+    shadowColor: "rgba(24,22,20,0.34)",
+  },
+  copperplate_atlas: {
+    id: "copperplate_atlas",
+    name: "Gilded Copperplate Engraving (Verdigris Patina & Burnished Copper)",
+    parchmentBase: [232, 214, 188],
+    landHigh: [208, 180, 146],
+    seaDeep: [48, 86, 84],
+    seaMid: [72, 118, 112],
+    seaShallow: [122, 162, 152],
+    ink: "#321C10",
+    inkMuted: "rgba(50,28,16,0.46)",
+    coastInk: "rgba(58,32,18,0.90)",
+    rippleColor: "rgba(226,242,234,0.48)",
+    rippleInk: "rgba(44,82,78,0.40)",
+    mountainLit: "#E8D2B4",
+    mountainDark: "#8E5E3E",
+    hillFill: "#C69A6E",
+    forestFill: "#648462",
+    forestDark: "#3B563E",
+    roofColor: "#A84C28",
+    accent: "#B45628",
+    riverColor: "#5C9892",
+    roadColor: "#8A5E3A",
+    borderColor: "#A84C28",
+    labelHalo: "rgba(242,228,206,0.92)",
+    oceanLabelColor: "#EAF6F0",
+    oceanLabelHalo: "rgba(36,68,66,0.82)",
+    vignette: "rgba(68,42,24,0.30)",
+    shadowColor: "rgba(52,32,22,0.38)",
+  },
 };
 
 export const BIOME_BRUSHES = {
@@ -497,6 +787,7 @@ export class CartographyEngine {
       riverEndWidth: 5.5,
       riverStartColor: "",
       riverEndColor: "",
+      objectDensity: 0.62, // 0.30 (Sparse) .. 1.00 (Dense) — default balanced breathing room!
       timeOfDay: "noon", // dawn | morning | noon | golden_hour | sunset | dusk | midnight | custom
       timeHour: 12.0,    // 0.0 - 24.0 continuous solar clock
       animateLights: true,
@@ -743,6 +1034,93 @@ export class CartographyEngine {
         } else if (archetype === "ring_sea") {
           const r = Math.hypot(dx * 0.95, dy * 1.05);
           mask = Math.max(0, 1.0 - Math.abs(r - 0.62) * 2.3);
+        } else if (archetype === "great_inland_bay") {
+          // Mediterranean-style enclosed inland sea with narrow western strait
+          const outerLand = Math.max(0, 1.0 - Math.hypot(dx * 0.85, dy * 0.92) * 0.86);
+          const innerSea = Math.max(0, 1.0 - Math.hypot((nx - 0.52) * 2.7, (ny - 0.54) * 3.4));
+          const strait = (nx < 0.36 && Math.abs(ny - 0.54) < 0.09) ? 0.55 : 0;
+          mask = outerLand - innerSea * 0.95 - strait;
+        } else if (archetype === "northern_fjords") {
+          // Glacial jagged northern peninsulas + southern barrier islands
+          const fjordTeeth = Math.sin(nx * 24 + spineWave) * 0.14;
+          const northMass = Math.max(0, 1.0 - (ny - 0.15 + fjordTeeth) * 1.65);
+          const southIsles = Math.max(0, 0.62 - Math.abs(ny - 0.78) * 5.2) * (0.5 + 0.5 * Math.cos(nx * 14));
+          mask = Math.max(northMass, southIsles);
+        } else if (archetype === "crescent_atoll") {
+          // Sweeping volcanic crescent archipelago around a turquoise lagoon
+          const r = Math.hypot((nx - 0.50) * 1.1, (ny - 0.54) * 1.25);
+          const ang = Math.atan2(ny - 0.54, nx - 0.50);
+          const openGap = ang > 0.45 && ang < 2.15 ? 0.62 : 0;
+          mask = Math.max(0, 1.0 - Math.abs(r - 0.36) * 4.2) - openGap;
+        } else if (archetype === "polar_supercontinent") {
+          // Massive northern supercontinent tapering into jagged southern capes
+          const taper = 0.65 + (1 - ny) * 0.55;
+          const main = Math.max(0, 1.0 - Math.abs(dx) / taper) * Math.max(0, 1.12 - ny * 1.18);
+          mask = main;
+        } else if (archetype === "isthmus_bridge") {
+          // Two massive continents joined by a narrow strategic land bridge
+          const westC = Math.max(0, 1.0 - Math.hypot((nx - 0.22) * 2.9, (ny - 0.44) * 2.1));
+          const eastC = Math.max(0, 1.0 - Math.hypot((nx - 0.78) * 2.9, (ny - 0.58) * 2.1));
+          const bridge = Math.max(0, 0.85 - Math.abs((ny - 0.50) - (nx - 0.50) * 0.28) * 8.5) * (nx > 0.24 && nx < 0.76 ? 1 : 0);
+          mask = Math.max(westC, eastC, bridge * 0.92);
+        } else if (archetype === "trident_peninsulas") {
+          // Three dramatic parallel peninsulas jutting south from northern highlands
+          const northBase = Math.max(0, 1.0 - ny * 2.8);
+          const p1 = Math.max(0, 1.0 - Math.abs(nx - 0.22) * 7.8) * Math.max(0, 1.0 - Math.max(0, ny - 0.78) * 5);
+          const p2 = Math.max(0, 1.0 - Math.abs(nx - 0.50) * 7.2) * Math.max(0, 1.0 - Math.max(0, ny - 0.85) * 5);
+          const p3 = Math.max(0, 1.0 - Math.abs(nx - 0.78) * 7.8) * Math.max(0, 1.0 - Math.max(0, ny - 0.76) * 5);
+          mask = Math.max(northBase, p1 * 0.92, p2 * 0.96, p3 * 0.90);
+        } else if (archetype === "caldera_crater") {
+          // Sunken volcanic super-caldera ring with a dramatic central peak island
+          const r = Math.hypot(dx * 0.95, dy * 1.05);
+          const rim = Math.max(0, 1.0 - Math.abs(r - 0.66) * 3.4);
+          const centerPeak = Math.max(0, 1.0 - r * 3.8);
+          mask = Math.max(rim, centerPeak * 0.96);
+        } else if (archetype === "river_rift_valley") {
+          // Deep tectonic sea-rift splitting east & west mountainous highlands
+          const riftX = 0.50 + Math.sin(ny * 5.2 + spineShift * 6) * 0.08;
+          const riftCut = Math.max(0, 1.0 - Math.abs(nx - riftX) * 7.5);
+          const land = Math.max(0, 1.0 - Math.hypot(dx * 0.86, dy * 0.96) * 0.88);
+          mask = land - riftCut * 0.95;
+        } else if (archetype === "stepping_stone_chain") {
+          // Diagonal island-hopping sea trade chain from SW to NE
+          let best = 0;
+          for (let k = 0; k < 6; k++) {
+            const ix = 0.16 + k * 0.136;
+            const iy = 0.78 - k * 0.112 + Math.sin(k * 1.9 + spineWave) * 0.07;
+            const sz = k % 2 === 0 ? 4.4 : 5.4;
+            best = Math.max(best, Math.max(0, 1.0 - Math.hypot((nx - ix) * sz, (ny - iy) * sz * 0.85)));
+          }
+          mask = best;
+        } else if (archetype === "dual_hemispheres") {
+          // Balanced twin continental spheres ideal for Antique Circular Folio
+          const wSphere = Math.max(0, 1.0 - Math.hypot((nx - 0.33) * 3.4, (ny - 0.50) * 2.5));
+          const eSphere = Math.max(0, 1.0 - Math.hypot((nx - 0.67) * 3.4, (ny - 0.50) * 2.5));
+          mask = Math.max(wSphere, eSphere);
+        } else if (archetype === "emerald_sound") {
+          // Protected inland sound framed by twin barrier headlands
+          const land = Math.max(0, 1.0 - Math.hypot((nx - 0.48) * 1.8, (ny - 0.45) * 1.9));
+          const sound = Math.max(0, 1.0 - Math.hypot((nx - 0.52) * 4.0, (ny - 0.62) * 3.8));
+          mask = land - sound * 0.88;
+        } else if (archetype === "shattered_pangea") {
+          // 4 drifting tectonic plates separated by narrow navigable channels
+          const pA = Math.max(0, 1.0 - Math.hypot((nx - 0.28) * 3.3, (ny - 0.30) * 3.2));
+          const pB = Math.max(0, 1.0 - Math.hypot((nx - 0.72) * 3.2, (ny - 0.28) * 3.2));
+          const pC = Math.max(0, 1.0 - Math.hypot((nx - 0.30) * 3.2, (ny - 0.72) * 3.2));
+          const pD = Math.max(0, 1.0 - Math.hypot((nx - 0.70) * 3.3, (ny - 0.70) * 3.2));
+          mask = Math.max(pA, pB, pC, pD);
+        } else if (archetype === "coastal_heartland") {
+          // Sweeping eastern mainland with deep western bay & offshore fortress isle
+          const mainland = Math.max(0, Math.min(1, (nx - 0.34) * 2.1)) * (1.0 - Math.pow(Math.abs(dy), 3.0) * 0.55);
+          const bay = Math.max(0, 0.72 - Math.hypot((nx - 0.48) * 3.4, (ny - 0.50) * 3.2));
+          const fortIsle = Math.max(0, 0.92 - Math.hypot((nx - 0.20) * 5.2, (ny - 0.52) * 4.8));
+          mask = Math.max(mainland - bay * 0.65, fortIsle);
+        } else if (archetype === "dragon_tail_cape") {
+          // Curving serpentine peninsula coiling gracefully around a sheltered bay
+          const curveY = 0.26 + Math.pow(nx, 1.65) * 0.52 + Math.sin(nx * 6.0) * 0.08;
+          const spine = Math.max(0, 1.0 - Math.abs(ny - curveY) * 4.4) * (1.0 - Math.max(0, nx - 0.85) * 5);
+          const head = Math.max(0, 1.0 - Math.hypot((nx - 0.24) * 3.2, (ny - 0.32) * 2.8));
+          mask = Math.max(spine, head);
         } else {
           const c1 = Math.max(0, 1.0 - Math.hypot((nx - 0.28) * 2.5, (ny - 0.48) * 2.0));
           const c2 = Math.max(0, 1.0 - Math.hypot((nx - 0.73) * 2.5, (ny - 0.52) * 2.0));
@@ -766,6 +1144,48 @@ export class CartographyEngine {
     this.dirtyTerrain = true;
     this.pushHistory();
     this.render();
+  }
+
+  // ==========================================================================
+  // AUTOMATIC CLUTTER REDUCTION ENGINE (Spatial Poisson Filter + Label De-Overlap)
+  // ==========================================================================
+  autoDeclutter(minDistOverride = null) {
+    const baseDist = minDistOverride || (this.studioMode === "world" ? 72 : this.studioMode === "dungeon" ? 50 : 58);
+    const isHero = (st) => {
+      const id = String(st.stampId || "");
+      const def = STAMP_BY_ID[id];
+      if (!def) return false;
+      if (def.dmOnly || st.dmOnly || def.lightSource) return true;
+      return /keep|citadel|castle|cathedral|gate|lighthouse|stairs|altar|throne|portal|ship|galleon|longship|tower|fountain/i.test(`${id} ${def.name}`);
+    };
+    const beforeStamps = this.stamps.length;
+    const kept = [];
+    for (const st of this.stamps) {
+      if (isHero(st)) kept.push(st);
+    }
+    for (const st of this.stamps) {
+      if (isHero(st)) continue;
+      const tooClose = kept.some((k) => Math.hypot(k.x - st.x, k.y - st.y) < baseDist);
+      if (!tooClose) kept.push(st);
+    }
+    this.stamps = kept;
+
+    const beforeLabels = this.labels.length;
+    const keptLabels = [];
+    for (const lb of this.labels) {
+      const collides = keptLabels.some((k) => Math.abs(k.x - lb.x) < 115 && Math.abs(k.y - lb.y) < 30);
+      if (!collides || lb.style === "kingdom" || lb.style === "ocean") {
+        keptLabels.push(lb);
+      }
+    }
+    this.labels = keptLabels;
+
+    this.pushHistory();
+    this.render();
+    return {
+      removedStamps: beforeStamps - this.stamps.length,
+      removedLabels: beforeLabels - this.labels.length,
+    };
   }
 
   paintNaturalBiomes(seed) {
@@ -1346,6 +1766,16 @@ export class CartographyEngine {
       "star_fortress",
       "lagoon_hexagon",
       "river_delta",
+      "canal_venice",
+      "twin_citadels",
+      "oasis_caravanserai",
+      "cliffside_terrace",
+      "roman_castrum",
+      "bridge_city",
+      "sunken_atoll_port",
+      "forest_glade_haven",
+      "mining_pit_town",
+      "cathedral_precinct",
     ];
     const activePlan = plan && plan !== "random" && ALL_PLANS.includes(plan)
       ? plan
@@ -1447,8 +1877,40 @@ export class CartographyEngine {
             const inEast = Math.abs(xn - cRight) < (0.036 + t * 0.018);
             h = (inWest || inMid || inEast) ? 0.27 : 0.62;
           }
+        } else if (activePlan === "canal_venice") {
+          // Venetian Grand Canal S-curve + 2 intersecting cross-canals
+          const grandX = 0.50 + Math.sin(yn * Math.PI * 2.1 + riverPhase) * 0.14;
+          const cross1 = Math.abs(yn - 0.34) < 0.028;
+          const cross2 = Math.abs(yn - 0.68) < 0.028;
+          const outerLagoon = Math.hypot((xn - 0.50) * 1.9, (yn - 0.50) * 2.1) > 0.88;
+          h = (outerLagoon || Math.abs(xn - grandX) < 0.044 || cross1 || cross2) ? 0.27 : 0.63;
+        } else if (activePlan === "twin_citadels") {
+          // Wide N-S river strait separating two rival walled fortress-towns
+          const straitX = 0.50 + Math.sin(yn * 5.0 + riverPhase) * 0.04;
+          h = Math.abs(xn - straitX) < 0.072 ? 0.27 : 0.62;
+        } else if (activePlan === "oasis_caravanserai") {
+          // Desert oasis circular turquoise spring at the heart of a walled bazaar
+          const r = Math.hypot((xn - 0.50) * 1.6, (yn - 0.50) * 1.0);
+          h = r < 0.12 ? 0.28 : 0.63;
+        } else if (activePlan === "cliffside_terrace") {
+          // Southern sea cliff with curving amphitheater coast
+          const coastY = 0.72 + Math.pow((xn - 0.50) * 1.5, 2) * 0.14;
+          h = yn > coastY ? 0.26 : 0.64;
+        } else if (activePlan === "bridge_city") {
+          // Wide navigable river channel spanned by an inhabited Great Bridge
+          const rY = 0.50 + Math.sin(xn * 4.2 + riverPhase) * 0.035;
+          h = Math.abs(yn - rY) < 0.115 ? 0.26 : 0.63;
+        } else if (activePlan === "sunken_atoll_port") {
+          // Ring-reef atoll island enclosing a calm circular inner harbor basin
+          const r = Math.hypot((xn - 0.50) * 1.45, (yn - 0.50) * 1.15);
+          const mouth = yn > 0.55 && Math.abs(xn - 0.50) < 0.08;
+          h = (r < 0.18 || r > 0.44 || mouth) ? 0.26 : 0.63;
+        } else if (activePlan === "mining_pit_town") {
+          // Flooded deep quarry pit at center encircled by terraced mine town
+          const r = Math.hypot((xn - 0.50) * 1.45, (yn - 0.50) * 1.15);
+          h = r < 0.14 ? 0.29 : 0.64;
         } else {
-          // radial_citadel & crossroads_burg: lush pure inland terrain (no forced southern ocean!)
+          // radial_citadel, crossroads_burg, roman_castrum, forest_glade_haven, cathedral_precinct
           h = 0.62;
         }
         this.heightmap[gy * gw + gx] = h;
@@ -1498,49 +1960,56 @@ export class CartographyEngine {
       ? 16
       : activePlan === "lagoon_hexagon"
         ? 6
-        : activePlan === "imperial_ring"
-          ? 12
-          : activePlan === "island_fortress"
-            ? rng.int(7, 10)
-            : rng.int(6, 11);
-    const baseRx = activePlan === "imperial_ring"
+        : activePlan === "roman_castrum" || activePlan === "cathedral_precinct"
+          ? 4
+          : activePlan === "imperial_ring" || activePlan === "oasis_caravanserai" || activePlan === "sunken_atoll_port" || activePlan === "mining_pit_town"
+            ? 12
+            : activePlan === "island_fortress"
+              ? rng.int(7, 10)
+              : rng.int(6, 11);
+    const baseRx = activePlan === "imperial_ring" || activePlan === "sunken_atoll_port"
       ? 365
       : activePlan === "star_fortress"
         ? 340
         : activePlan === "lagoon_hexagon"
           ? 385
-          : activePlan === "river_delta"
-            ? 275
-            : activePlan === "island_fortress"
-              ? this.mapW * islandRx * 0.78
-              : activePlan === "river_bifurcation"
-                ? rng.range(250, 310)
-                : rng.range(270, 355);
-    const baseRy = activePlan === "imperial_ring"
+          : activePlan === "roman_castrum"
+            ? 340
+            : activePlan === "river_delta" || activePlan === "twin_citadels"
+              ? 275
+              : activePlan === "island_fortress"
+                ? this.mapW * islandRx * 0.78
+                : activePlan === "river_bifurcation" || activePlan === "bridge_city"
+                  ? rng.range(250, 310)
+                  : rng.range(270, 355);
+    const baseRy = activePlan === "imperial_ring" || activePlan === "sunken_atoll_port"
       ? 282
       : activePlan === "star_fortress"
         ? 272
         : activePlan === "lagoon_hexagon"
           ? 305
-          : activePlan === "river_delta"
-            ? 215
-            : activePlan === "island_fortress"
-              ? this.mapH * islandRy * 0.76
-              : activePlan === "river_bifurcation"
-                ? rng.range(165, 205)
-                : rng.range(210, 275);
-    const rotOff = activePlan === "star_fortress" || activePlan === "lagoon_hexagon" || activePlan === "imperial_ring"
-      ? 0
-      : rng.range(0, Math.PI * 2);
+          : activePlan === "roman_castrum"
+            ? 250
+            : activePlan === "river_delta" || activePlan === "twin_citadels"
+              ? 215
+              : activePlan === "island_fortress"
+                ? this.mapH * islandRy * 0.76
+                : activePlan === "river_bifurcation" || activePlan === "bridge_city"
+                  ? rng.range(165, 205)
+                  : rng.range(210, 275);
+    const rotOff = (activePlan === "roman_castrum" || activePlan === "cathedral_precinct")
+      ? Math.PI * 0.25
+      : (activePlan === "star_fortress" || activePlan === "lagoon_hexagon" || activePlan === "imperial_ring" || activePlan === "oasis_caravanserai" || activePlan === "sunken_atoll_port")
+        ? 0
+        : rng.range(0, Math.PI * 2);
 
     const wallPts = [];
     for (let i = 0; i < sides; i++) {
       const ang = (i / sides) * Math.PI * 2 + rotOff;
       let mult = rng.range(0.84, 1.14);
       if (activePlan === "star_fortress") {
-        // Alternating sharp outer ravelin tips & recessed curtain flanks!
         mult = i % 2 === 0 ? 1.10 : 0.76;
-      } else if (activePlan === "lagoon_hexagon" || activePlan === "imperial_ring") {
+      } else if (["lagoon_hexagon", "imperial_ring", "roman_castrum", "oasis_caravanserai", "sunken_atoll_port", "mining_pit_town", "cathedral_precinct"].includes(activePlan)) {
         mult = 1.0;
       }
       let px = cx + Math.cos(ang) * baseRx * mult;
@@ -1729,11 +2198,17 @@ export class CartographyEngine {
         if (this.sampleHeight(tx, ty) <= this.seaLevel + 0.025) break;
         safeLen = d;
       }
-      const roadSeg = [{ x: plazaX, y: plazaY }, { x: midX, y: midY }, gp];
+      const roadSeg = [{ x: plazaX, y: plazaY }, { x: midX, y: midY }, { x: gp.x, y: gp.y }];
       if (safeLen >= 28) {
         roadSeg.push({ x: gp.x + Math.cos(ang) * safeLen, y: gp.y + Math.sin(ang) * safeLen });
       }
-      drawRoadRibbon(roadSeg, 12);
+      // Push as real editable road spline so users can select, curve, widen, or delete any city road!
+      this.splines.push({
+        id: `city_road_${gi}_${this.seed}`,
+        type: "road",
+        width: 4.2,
+        points: roadSeg,
+      });
     }
 
     // Organic spiderweb of inner ring lanes + secondary district alleys (Street-First Urban Blocks!)
@@ -1784,35 +2259,14 @@ export class CartographyEngine {
     octx.fill();
     octx.stroke();
 
-    // Stone Curtain Wall + Bastion Towers
-    octx.shadowColor = "rgba(18, 12, 6, 0.42)";
-    octx.shadowBlur = 10;
-    octx.shadowOffsetX = 4;
-    octx.shadowOffsetY = 6;
-    octx.strokeStyle = "#4F463B";
-    octx.lineWidth = 11;
-    octx.beginPath();
-    wallPts.forEach((p, i) => (i === 0 ? octx.moveTo(p.x, p.y) : octx.lineTo(p.x, p.y)));
-    octx.closePath();
-    octx.stroke();
-    octx.shadowColor = "transparent";
-    octx.strokeStyle = "#9C907D";
-    octx.lineWidth = 6;
-    octx.stroke();
-
-    for (const p of wallPts) {
-      octx.fillStyle = "#6B6052";
-      octx.strokeStyle = "#261B12";
-      octx.lineWidth = 2;
-      octx.beginPath();
-      octx.arc(p.x, p.y, 12, 0, Math.PI * 2);
-      octx.fill();
-      octx.stroke();
-      octx.fillStyle = "#A89B86";
-      octx.beginPath();
-      octx.arc(p.x - 1.5, p.y - 1.5, 6.5, 0, Math.PI * 2);
-      octx.fill();
-    }
+    // Editable Stone Curtain Wall + Auto-Bastion Towers (real selectable wall_stone spline!)
+    this.splines.push({
+      id: `city_wall_${this.seed}`,
+      type: "wall_stone",
+      closed: true,
+      width: 11,
+      points: wallPts.map((p) => ({ x: p.x, y: p.y })),
+    });
 
     // Plan-specific Bridges or Wooden Harbor Piers + Stone Breakwater Moles!
     const pierSpots = [];
@@ -2171,31 +2625,35 @@ export class CartographyEngine {
         }
       });
 
-      // Organic dense street-hugging urban blocks INSIDE the curtain wall (42-58 finely-scaled buildings!)
-      const innerCount = rng.int(42, 58);
-      for (let t = 0; t < 540 && placed.length < innerCount + 12; t++) {
+      // Density-scaled urban blocks INSIDE the curtain wall (clean breathing room — no clutter pileups!)
+      const dens = Math.max(0.25, Math.min(1.0, this.settings.objectDensity ?? 0.62));
+      const innerCount = Math.round(rng.int(34, 48) * dens);
+      const innerMinDist = Math.round(58 - dens * 18); // 40px at dense, 52px at sparse!
+      for (let t = 0; t < 480 && placed.length < innerCount + 10; t++) {
         const bx = cx + rng.range(-baseRx * 0.94, baseRx * 0.94);
         const by = cy + rng.range(-baseRy * 0.94, baseRy * 0.94);
         if (!pointInPoly(bx, by, wallPts)) continue;
         if (this.sampleHeight(bx, by) <= this.seaLevel + 0.03) continue;
-        if (!canPlace(bx, by, 38)) continue;
+        if (!canPlace(bx, by, innerMinDist)) continue;
         const chosen = rng.pick(housePool);
-        putStamp(chosen, bx, by, rng.range(0.26, 0.35), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+        putStamp(chosen, bx, by, rng.range(0.26, 0.34), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
         if (venueSpots.length < 5 && rng.next() < 0.22) venueSpots.push({ x: bx, y: by });
       }
 
-      // Opposite-bank Market / Suburb Quarter OUTSIDE the walls (10-18 smaller cottages, warehouses, windmills!)
-      const outerCount = rng.int(12, 20);
-      for (let t = 0; t < 240 && t < outerCount * 12; t++) {
+      // Opposite-bank Market / Suburb Quarter OUTSIDE the walls (density-scaled!)
+      const outerCount = Math.round(rng.int(10, 16) * dens);
+      let outerPlaced = 0;
+      for (let t = 0; t < 180 && outerPlaced < outerCount; t++) {
         const ang = rng.range(0, Math.PI * 2);
-        const distMult = rng.range(1.12, 1.55);
+        const distMult = rng.range(1.14, 1.55);
         const bx = cx + Math.cos(ang) * baseRx * distMult;
         const by = cy + Math.sin(ang) * baseRy * distMult;
         if (pointInPoly(bx, by, wallPts)) continue;
         if (this.sampleHeight(bx, by) <= this.seaLevel + 0.03) continue;
-        if (!canPlace(bx, by, 56)) continue;
+        if (!canPlace(bx, by, 72)) continue;
         const outerChoice = t % 5 === 0 ? millDef : t % 4 === 0 ? warehouseDef : farmDef;
-        putStamp(outerChoice, bx, by, rng.range(0.26, 0.35), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+        putStamp(outerChoice, bx, by, rng.range(0.26, 0.34), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
+        outerPlaced++;
       }
 
       // Riverside Watermill if river_bifurcation
@@ -2205,11 +2663,11 @@ export class CartographyEngine {
         if (canPlace(wx, wy, 48)) putStamp(watermillDef, wx, wy, 0.36, 0, false);
       }
 
-      // Countryside Hand-Painted Farms, Orchards & Pastures (replaces raw green rectangles!)
+      // Countryside Hand-Painted Farms, Orchards & Pastures (density-scaled!)
       const ruralPlotPool = ["rur_wheat_fields", "rur_apple_orchard", "rur_sheep_pasture", "rur_hillside_vineyard"]
         .map((id) => STAMP_BY_ID[id]).filter(Boolean);
       if (ruralPlotPool.length) {
-        const plotTarget = rng.int(4, 7);
+        const plotTarget = Math.max(2, Math.round(rng.int(4, 6) * dens));
         let plotsPlaced = 0;
         for (let t = 0; t < 110 && plotsPlaced < plotTarget; t++) {
           const fx = rng.range(105, this.mapW - 110);
@@ -2217,22 +2675,24 @@ export class CartographyEngine {
           if (pointInPoly(fx, fy, wallPts)) continue;
           if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
           if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.24) continue;
-          if (!canPlace(fx, fy, 88)) continue;
-          putStamp(rng.pick(ruralPlotPool), fx, fy, rng.range(0.32, 0.42), rng.range(-12, 12), rng.next() > 0.5);
+          if (!canPlace(fx, fy, 96)) continue;
+          putStamp(rng.pick(ruralPlotPool), fx, fy, rng.range(0.32, 0.40), rng.range(-12, 12), rng.next() > 0.5);
           plotsPlaced++;
         }
       }
 
-      // Perimeter Woodland Groves (proportionate miniature scale 0.26-0.36!)
-      const treeTarget = rng.int(16, 26);
-      for (let t = 0; t < 180 && t < treeTarget * 7; t++) {
+      // Perimeter Woodland Groves (density-scaled!)
+      const treeTarget = Math.max(5, Math.round(rng.int(12, 20) * dens));
+      let treesPlaced = 0;
+      for (let t = 0; t < 160 && treesPlaced < treeTarget; t++) {
         const fx = rng.range(85, this.mapW - 85);
         const fy = rng.range(105, this.mapH - 85);
         if (pointInPoly(fx, fy, wallPts)) continue;
         if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.03) continue;
         if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.18) continue;
-        if (!canPlace(fx, fy, 52)) continue;
-        putStamp(rng.pick(forestPool), fx, fy, rng.range(0.26, 0.36), 0, rng.next() > 0.5);
+        if (!canPlace(fx, fy, 68)) continue;
+        putStamp(rng.pick(forestPool), fx, fy, rng.range(0.26, 0.35), 0, rng.next() > 0.5);
+        treesPlaced++;
       }
 
       // Proportionate Ships / Boats in Harbor or River (scale 0.32-0.40)
@@ -2260,6 +2720,16 @@ export class CartographyEngine {
       star_fortress: "Trace Italienne Star-Fortress Bastion",
       lagoon_hexagon: "Hexagonal Lagoon Citadel & Grand Canals",
       river_delta: "Braided River-Delta Merchant Port",
+      canal_venice: "Grand Canal Lagoon Republic",
+      twin_citadels: "Twin-Strait Rival Fortresses",
+      oasis_caravanserai: "Walled Desert Oasis Caravanserai",
+      cliffside_terrace: "Terraced Coastal Amphitheater City",
+      roman_castrum: "Imperial Rectangular Castrum Grid",
+      bridge_city: "Inhabited Great-Bridge Span Town",
+      sunken_atoll_port: "Ring-Reef Atoll Sanctuary Port",
+      forest_glade_haven: "Sylvan Glade & Starlight Enclave",
+      mining_pit_town: "Terraced Quarry-Rim Mining Burg",
+      cathedral_precinct: "Cruciform Abbey & Cathedral Precinct",
     };
 
     this.mapTitle = cityBatch.title;
@@ -2322,6 +2792,19 @@ export class CartographyEngine {
       "arcane_sanctum",
       "sewer_cistern",
       "dwarven_forge",
+      "sunken_temple",
+      "spider_warren",
+      "prison_panopticon",
+      "catacomb_grid",
+      "volcanic_caldera_lair",
+      "abandoned_mine",
+      "wizards_spire",
+      "thieves_guild_cellars",
+      "gladiator_arena",
+      "necropolis_mausoleum",
+      "clockwork_orrery",
+      "ice_glacier_rift",
+      "fortress_undercroft",
     ];
     const activePlan = plan && plan !== "random" && DGN_PLANS.includes(plan)
       ? plan
@@ -2442,6 +2925,118 @@ export class CartographyEngine {
         const shp = rng.next() < 0.35 ? "octagon" : "rect";
         if (!overlaps(rx, ry, rw, rh, 44)) addRoom(rx, ry, rw, rh, shp, "forge");
       }
+    } else if (activePlan === "sunken_temple") {
+      // Symmetrical flooded ziggurat sanctum with grand nave & twin colonnades
+      addRoom(640, 352, 320, 256, "octagon", "sanctum");
+      addRoom(256, 384, 224, 192, "rect", "vestibule");
+      addRoom(1120, 384, 224, 192, "rect", "altar");
+      addRoom(672, 128, 256, 128, "rect", "north_pool");
+      addRoom(672, 704, 256, 128, "rect", "south_pool");
+      addRoom(320, 144, 160, 144, "circle", "shrine");
+      addRoom(1120, 144, 160, 144, "circle", "shrine");
+      addRoom(320, 672, 160, 144, "circle", "shrine");
+      addRoom(1120, 672, 160, 144, "circle", "shrine");
+    } else if (activePlan === "spider_warren") {
+      // Web-like radial cavern brood nest with 8 silk-hung chambers
+      addRoom(672, 384, 256, 224, "cavern", "brood_nest");
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + rng.range(-0.1, 0.1);
+        const rx = 800 + Math.cos(a) * rng.range(320, 440) - 80;
+        const ry = 500 + Math.sin(a) * rng.range(240, 310) - 64;
+        if (!overlaps(rx, ry, 160, 128, 28)) addRoom(rx, ry, 160, 128, "cavern", "egg_sac");
+      }
+    } else if (activePlan === "prison_panopticon") {
+      // Circular central guard watch-rotunda ringed by 8 radial cellblocks
+      addRoom(688, 388, 224, 224, "circle", "watchtower");
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rx = 800 + Math.cos(a) * 360 - 72;
+        const ry = 500 + Math.sin(a) * 280 - 64;
+        if (!overlaps(rx, ry, 144, 128, 24)) addRoom(rx, ry, 144, 128, "rect", "cellblock");
+      }
+    } else if (activePlan === "catacomb_grid") {
+      // Ordered ossuary grid of 12 crypt alcoves around a central reliquary nave
+      addRoom(640, 384, 320, 192, "rect", "nave");
+      const cols = [224, 480, 992, 1248];
+      const rows = [160, 416, 672];
+      for (const gx of cols) {
+        for (const gy of rows) {
+          if (!overlaps(gx, gy, 160, 128, 24)) addRoom(gx, gy, 160, 128, "rect", "alcove");
+        }
+      }
+    } else if (activePlan === "volcanic_caldera_lair") {
+      // Magma-ringed dragon/cultist lair with huge central obsidian island sanctum
+      addRoom(576, 320, 448, 320, "cavern", "dragon_lair");
+      addRoom(192, 384, 224, 192, "cavern", "lava_gate");
+      addRoom(1184, 384, 224, 192, "cavern", "hoard_vault");
+      addRoom(640, 112, 320, 128, "cavern", "fumarole");
+      addRoom(640, 736, 320, 128, "cavern", "magma_pit");
+    } else if (activePlan === "abandoned_mine") {
+      // Long horizontal haulage shaft with branching ore stopes
+      addRoom(160, 416, 224, 160, "rect", "mine_entry");
+      addRoom(480, 416, 224, 160, "cavern", "junction");
+      addRoom(800, 416, 224, 160, "cavern", "junction");
+      addRoom(1152, 416, 256, 160, "cavern", "motherlode");
+      addRoom(480, 160, 192, 160, "cavern", "stope");
+      addRoom(832, 160, 192, 160, "cavern", "stope");
+      addRoom(480, 672, 192, 160, "cavern", "stope");
+      addRoom(832, 672, 192, 160, "cavern", "stope");
+    } else if (activePlan === "wizards_spire") {
+      // 4 circular stacked tower floors arranged side-by-side (Cellar, Entry, Library, Observatory!)
+      addRoom(160, 352, 256, 256, "circle", "cellar");
+      addRoom(480, 352, 256, 256, "circle", "entry_hall");
+      addRoom(800, 352, 256, 256, "circle", "library");
+      addRoom(1120, 352, 256, 256, "circle", "observatory");
+    } else if (activePlan === "thieves_guild_cellars") {
+      // Interconnected irregular tavern cellars, hidden vaults & canal dock
+      addRoom(224, 224, 224, 160, "rect", "tavern_cellar");
+      addRoom(576, 192, 256, 160, "rect", "fence_den");
+      addRoom(960, 224, 224, 160, "rect", "vault");
+      addRoom(320, 512, 256, 192, "octagon", "guild_hall");
+      addRoom(704, 512, 256, 192, "rect", "smuggler_dock");
+      addRoom(1088, 512, 224, 192, "rect", "escape_tunnel");
+    } else if (activePlan === "gladiator_arena") {
+      // Grand oval subterranean fighting pit ringed by beast pens & champion vaults
+      addRoom(544, 320, 512, 320, "circle", "arena_pit");
+      addRoom(224, 384, 192, 192, "rect", "west_gate");
+      addRoom(1184, 384, 192, 192, "rect", "east_gate");
+      addRoom(640, 128, 320, 128, "rect", "emperor_box");
+      addRoom(640, 720, 320, 128, "rect", "beast_pens");
+      addRoom(256, 160, 160, 128, "rect", "armory");
+      addRoom(1184, 160, 160, 128, "rect", "infirmary");
+    } else if (activePlan === "necropolis_mausoleum") {
+      // Monumental linear processional nave flanked by noble sarcophagus chapels
+      addRoom(192, 416, 192, 160, "rect", "portico");
+      addRoom(480, 384, 256, 224, "rect", "outer_nave");
+      addRoom(832, 384, 256, 224, "rect", "inner_nave");
+      addRoom(1184, 352, 224, 288, "octagon", "high_tomb");
+      addRoom(512, 144, 192, 144, "rect", "chapel");
+      addRoom(864, 144, 192, 144, "rect", "chapel");
+      addRoom(512, 688, 192, 144, "rect", "chapel");
+      addRoom(864, 688, 192, 144, "rect", "chapel");
+    } else if (activePlan === "clockwork_orrery") {
+      // Concentric gear-ringed octagonal & circular chambers
+      addRoom(672, 384, 256, 224, "octagon", "main_gear");
+      const ring = [[672, 128], [672, 688], [288, 384], [1056, 384], [384, 176], [1024, 176], [384, 640], [1024, 640]];
+      for (const [gx, gy] of ring) {
+        if (!overlaps(gx, gy, 160, 144, 24)) addRoom(gx, gy, 160, 144, "circle", "cog_chamber");
+      }
+    } else if (activePlan === "ice_glacier_rift") {
+      // Diagonal crystalline frost caverns along a glacial crevasse
+      for (let i = 0; i < 7; i++) {
+        const gx = 192 + i * 176;
+        const gy = 224 + (i % 2 === 0 ? 64 : 256) + rng.int(-2, 2) * 32;
+        if (!overlaps(gx, gy, 192, 160, 28)) addRoom(gx, gy, 192, 160, "cavern", "glacier");
+      }
+    } else if (activePlan === "fortress_undercroft") {
+      // Bastion-shaped star undercroft with corner sally-ports & central cistern
+      addRoom(672, 384, 256, 224, "octagon", "central_cistern");
+      addRoom(256, 160, 192, 160, "octagon", "nw_bastion");
+      addRoom(1152, 160, 192, 160, "octagon", "ne_bastion");
+      addRoom(256, 656, 192, 160, "octagon", "sw_bastion");
+      addRoom(1152, 656, 192, 160, "octagon", "se_bastion");
+      addRoom(672, 144, 256, 128, "rect", "north_sally");
+      addRoom(672, 704, 256, 128, "rect", "south_sally");
     } else {
       // xandered_crypt: 9-11 varied-size asymmetric crypt chambers + circular ossuary rotunda
       const target = rng.int(9, 11);
@@ -2571,6 +3166,71 @@ export class CartographyEngine {
         subtitle: "Deepforge Smelter Halls & Clockwork Vaults",
         center: ["dgn_forge_furnace", "dgn_gears_brass", "dgn_hoard_coins", "dgn_pedestal_crown", "dgn_sword_stone", "dgn_reliquary_case", "dgn_bell_bronze", "dgn_statue_dragon"],
         corner: ["dgn_anvil_hammer", "dgn_grindstone", "dgn_workbench_carp", "dgn_winch_chain", "dgn_lever_floor", "dgn_vault_safe", "dgn_brazier_iron", "dgn_pillar_broken"],
+      },
+      sunken_temple: {
+        subtitle: "Flooded Ziggurat & Twin Colonnade Sanctum",
+        center: ["dgn_fountain_stone", "dgn_altar_blood", "dgn_statue_dragon", "dgn_mosaic_floor", "dgn_idol_demon"],
+        corner: ["light_temple_brazier", "dgn_moss_vines", "dgn_pillar_broken", "dgn_urn_canopic"],
+      },
+      spider_warren: {
+        subtitle: "Silk-Hung Arachnid Brood Warren",
+        center: ["dgn_egg_clutch", "dgn_spider_cocoon", "dgn_pit_chasm", "dgn_bone_pile"],
+        corner: ["dgn_cobweb_giant", "dgn_mushroom_glow", "dgn_rubble_pile", "light_wall_torch"],
+      },
+      prison_panopticon: {
+        subtitle: "Circular Watchtower & Radial Cellblocks",
+        center: ["dgn_cage_iron", "dgn_iron_maiden", "dgn_throne_iron", "dgn_table_feast"],
+        corner: ["dgn_chains_shackles", "dgn_bunk_bed", "light_wall_torch", "dgn_weapon_rack"],
+      },
+      catacomb_grid: {
+        subtitle: "Ossuary Alcoves & Reliquary Nave",
+        center: ["dgn_sarcophagus_king", "dgn_coffin_open", "dgn_reliquary_case", "dgn_skeleton_throne"],
+        corner: ["dgn_candelabra_gold", "dgn_urn_canopic", "dgn_bone_pile", "light_wall_torch"],
+      },
+      volcanic_caldera_lair: {
+        subtitle: "Magma-Ringed Caldera & Obsidian Lair",
+        center: ["dgn_lava_pool", "dgn_hoard_coins", "dgn_statue_dragon", "dgn_altar_blood"],
+        corner: ["dgn_crystal_crimson", "light_temple_brazier", "dgn_rubble_pile", "dgn_bone_pile"],
+      },
+      abandoned_mine: {
+        subtitle: "Haulage Shafts & Collapsed Ore Stopes",
+        center: ["dgn_minecart_ore", "dgn_crates_supply", "dgn_firepit_camp", "dgn_pit_chasm"],
+        corner: ["dgn_barrels_cluster", "dgn_rubble_pile", "dgn_crystal_blue", "light_campfire_ring"],
+      },
+      wizards_spire: {
+        subtitle: "Four-Tier Circular Wizard's Tower Floorplan",
+        center: ["dgn_orrery_brass", "dgn_portal_arcane", "dgn_alchemy_table", "dgn_desk_wizard"],
+        corner: ["dgn_bookshelf_arcane", "dgn_crystal_ball", "light_arcane_lamp", "dgn_lectern_tome"],
+      },
+      thieves_guild_cellars: {
+        subtitle: "Smugglers' Cellars & Hidden Canal Vaults",
+        center: ["dgn_chest_gold", "dgn_vault_safe", "dgn_table_feast", "dgn_crates_supply"],
+        corner: ["dgn_barrels_cluster", "dgn_sacks_grain", "light_street_lantern", "dgn_trap_bear"],
+      },
+      gladiator_arena: {
+        subtitle: "Subterranean Fighting Pit & Beast Pens",
+        center: ["dgn_statue_knight", "dgn_cage_iron", "dgn_weapon_rack", "dgn_target_dummy"],
+        corner: ["dgn_banner_war", "light_temple_brazier", "dgn_armor_stand", "dgn_chains_shackles"],
+      },
+      necropolis_mausoleum: {
+        subtitle: "Processional Nave & Noble Sarcophagus Chapels",
+        center: ["dgn_sarcophagus_king", "dgn_statue_gargoyle", "dgn_altar_blood", "dgn_reliquary_case"],
+        corner: ["dgn_candelabra_gold", "dgn_urn_canopic", "light_temple_brazier", "dgn_cobweb_giant"],
+      },
+      clockwork_orrery: {
+        subtitle: "Concentric Brass Gears & Automaton Vaults",
+        center: ["dgn_gears_brass", "dgn_orrery_brass", "dgn_forge_furnace", "dgn_bell_bronze"],
+        corner: ["dgn_lever_floor", "dgn_winch_chain", "light_arcane_lamp", "dgn_workbench_carp"],
+      },
+      ice_glacier_rift: {
+        subtitle: "Crystalline Frost Caverns & Frozen Lake",
+        center: ["dgn_crystal_blue", "dgn_pit_chasm", "dgn_stalagmite_rock", "dgn_fountain_stone"],
+        corner: ["dgn_crystal_blue", "light_fey_lantern", "dgn_rubble_pile", "dgn_bone_pile"],
+      },
+      fortress_undercroft: {
+        subtitle: "Bastion Star-Undercroft & Sally-Ports",
+        center: ["dgn_well_dungeon", "dgn_vault_safe", "dgn_weapon_rack", "dgn_table_feast"],
+        corner: ["dgn_armor_stand", "dgn_barrels_cluster", "light_wall_torch", "dgn_banner_war"],
       },
     };
     const themePool = PLAN_THEMES[activePlan] || PLAN_THEMES.xandered_crypt;
