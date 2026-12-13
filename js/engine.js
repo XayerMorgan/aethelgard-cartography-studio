@@ -398,6 +398,7 @@ export class CartographyEngine {
       { id: "nature", name: "Trees & Nature", visible: true, locked: false },
       { id: "walls", name: "Walls, Roads & Rivers", visible: true, locked: false },
       { id: "props", name: "Props & Landmarks", visible: true, locked: false },
+      { id: "dm_markers", name: "DM Markers (DM-Only)", visible: true, locked: false },
     ];
     this.activeGroupId = null;
     this.addNewToActiveGroup = false;
@@ -1985,7 +1986,8 @@ export class CartographyEngine {
       }
     }
 
-    // 3. Dual Entrances (DGN-02) + Doors, Portcullises, Secret Doors [S], & Traps [T]
+    // 3. Clean Dungeon Default: zero auto-sprinkled vector dots/rectangles!
+    // Users place DM Tactical Markers ([S], [T], [!], etc.) deliberately from the DM Markers stamp palette.
     let secondEntryIdx = Math.min(rooms.length - 1, 2);
     if (rooms.length > 2) {
       let maxD = -1;
@@ -1994,28 +1996,7 @@ export class CartographyEngine {
         if (d > maxD) { maxD = d; secondEntryIdx = i; }
       }
     }
-    if (rooms[0]) {
-      this.dungeonFeatures.push({ id: "df_ent_1", kind: "stairs_up", x: rooms[0].x + 26, y: rooms[0].y + 26, horizontal: true, dmOnly: false, note: "Main Entrance" });
-    }
-    if (rooms[secondEntryIdx]) {
-      this.dungeonFeatures.push({ id: "df_ent_2", kind: "stairs_up", x: rooms[secondEntryIdx].x + rooms[secondEntryIdx].w - 26, y: rooms[secondEntryIdx].y + 26, horizontal: true, dmOnly: false, note: "Side / Secret Entrance" });
-    }
-
-    edges.forEach((e, idx) => {
-      const a = rooms[e.u];
-      const b = rooms[e.v];
-      const midX = (a.cx + b.cx) * 0.5;
-      const midY = a.cy;
-      if (e.isSecret) {
-        this.dungeonFeatures.push({ id: `df_sec_${idx}`, kind: "secret_door", x: midX, y: midY, horizontal: true, dmOnly: true, note: "Secret Pivot Wall (DC 15)" });
-      } else {
-        const kind = idx % 4 === 1 ? "locked_door" : idx % 4 === 2 ? "portcullis" : "door";
-        this.dungeonFeatures.push({ id: `df_dr_${idx}`, kind, x: midX, y: midY, horizontal: true, dmOnly: false, note: kind });
-        if (idx === 2 || idx === 5) {
-          this.dungeonFeatures.push({ id: `df_trp_${idx}`, kind: "trap", x: b.cx, y: (a.cy + b.cy) * 0.5, horizontal: false, dmOnly: true, note: "Concealed Trap" });
-        }
-      }
-    });
+    this.dungeonFeatures = [];
 
     this.dungeonMeta = {
       rooms,
@@ -3643,13 +3624,17 @@ export class CartographyEngine {
     const baseShadow = theme.shadowColor || "rgba(32, 42, 64, 0.38)";
     const tintedShadow = baseShadow.replace(/[\d.]+\)\s*$/, `${shOp.toFixed(2)})`);
 
-    // Y-coordinate back-to-front depth sorting (respecting Object Group visibility!)
+    // Y-coordinate back-to-front depth sorting (respecting Object Group visibility & DM/Player View!)
+    const isPlayer = this.viewMode === "player";
     const sorted = [...this.stamps].sort((a, b) => a.y - b.y);
     for (const st of sorted) {
       if (!this.isStampVisible(st)) continue;
-      const sprite = getStampSprite(st.stampId, theme);
       const def = STAMP_BY_ID[st.stampId];
-      if (!sprite || !def) continue;
+      if (!def) continue;
+      const isDmOnly = Boolean(st.dmOnly || def.dmOnly);
+      if (isPlayer && isDmOnly) continue;
+      const sprite = getStampSprite(st.stampId, theme);
+      if (!sprite) continue;
 
       const gs = this.globalObjectScale || 1.0;
       const dw = def.baseWidth * st.scale * gs;
@@ -4253,12 +4238,14 @@ export class CartographyEngine {
         }
       }
     }
-    // 3. Check stamps (topmost first, skipping hidden or locked groups!)
+    // 3. Check stamps (topmost first, skipping hidden, locked, or DM-only in Player view!)
+    const isPlayerView = this.viewMode === "player";
     const sorted = [...this.stamps].sort((a, b) => b.y - a.y);
     for (const st of sorted) {
       if (!this.isStampVisible(st) || this.isStampLocked(st)) continue;
       const def = STAMP_BY_ID[st.stampId];
       if (!def) continue;
+      if (isPlayerView && (st.dmOnly || def.dmOnly)) continue;
       const rx = def.baseWidth * st.scale * 0.44;
       const ry = def.baseHeight * st.scale * 0.46;
       if (Math.abs(mapX - st.x) < rx && Math.abs(mapY - (st.y - ry * 0.4)) < ry) {
@@ -4411,6 +4398,7 @@ export class CartographyEngine {
   inferGroupForStamp(stampId) {
     const def = STAMP_BY_ID[stampId];
     const cat = def ? def.category : "props";
+    if (cat === "dm_markers" || def?.dmOnly) return "dm_markers";
     if (["cities", "settlements", "topdown", "tavern", "rural"].includes(cat)) return "buildings";
     if (["forests", "mountains", "hills", "arctic"].includes(cat)) return "nature";
     if (["military", "walls"].includes(cat)) return "walls";

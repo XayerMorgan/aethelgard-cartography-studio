@@ -219,12 +219,55 @@
           <tr><td><kbd>L</kbd> / <kbd>O</kbd></td><td>Land+ / Sea-</td><td>Sculpt coastlines, islands, bays, and inland seas directly on the heightfield.</td></tr>
           <tr><td><kbd>B</kbd></td><td>Biome Wash</td><td>Paint watercolor terrain washes (Plains, Ochre, Desert, Tundra, Mire &amp; Marsh, Ash).</td></tr>
           <tr><td><kbd>R</kbd> / <kbd>P</kbd> / <kbd>K</kbd></td><td>River / Road / Border</td><td>Click-drag smooth tapered rivers, dashed imperial roads, or realm borders.</td></tr>
-          <tr><td><kbd>E</kbd></td><td>Eraser</td><td>Brush-erase stamps and labels cleanly.</td></tr>
+          <tr><td><kbd>G</kbd> / <kbd>Tab</kbd></td><td>Plot Brush / Re-Roll</td><td>Trace a 3+ corner polygon to auto-fill forests, towns, farms, or lakes; press <kbd>Tab</kbd> to re-roll.</td></tr>
+          <tr><td><kbd>W</kbd></td><td>Wall &amp; Path Brush</td><td>Draw Stone Curtain Walls with auto-spaced Bastion Towers, Palisades, Hedges, or Building-Lined Avenues.</td></tr>
+          <tr><td><kbd>E</kbd></td><td>Universal Eraser</td><td>Brush-erase stamps, labels, and biome washes cleanly (all undoable with <kbd>Ctrl+Z</kbd>).</td></tr>
+          <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Resize Stamp</td><td>Shrink or enlarge the currently selected stamp smoothly.</td></tr>
           <tr><td><kbd>Space + Drag</kbd></td><td>Pan / Zoom</td><td>Pan canvas (or Middle-Click drag); Scroll Wheel zooms smoothly toward cursor.</td></tr>
           <tr><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Undo / Redo</td><td>Full-state undo/redo including painted marsh &amp; biome washes.</td></tr>
-          <tr><td><kbd>Del</kbd></td><td>Delete</td><td>Delete the currently selected stamp, label, or spline.</td></tr>
+          <tr><td><kbd>Del</kbd></td><td>Delete</td><td>Delete the currently selected stamp, DM marker, label, or spline.</td></tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="card" id="dm-markers">
+      <h2>6. 🛡 DM Tactical Markers Palette, DM View &amp; Player Handout Export</h2>
+      <p>Generated Dungeons start <strong>100% clean</strong> with zero surprise vector clutter. Whenever you want to annotate a Dungeon, City, or World map for your session prep, open the <strong>Stencils</strong> tab and select the <strong>🛡 DM Markers (DM-Only)</strong> category. Every marker is a real editable stamp that can be dragged, resized, rotated, given a custom <strong>DM Note</strong> in the Inspector, and automatically hidden from your players!</p>
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Marker Name</th><th>Default Tabletop Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>[S]</strong></td><td>Secret Door (Crimson)</td><td>Hidden pivot wall, concealed archway, or false bookcase (e.g. DC 15 Investigation).</td></tr>
+          <tr><td><strong>[T]</strong></td><td>Concealed Trap (Amber Diamond)</td><td>Poison dart, swinging scythe, glyph trap, or alarm tripwire.</td></tr>
+          <tr><td><strong>[L]</strong></td><td>Locked Door / Seal (Brass)</td><td>Reinforced vault door or arcane-sealed portal requiring key or Thieves' Tools.</td></tr>
+          <tr><td><strong>[P]</strong></td><td>Pit / Pressure Plate (Rust Diamond)</td><td>Floor trigger, concealed spiked pit, or collapsing flagstones.</td></tr>
+          <tr><td><strong>[A]</strong></td><td>Ambush Trigger (Crimson Octagon)</td><td>Monster patrol route, stealth ambush, or encounter trigger line.</td></tr>
+          <tr><td><strong>[!]</strong></td><td>Boss Encounter (Gold-Rimmed Crimson)</td><td>Climactic chamber, villain lair, or major set-piece encounter.</td></tr>
+          <tr><td><strong>[M]</strong></td><td>Arcane Ward / Glyph (Violet)</td><td>Magical rune, teleportation sigil, or ward detectable via Detect Magic.</td></tr>
+          <tr><td><strong>[?]</strong></td><td>Clue / Investigation (Teal)</td><td>Hidden journal, blood trail, mural clue, or lore discovery.</td></tr>
+          <tr><td><strong>[$]</strong></td><td>Hidden Treasure / Loot (Gold)</td><td>Concealed chest, magic item cache, or secret vault stash.</td></tr>
+          <tr><td><strong>[N]</strong></td><td>NPC / Quest Giver (Emerald)</td><td>Key ally, captive prisoner, faction contact, or merchant.</td></tr>
+          <tr><td><strong>[E]</strong></td><td>Secret Exit / Stairs (Slate Square)</td><td>Hidden stairwell, escape tunnel, or dungeon level transition.</td></tr>
+          <tr><td><strong>[★]</strong></td><td>Safe Rest / Sanctuary (Blue-Gold)</td><td>Defensible alcove, shrine, or safe camp for short/long rests.</td></tr>
+        </tbody>
+      </table>
+      <ul style="margin-top:12px;">
+        <li><strong>🛡 View: DM vs. 🗺 View: PLAYER (Bottom HUD Bar):</strong> Toggle between your annotated DM map and a clean Player Handout in one click. You can also mark <em>any</em> normal stamp or label as <strong>DM-Only</strong> in the right-hand Inspector.</li>
+        <li><strong>DM &amp; Player Exports:</strong> Open <strong>Export</strong> and switch <strong>Export View</strong> between <em>DM Annotated</em> and <em>Player Handout</em> to save separate PNGs for your screen and your players.</li>
+      </ul>
+    </div>
+
+    <div class="card" id="tools-guide">
+      <h2>7. Contextual Studio Tools &amp; Royal Workshop Guide</h2>
+      <p>The left tool rail and <strong>Brushes</strong> drawer are <strong>1-to-1 contextual</strong>: clicking any tool shows only the controls for that tool, and switching to <strong>Dungeon</strong> mode automatically hides irrelevant overland terrain tools.</p>
+      <ul>
+        <li><strong>Land+ (<kbd>L</kbd>) &amp; Sea- (<kbd>O</kbd>) Elevation Sculpting:</strong> Every World/City/Village map sits on a live elevation heightfield. Dragging with <strong>Land+</strong> raises terrain above sea level (creating islands, peninsulas, and highlands); dragging with <strong>Sea-</strong> carves terrain below sea level (creating bays, straits, and lakes). Use <strong>Elevation Speed</strong> to control how fast coastlines rise or sink, and press <kbd>Ctrl+Z</kbd> to undo any stroke.</li>
+        <li><strong>Watercolor Biomes (<kbd>B</kbd>) &amp; Universal Biome Erase:</strong> Paint soft watercolor terrain washes (Lush Plains, Highland Ochre, Desert, Tundra, Mire &amp; Marsh, Ashen Wastes). To remove biomes, either pick <strong>Erase Wash</strong>, scrub with the <strong>Eraser (<kbd>E</kbd>)</strong> tool, or click <strong>🧹 Erase ALL Biome Washes</strong> (100% undoable with <kbd>Ctrl+Z</kbd>).</li>
+        <li><strong>Interactive Plot Brush (<kbd>G</kbd>):</strong> Click 3+ corners on the map and press <kbd>Enter</kbd> / Double-Click / Right-Click (or click <strong>✨ Quick-Place Plot</strong>) to auto-fill a Forest Grove, Medieval Town Quarter, Market District, Farmstead, or Organic Lake. Press <kbd>Tab</kbd> (or <strong>Re-Roll</strong>) to randomize the fill, and click <strong>Detach All</strong> to turn generated stamps into individually editable objects.</li>
+        <li><strong>Wall &amp; Architectural Path Brush (<kbd>W</kbd>):</strong> Drag to draw Stone Curtain Walls with auto-spaced Bastion Towers, Timber Palisades, Hedges, or Cobblestone Avenues. Check <strong>Closed Loop</strong> for ring walls, or hold <kbd>Shift</kbd> on release to auto-line medieval buildings along both sides of a road.</li>
+        <li><strong>Object Groups, Weather FX &amp; Print/VTT Crop Box (Layers Tab):</strong> Organize stamps into folders with per-group <strong>👁 Visibility</strong> and <strong>🔒 Lock</strong> toggles; turn on live <strong>Falling Snow</strong>, <strong>Rain</strong>, <strong>Drifting Clouds</strong>, or <strong>Fireflies/Embers</strong>; frame your map with an <strong>A4 / Letter / 16:9 / 1:1 Crop Box</strong> for cropped PNG export; and toggle <strong>🔢 Grid Codes: OFF/ON</strong> or <strong>🔴 Laser: ON/OFF</strong> directly on the bottom HUD bar.</li>
+      </ul>
     </div>
 
     <footer>

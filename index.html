@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aethelgard Cartography Studio v2.8.1 — Fantasy Mapmaker</title>
+  <title>Aethelgard Cartography Studio v2.9.0 — Fantasy Mapmaker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
           <h1>AETHELGARD</h1>
-          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.8.1</span>
+          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v2.9.0</span>
         </div>
         <span>Cartography Studio</span>
       </div>
@@ -526,6 +526,7 @@
             <div class="field-row"><label for="edLabelRot">Rotation</label><strong id="valEdLabelRot" class="val-readout">0°</strong></div>
             <input type="range" id="edLabelRot" min="-90" max="90" step="2" value="0" />
           </div>
+          <label class="toggle-row"><span>🛡 DM-Only (Hidden in Player View &amp; Export)</span><input type="checkbox" id="edLabelDmOnly" /></label>
           <button class="btn btn-danger-outline btn-lg-block" id="btnDelLabel">🗑 Delete Label</button>
         </div>
 
@@ -555,6 +556,11 @@
             <div class="field-row"><label for="edStampOp">Opacity</label><strong id="valEdStampOp" class="val-readout">100%</strong></div>
             <input type="range" id="edStampOp" min="0.2" max="1" step="0.05" value="1" />
           </div>
+          <div class="field">
+            <label for="edStampDmNote">DM Note / Encounter Key</label>
+            <input type="text" id="edStampDmNote" placeholder="Optional DM note (e.g. DC 15 Trap, Boss stats)..." />
+          </div>
+          <label class="toggle-row"><span>🛡 DM-Only (Hidden in Player View &amp; Export)</span><input type="checkbox" id="edStampDmOnly" /></label>
           <div class="field-row">
             <button class="btn" id="btnFlipStamp" style="flex:1;justify-content:center;">⇄ Flip</button>
             <button class="btn" id="btnDupStamp" style="flex:1;justify-content:center;">⧉ Duplicate</button>

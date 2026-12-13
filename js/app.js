@@ -424,6 +424,7 @@ function refreshInspector() {
     const deg = Math.round(((lb.rotation || 0) * 180) / Math.PI);
     el("edLabelRot").value = String(deg);
     el("valEdLabelRot").textContent = `${deg}°`;
+    if (el("edLabelDmOnly")) el("edLabelDmOnly").checked = Boolean(lb.dmOnly);
   } else if (sel.kind === "stamp") {
     const st = engine.stamps.find((s) => s.id === sel.id);
     if (!st) return el("inspEmpty").classList.remove("hidden");
@@ -457,6 +458,8 @@ function refreshInspector() {
     el("valEdStampRot").textContent = `${st.rotation || 0}°`;
     el("edStampOp").value = String(st.opacity ?? 1);
     el("valEdStampOp").textContent = `${Math.round((st.opacity ?? 1) * 100)}%`;
+    if (el("edStampDmNote")) el("edStampDmNote").value = st.dmNote || def?.defaultNote || "";
+    if (el("edStampDmOnly")) el("edStampDmOnly").checked = Boolean(st.dmOnly || def?.dmOnly);
   } else if (sel.kind === "spline") {
     const sp = engine.splines.find((s) => s.id === sel.id);
     if (!sp) return el("inspEmpty").classList.remove("hidden");
@@ -524,6 +527,12 @@ function initInspectorBindings() {
       engine.render();
     }
   };
+  if (el("edLabelDmOnly")) {
+    el("edLabelDmOnly").onchange = (e) => {
+      const lb = engine.labels.find((l) => l.id === engine.selectedEntity?.id);
+      if (lb) { lb.dmOnly = e.target.checked; engine.pushHistory(); engine.render(); }
+    };
+  }
   el("btnDelLabel").onclick = deleteSelected;
 
   // Stamp live edits
@@ -593,6 +602,18 @@ function initInspectorBindings() {
       engine.render();
     }
   };
+  if (el("edStampDmNote")) {
+    el("edStampDmNote").oninput = (e) => {
+      const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
+      if (st) st.dmNote = e.target.value;
+    };
+  }
+  if (el("edStampDmOnly")) {
+    el("edStampDmOnly").onchange = (e) => {
+      const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
+      if (st) { st.dmOnly = e.target.checked; engine.pushHistory(); engine.render(); }
+    };
+  }
   el("btnFlipStamp").onclick = () => {
     const st = engine.stamps.find((s) => s.id === engine.selectedEntity?.id);
     if (st) { st.flipX = !st.flipX; engine.pushHistory(); engine.render(); }
@@ -801,6 +822,7 @@ function placeStampAt(x, y) {
     rotation: 0,
     flipX,
     opacity: 1,
+    ...(STAMP_BY_ID[stampId]?.dmOnly ? { dmOnly: true, dmNote: STAMP_BY_ID[stampId]?.defaultNote || "" } : {}),
     ...(engine.addNewToActiveGroup && engine.activeGroupId ? { groupId: engine.activeGroupId } : {}),
   });
   atelierAudio.playSfx("stamp", 130);

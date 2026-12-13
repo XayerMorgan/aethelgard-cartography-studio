@@ -24,6 +24,7 @@ export const STAMP_CATEGORIES = [
   { id: "caverns",     name: "Caverns & Underdark",   icon: "🕳" },
   { id: "ornaments",   name: "Ornaments & Heraldry",  icon: "🧭" },
   { id: "factions",    name: "Monsters & Factions",   icon: "🐉" },
+  { id: "dm_markers",  name: "DM Markers (DM-Only)",  icon: "🛡" },
 ];
 
 export const PAINTED_SPRITE_ASSETS = {
@@ -1083,6 +1084,101 @@ function buildStampCatalog() {
       props: extraPropsForKey(key),
       renderer: null,
       seed: 1000,
+    });
+  }
+
+  // 12 Dedicated DM-Only Tactical Medallion Stamps (Hidden automatically in Player View & Player Export!)
+  const DM_MARKER_SPECS = [
+    { id: "dm_secret",  code: "S", name: "[S] Secret Door (DM)",       shape: "circle",  bg: "#B52D28", bg2: "#6E1514", ring: "#F2CF78", text: "#FFF9EA", note: "Secret Door / Pivot Wall (DC 15 Investigation)", tags: "dm secret door hidden passage" },
+    { id: "dm_trap",    code: "T", name: "[T] Concealed Trap (DM)",    shape: "diamond", bg: "#D47A1E", bg2: "#85440B", ring: "#FFE08A", text: "#1B1208", note: "Concealed Trap (DC 14 Perception)", tags: "dm trap hazard poison spike" },
+    { id: "dm_locked",  code: "L", name: "[L] Locked Door / Seal (DM)",shape: "circle",  bg: "#8A6628", bg2: "#4A3310", ring: "#F2CF78", text: "#FFF7E0", note: "Locked Door / Vault Seal (DC 15 Thieves' Tools)", tags: "dm lock locked door vault key" },
+    { id: "dm_pit",     code: "P", name: "[P] Pit / Pressure Plate",   shape: "diamond", bg: "#9E4624", bg2: "#57210D", ring: "#F2C178", text: "#FFF6E8", note: "Hidden Pit / Pressure Plate Trigger", tags: "dm pit pressure plate fall hazard" },
+    { id: "dm_ambush",  code: "A", name: "[A] Ambush Trigger (DM)",    shape: "octagon", bg: "#9C1E33", bg2: "#540C19", ring: "#F5C451", text: "#FFF5F5", note: "Monster Ambush / Patrol Trigger Zone", tags: "dm ambush monster encounter combat" },
+    { id: "dm_boss",    code: "!", name: "[!] Boss Encounter (DM)",    shape: "octagon", bg: "#6E1226", bg2: "#300610", ring: "#FFD86B", text: "#FFE58F", note: "Major Boss / Climactic Encounter", tags: "dm boss encounter danger alert" },
+    { id: "dm_ward",    code: "M", name: "[M] Arcane Ward / Glyph",    shape: "circle",  bg: "#6338A8", bg2: "#341866", ring: "#DFC0FF", text: "#FFFFFF", note: "Arcane Glyph / Magical Ward (Detect Magic)", tags: "dm magic ward glyph rune spell" },
+    { id: "dm_clue",    code: "?", name: "[?] Clue / Investigation",   shape: "circle",  bg: "#1E748A", bg2: "#0E4050", ring: "#9EEBFF", text: "#FFFFFF", note: "Hidden Clue / Lore Investigation Point", tags: "dm clue mystery investigate lore" },
+    { id: "dm_loot",    code: "$", name: "[$] Hidden Treasure / Loot", shape: "circle",  bg: "#C49123", bg2: "#704E09", ring: "#FFF0A8", text: "#1E1405", note: "Hidden Treasure Stash / Magic Item", tags: "dm loot treasure gold chest reward" },
+    { id: "dm_npc",     code: "N", name: "[N] NPC / Quest Giver (DM)", shape: "circle",  bg: "#267A4B", bg2: "#124227", ring: "#A8F0C4", text: "#FFFFFF", note: "Key NPC / Prisoner / Quest Giver", tags: "dm npc ally prisoner quest" },
+    { id: "dm_exit",    code: "E", name: "[E] Secret Exit / Stairs",   shape: "square",  bg: "#4A5A6E", bg2: "#232D3A", ring: "#DCE8F5", text: "#FFFFFF", note: "Hidden Exit / Escape Route / Stairwell", tags: "dm exit stairs escape entrance" },
+    { id: "dm_rest",    code: "★", name: "[★] Safe Rest / Sanctuary",  shape: "circle",  bg: "#2E6A8E", bg2: "#163952", ring: "#F5D77A", text: "#FFF4C2", note: "Safe Camp / Short or Long Rest Sanctuary", tags: "dm rest camp safe sanctuary" },
+  ];
+
+  const renderDmMarkerBadge = (ctx, w, h, p) => {
+    const cx = w * 0.5;
+    const cy = h * 0.54;
+    const r = Math.min(w, h) * 0.37;
+    const traceShape = (rad) => {
+      ctx.beginPath();
+      if (p.shape === "diamond") {
+        ctx.moveTo(cx, cy - rad * 1.08);
+        ctx.lineTo(cx + rad * 1.08, cy);
+        ctx.lineTo(cx, cy + rad * 1.08);
+        ctx.lineTo(cx - rad * 1.08, cy);
+        ctx.closePath();
+      } else if (p.shape === "octagon") {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          const px = cx + Math.cos(a) * rad * 1.06;
+          const py = cy + Math.sin(a) * rad * 1.06;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      } else if (p.shape === "square") {
+        const s = rad * 0.92;
+        ctx.rect(cx - s, cy - s, s * 2, s * 2);
+      } else {
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      }
+    };
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.52)";
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 2;
+    const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r * 1.15);
+    grad.addColorStop(0, p.bg);
+    grad.addColorStop(1, p.bg2);
+    traceShape(r);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+
+    // Outer brass bezel + dark edge
+    ctx.strokeStyle = "#16110B";
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.strokeStyle = p.ring;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+
+    // Inner filigree ring
+    traceShape(r * 0.80);
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Crisp bold code letter
+    ctx.fillStyle = p.text;
+    ctx.font = "800 20px 'Cinzel', Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.code, cx, cy + 1);
+    ctx.restore();
+  };
+
+  for (const m of DM_MARKER_SPECS) {
+    catalog.push({
+      id: m.id,
+      category: "dm_markers",
+      name: m.name,
+      tags: `dm_markers ${m.name.toLowerCase()} ${m.tags}`,
+      baseWidth: 56,
+      baseHeight: 56,
+      dmOnly: true,
+      defaultNote: m.note,
+      props: m,
+      renderer: renderDmMarkerBadge,
+      seed: 900,
     });
   }
 
