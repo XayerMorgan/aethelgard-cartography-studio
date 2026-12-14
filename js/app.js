@@ -987,6 +987,8 @@ function placeStampAt(x, y) {
   // Collision Guard: prevent placing buildings/props directly on top of walls, roads, or gates!
   if (collisionGuard && !isFixture && engine.hasSplineOrGateCollision(x, y, { wallPad: 30, roadPad: 22, gatePad: 44 })) {
     atelierAudio.playSfx("click", 80);
+    engine.flashBlocked(x, y);
+    showHudToast("Blocked by a wall, road or gate. Turn Collision Guard off to place here.");
     return;
   }
 
@@ -2398,7 +2400,9 @@ function initControls() {
     const hudBtn = el("btnHudToggleObjects");
     if (hudBtn) {
       hudBtn.classList.toggle("active", engine.settings.showStamps);
-      hudBtn.textContent = engine.settings.showStamps ? "👁 Objects: ON" : "🚫 Objects: OFF";
+      const sp = hudBtn.querySelector("span");
+      if (sp) sp.textContent = engine.settings.showStamps ? "Objects: ON" : "Objects: OFF";
+      else hudBtn.textContent = engine.settings.showStamps ? "Objects: ON" : "Objects: OFF";
     }
   };
   el("lyrStamps").onchange = (e) => {
@@ -2428,7 +2432,9 @@ function initControls() {
     if (!btn) return;
     const isPlayer = engine.viewMode === "player";
     btn.classList.toggle("active", !isPlayer);
-    btn.textContent = isPlayer ? "🗺 View: PLAYER" : "🛡 View: DM";
+    const sp = btn.querySelector("span");
+    if (sp) sp.textContent = isPlayer ? "View: PLAYER" : "View: DM";
+    else btn.textContent = isPlayer ? "View: PLAYER" : "View: DM";
     if (el("expViewMode")) el("expViewMode").value = engine.viewMode;
   };
   if (el("btnHudViewMode")) {
@@ -2475,7 +2481,9 @@ function initControls() {
     const btn = el("btnHudGridCodes");
     if (btn) {
       btn.classList.toggle("active", Boolean(isOn));
-      btn.textContent = isOn ? "🔢 Grid Codes: ON" : "🔢 Grid Codes: OFF";
+      const sp = btn.querySelector("span");
+      if (sp) sp.textContent = isOn ? "Grid Codes: ON" : "Grid Codes: OFF";
+      else btn.textContent = isOn ? "Grid Codes: ON" : "Grid Codes: OFF";
     }
     if (el("gridLabelSelect")) el("gridLabelSelect").value = engine.settings.gridLabels || "none";
     if (el("chkGridRulers")) el("chkGridRulers").checked = Boolean(engine.settings.gridAxisRulers);
@@ -2919,7 +2927,9 @@ function initControls() {
       engine.laserActive = !engine.laserActive;
       const b = el("btnHudLaser");
       b.classList.toggle("active", engine.laserActive);
-      b.textContent = engine.laserActive ? "🔴 Laser: ON" : "🔴 Laser: OFF";
+      const sp = b.querySelector("span");
+      if (sp) sp.textContent = engine.laserActive ? "Laser: ON" : "Laser: OFF";
+      else b.textContent = engine.laserActive ? "Laser: ON" : "Laser: OFF";
       if (engine.laserActive) ensureAnimLoop();
       else { engine.laserTrail = []; engine.render(); }
     };
@@ -3514,6 +3524,82 @@ new ResizeObserver(() => {
     engine.render();
   });
 }).observe(viewportEl);
+
+// U7: Polite HUD toast for Collision Guard & feedback
+let _hudToastTimer = null;
+function showHudToast(msg) {
+  const t = el("hudToast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(_hudToastTimer);
+  _hudToastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+
+// U8: Visual 24-Palette Swatch Picker Popover (synced with #themeSelect)
+(function initPalettePopover() {
+  const btn = el("btnPalettePopover");
+  const pop = el("palettePopover");
+  const sel = el("themeSelect");
+  if (!btn || !pop || !sel) return;
+
+  const rgbCss = (arr, fb) => (Array.isArray(arr) ? `rgb(${arr[0]},${arr[1]},${arr[2]})` : (fb || "#333"));
+  const renderSwatches = () => {
+    pop.innerHTML = "";
+    const curId = sel.value || engine.themeId;
+    Array.from(sel.options).forEach((opt) => {
+      const t = MAP_THEMES[opt.value];
+      if (!t) return;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "palette-card";
+      card.setAttribute("role", "radio");
+      card.setAttribute("aria-checked", opt.value === curId ? "true" : "false");
+      card.innerHTML = `
+        <div class="chips">
+          <i style="background:${rgbCss(t.seaDeep, "#204060")}"></i>
+          <i style="background:${rgbCss(t.seaShallow, "#6090b0")}"></i>
+          <i style="background:${rgbCss(t.parchmentBase, "#e8dcc4")}"></i>
+          <i style="background:${t.accent || t.ink || "#c89d42"}"></i>
+        </div>
+        <span>${opt.textContent}</span>
+      `;
+      card.onclick = () => {
+        sel.value = opt.value;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        closePop();
+      };
+      pop.appendChild(card);
+    });
+  };
+  const closePop = () => {
+    pop.classList.add("hidden");
+    btn.setAttribute("aria-expanded", "false");
+  };
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    const opening = pop.classList.contains("hidden");
+    if (opening) {
+      if (pop.parentElement !== document.body) document.body.appendChild(pop);
+      renderSwatches();
+      const r = btn.getBoundingClientRect();
+      pop.style.top = `${Math.round(r.bottom + 8)}px`;
+      pop.style.right = `${Math.max(12, Math.round(window.innerWidth - r.right))}px`;
+      pop.classList.remove("hidden");
+      btn.setAttribute("aria-expanded", "true");
+    } else {
+      closePop();
+    }
+  };
+  document.addEventListener("click", (e) => {
+    if (!pop.classList.contains("hidden") && !pop.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      closePop();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !pop.classList.contains("hidden")) closePop();
+  });
+})();
 
 engine.createBlankSlate({
   mode: "sea",

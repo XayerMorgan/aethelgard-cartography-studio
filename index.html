@@ -10,6 +10,16 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- U3: Shared 24-grid stroke SVG icon sprite (1.75px stroke, round caps) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.2 2.8 7.4 7 9.5 4.2-2.1 7-5.3 7-9.5V6z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></symbol>
+  </svg>
+
   <!-- Top Graphic Studio Command Bar (With Top-Level Audio, Music & Wizard Tutorial Controls) -->
   <header class="topbar">
     <div class="brand">
@@ -64,7 +74,7 @@
       </div>
 
       <!-- Cluster 3: View -->
-      <div class="top-group" role="group" aria-label="View">
+      <div class="top-group palette-picker-wrap" role="group" aria-label="View">
         <label class="top-label" for="themeSelect">Style</label>
         <select id="themeSelect" title="Cartographic Style Model">
           <option value="sovereign_atlas">Sovereign Atlas</option>
@@ -92,6 +102,10 @@
           <option value="draftsman_ink">Draftsman Ink</option>
           <option value="obsidian_folio">Obsidian Folio</option>
         </select>
+        <button class="gbtn gbtn-icon" id="btnPalettePopover" type="button" title="Visual 24-Palette Swatch Picker" aria-label="Open visual palette picker" aria-haspopup="true" aria-expanded="false">
+          <svg class="ico"><use href="#i-palette"/></svg>
+        </button>
+        <div class="palette-grid hidden" id="palettePopover" role="radiogroup" aria-label="24 Cartographic Palettes"></div>
       </div>
 
       <!-- Cluster 4: Assist -->
@@ -712,17 +726,18 @@
         </div>
       </aside>
 
+      <div id="hudToast" class="hud-toast hidden" role="status" aria-live="polite"></div>
       <div class="hud-bar" role="toolbar" aria-label="View controls">
         <span class="hud-zoom" role="group" aria-label="Zoom">
           <button class="hud-pill-btn" id="btnZoomOut" aria-label="Zoom out">−</button>
           <strong id="hudZoom">100%</strong>
           <button class="hud-pill-btn" id="btnZoomIn" aria-label="Zoom in">+</button>
-          <button class="hud-pill-btn" id="btnHudFit" title="Fit map to view (Shift+1)">Fit</button>
+          <button class="hud-pill-btn" id="btnHudFit" title="Fit map to view (Shift+1)"><svg class="ico"><use href="#i-fit"/></svg><span>Fit</span></button>
         </span>
-        <button class="hud-pill-btn active" id="btnHudToggleObjects" title="Toggle Objects / Stamps Layer ON or OFF (Clean Rooms / Terrain View)">👁 Objects: ON</button>
-        <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)">🛡 View: DM</button>
-        <button class="hud-pill-btn" id="btnHudGridCodes" title="Universally toggle Grid Coordinate Numbering (A1, B2...) ON or OFF">🔢 Grid Codes: OFF</button>
-        <button class="hud-pill-btn" id="btnHudLaser" title="Toggle Tabletop / VTT Spectator Laser Pointer">🔴 Laser: OFF</button>
+        <button class="hud-pill-btn active" id="btnHudToggleObjects" title="Toggle Objects / Stamps Layer ON or OFF (Clean Rooms / Terrain View)"><svg class="ico"><use href="#i-eye"/></svg><span>Objects: ON</span></button>
+        <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)"><svg class="ico"><use href="#i-shield"/></svg><span>View: DM</span></button>
+        <button class="hud-pill-btn" id="btnHudGridCodes" title="Universally toggle Grid Coordinate Numbering (A1, B2...) ON or OFF"><svg class="ico"><use href="#i-grid"/></svg><span>Grid Codes: OFF</span></button>
+        <button class="hud-pill-btn" id="btnHudLaser" title="Toggle Tabletop / VTT Spectator Laser Pointer"><svg class="ico"><use href="#i-target"/></svg><span>Laser: OFF</span></button>
       </div>
     </section>
 
@@ -737,8 +752,14 @@
       <!-- TAB: LIVE OBJECT & TEXT INSPECTOR -->
       <div class="panel-body" id="right-inspector" role="tabpanel" aria-labelledby="tabRightInspector">
         <div id="inspEmpty" class="insp-empty">
-          <div class="section-card">
-            <p class="helper-copy"><strong>Select (V)</strong>, then click anything on the map to edit it. Double-click a label to edit its text.</p>
+          <div class="section-card insp-empty-drawn">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 3v18M3 12h18" opacity=".35"/>
+              <path d="M12 6l2 6-2 6-2-6z"/>
+            </svg>
+            <h3>Nothing selected</h3>
+            <p class="helper-copy">Press <kbd>V</kbd> and click any stamp, label, river, road, or wall to edit it. Double-click a label to edit inline.</p>
           </div>
 
           <div class="section-card">

@@ -671,6 +671,7 @@ export const MAP_THEMES = {
     oceanLabelHalo: "rgba(232,226,214,0.92)",
     vignette: "rgba(38,34,28,0.24)",
     shadowColor: "rgba(24,22,20,0.34)",
+    stampFilter: "grayscale(1) contrast(1.15) brightness(0.96)",
   },
   copperplate_atlas: {
     id: "copperplate_atlas",
@@ -700,6 +701,7 @@ export const MAP_THEMES = {
     oceanLabelHalo: "rgba(36,68,66,0.82)",
     vignette: "rgba(68,42,24,0.30)",
     shadowColor: "rgba(52,32,22,0.38)",
+    stampFilter: "sepia(0.52) hue-rotate(-8deg) saturate(0.84)",
   },
 };
 
@@ -4994,22 +4996,25 @@ export class CartographyEngine {
     const cw = this.canvas.width;
     const ch = this.canvas.height;
 
-    // Dark desk backdrop around map
+    // Dark sunken desk backdrop around map
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#12100E";
+    ctx.fillStyle = "#0D0C0A";
     ctx.fillRect(0, 0, cw, ch);
 
     ctx.save();
     ctx.translate(this.camera.x, this.camera.y);
     ctx.scale(this.camera.zoom, this.camera.zoom);
 
-    // Drop shadow beneath parchment sheet
-    ctx.shadowColor = "rgba(0,0,0,0.65)";
-    ctx.shadowBlur = 32;
-    ctx.shadowOffsetY = 10;
-    ctx.fillStyle = "#1E1915";
-    ctx.fillRect(0, 0, this.mapW, this.mapH);
-    ctx.shadowColor = "transparent";
+    // U2/U5: Soft Folio Lift Shadow (lifts parchment folio off the sunken well; skipped during export)
+    if (!this._isExporting) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.58)";
+      ctx.shadowBlur = 40 * this.camera.zoom;
+      ctx.shadowOffsetY = 12 * this.camera.zoom;
+      ctx.fillStyle = "#14110E";
+      ctx.fillRect(0, 0, this.mapW, this.mapH);
+      ctx.restore();
+    }
 
     // Optional Live Environment Grading (Brightness / Contrast / Saturation — CoK Environment Sculptor!)
     const eB = this.settings.envBrightness ?? 1.0;
@@ -5127,6 +5132,32 @@ export class CartographyEngine {
     // Live Tabletop Laser Pointer Trail (editor / spectator mode)
     if (!this._isExporting && (this.laserActive || this.laserTrail.length > 0)) {
       this.drawLaserPointer(ctx);
+    }
+
+    // U7: Visible Collision Guard Blocked-Placement Crimson Ring + X (450ms fade)
+    if (!this._isExporting && this._blockedFlash) {
+      const elapsed = performance.now() - this._blockedFlash.t;
+      if (elapsed < 450) {
+        const a = 1 - elapsed / 450;
+        const rad = 20 + (1 - a) * 14;
+        ctx.save();
+        ctx.strokeStyle = `rgba(217, 91, 76, ${(a * 0.95).toFixed(2)})`;
+        ctx.lineWidth = 3 / this.camera.zoom;
+        ctx.beginPath();
+        ctx.arc(this._blockedFlash.x, this._blockedFlash.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+        const xR = 9;
+        ctx.beginPath();
+        ctx.moveTo(this._blockedFlash.x - xR, this._blockedFlash.y - xR);
+        ctx.lineTo(this._blockedFlash.x + xR, this._blockedFlash.y + xR);
+        ctx.moveTo(this._blockedFlash.x + xR, this._blockedFlash.y - xR);
+        ctx.lineTo(this._blockedFlash.x - xR, this._blockedFlash.y + xR);
+        ctx.stroke();
+        ctx.restore();
+        requestAnimationFrame(() => this.render());
+      } else {
+        this._blockedFlash = null;
+      }
     }
 
     // Brush preview ring
@@ -5337,9 +5368,23 @@ export class CartographyEngine {
       ctx.lineJoin = "round";
 
       if (sp.type === "river") {
+        // U5: 2-pass Chaikin polyline smoothing so riverbanks never step in blocks at 2x!
+        let rPts = sp.points;
+        if (rPts.length >= 3) {
+          for (let pass = 0; pass < 2; pass++) {
+            const next = [rPts[0]];
+            for (let i = 0; i < rPts.length - 1; i++) {
+              const p0 = rPts[i], p1 = rPts[i + 1];
+              next.push({ x: p0.x * 0.75 + p1.x * 0.25, y: p0.y * 0.75 + p1.y * 0.25 });
+              next.push({ x: p0.x * 0.25 + p1.x * 0.75, y: p0.y * 0.25 + p1.y * 0.75 });
+            }
+            next.push(rPts[rPts.length - 1]);
+            rPts = next;
+          }
+        }
         // Painterly 4-pass cartographic river (CC4 Tapered & Color-Graded River Network!):
         // floodplain depression -> delicate sepia bank -> Start->End width & color gradient -> sunlit shimmer!
-        const n = sp.points.length;
+        const n = rPts.length;
         const startW = Math.max(0.4, sp.startWidth ?? this.settings.riverStartWidth ?? 0.65);
         const maxW = Math.max(startW + 0.5, sp.width ?? this.settings.riverEndWidth ?? 4.8);
         const [smR, smG, smB] = theme.seaMid;
@@ -5377,8 +5422,8 @@ export class CartographyEngine {
           const t = (i + 0.5) / (n - 1);
           ctx.lineWidth = widthAt(t) + 3.8;
           ctx.beginPath();
-          ctx.moveTo(sp.points[i].x, sp.points[i].y);
-          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
+          ctx.moveTo(rPts[i].x, rPts[i].y);
+          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
           ctx.stroke();
         }
 
@@ -5388,8 +5433,8 @@ export class CartographyEngine {
           const t = (i + 0.5) / (n - 1);
           ctx.lineWidth = widthAt(t) + 0.9;
           ctx.beginPath();
-          ctx.moveTo(sp.points[i].x, sp.points[i].y);
-          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
+          ctx.moveTo(rPts[i].x, rPts[i].y);
+          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
           ctx.stroke();
         }
 
@@ -5399,8 +5444,8 @@ export class CartographyEngine {
           ctx.strokeStyle = colorAt(t);
           ctx.lineWidth = widthAt(t);
           ctx.beginPath();
-          ctx.moveTo(sp.points[i].x, sp.points[i].y);
-          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
+          ctx.moveTo(rPts[i].x, rPts[i].y);
+          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
           ctx.stroke();
         }
 
@@ -5410,8 +5455,8 @@ export class CartographyEngine {
           const t = (i + 0.5) / (n - 1);
           ctx.lineWidth = Math.max(0.5, widthAt(t) * 0.28);
           ctx.beginPath();
-          ctx.moveTo(sp.points[i].x, sp.points[i].y);
-          ctx.lineTo(sp.points[i + 1].x, sp.points[i + 1].y);
+          ctx.moveTo(rPts[i].x, rPts[i].y);
+          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
           ctx.stroke();
         }
       } else if (sp.type === "harbor_mole") {
@@ -5773,8 +5818,9 @@ export class CartographyEngine {
       }
       if (st.rotation) ctx.rotate((st.rotation * Math.PI) / 180);
       if (st.flipX) ctx.scale(-1, 1);
-      // Varicolor Roof / Faction Tint & Ruined Weathering (CC3+ Image 5!)
+      // U5: Per-Palette Stamp Color Grading + Varicolor Roof / Faction Tint & Ruined Weathering
       const filters = [];
+      if (theme.stampFilter) filters.push(theme.stampFilter);
       if (st.tintHue && Math.abs(st.tintHue) > 1) filters.push(`hue-rotate(${st.tintHue}deg)`);
       if (st.weathering && st.weathering > 0.02) {
         filters.push(`sepia(${(st.weathering * 0.72).toFixed(2)}) saturate(${(1 - st.weathering * 0.52).toFixed(2)}) contrast(${(1 + st.weathering * 0.14).toFixed(2)})`);
@@ -7415,6 +7461,11 @@ export class CartographyEngine {
   pushLaserPoint(mapX, mapY) {
     this.laserTrail.push({ x: mapX, y: mapY, t: performance.now() });
     if (this.laserTrail.length > 40) this.laserTrail.shift();
+  }
+
+  flashBlocked(mapX, mapY) {
+    this._blockedFlash = { x: mapX, y: mapY, t: performance.now() };
+    this.render();
   }
 
   drawLaserPointer(ctx) {
