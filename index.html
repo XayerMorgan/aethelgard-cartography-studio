@@ -105,6 +105,10 @@
         <button class="gbtn gbtn-icon" id="btnPalettePopover" type="button" title="Visual 24-Palette Swatch Picker" aria-label="Open visual palette picker" aria-haspopup="true" aria-expanded="false">
           <svg class="ico"><use href="#i-palette"/></svg>
         </button>
+        <button class="gbtn" id="btnTop3dTerrain" type="button" title="Extrude outdoor 2D map into interactive 3D topography (NWN2 / Blender / Unity)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19l6-11 4 7 3-5 5 9H3z"/></svg>
+          <span>3D Terrain</span>
+        </button>
         <div class="palette-grid hidden" id="palettePopover" role="radiogroup" aria-label="24 Cartographic Palettes"></div>
       </div>
 
@@ -1698,6 +1702,75 @@
           </div>
           <textarea id="exp3dPrompt" readonly style="min-height:84px;font-size:12.5px;line-height:1.45;"></textarea>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D TOPOGRAPHICAL TERRAIN EXTRUDER MODAL (v3.9.0 — Outdoor Maps -> NWN2 / Blender / Unity) -->
+  <div class="modal-backdrop hidden" id="terrain3dModal">
+    <div class="modal terrain3d-modal">
+      <div class="modal-header">
+        <div>
+          <h2>3D Topographical Terrain Extruder</h2>
+          <p class="modal-sub" id="t3dSubtitle">Interactive outdoor elevation extrusion from your active 2D map — drag to orbit, scroll to zoom.</p>
+        </div>
+        <button class="btn btn-sm" id="btnCloseTerrain3d" type="button">✕ Close</button>
+      </div>
+      <div class="terrain3d-body">
+        <div class="terrain3d-stage">
+          <canvas id="terrain3dCanvas" width="960" height="580" aria-label="Interactive 3D terrain topography viewport"></canvas>
+          <div class="terrain3d-stats" id="t3dStats">Vertices: — · Triangles: — · Peak: —</div>
+          <div class="terrain3d-cam-bar">
+            <button class="preset-pill" data-t3d-cam="atlas" type="button">High Atlas</button>
+            <button class="preset-pill" data-t3d-cam="nwn2_pass" type="button">NWN2 Trail Pass</button>
+            <button class="preset-pill" data-t3d-cam="low_horizon" type="button">Low Horizon</button>
+            <button class="preset-pill" data-t3d-cam="top_down" type="button">Top-Down Relief</button>
+          </div>
+        </div>
+        <aside class="terrain3d-controls">
+          <div class="section-card">
+            <div class="section-title"><span>Topography &amp; Shading</span></div>
+            <div class="field">
+              <label for="t3dShadeMode">3D Surface Shading</label>
+              <select id="t3dShadeMode">
+                <option value="0">NWN2 Outdoor Relief (Cliffs, Grass &amp; Mist)</option>
+                <option value="1">Draped 2D Map Art (Parchment &amp; Roads)</option>
+                <option value="2">Topographical Contour Bands</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="t3dElevScale">Elevation Extrusion</label><strong id="valT3dElev" class="val-readout">1.35×</strong></div>
+              <input type="range" id="t3dElevScale" min="0.2" max="3.8" step="0.05" value="1.35" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="t3dMist">Alpine Valley Mist</label><strong id="valT3dMist" class="val-readout">55%</strong></div>
+              <input type="range" id="t3dMist" min="0" max="1" step="0.05" value="0.55" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="t3dSun">Sun Azimuth</label><strong id="valT3dSun" class="val-readout">42°</strong></div>
+              <input type="range" id="t3dSun" min="0" max="360" step="5" value="42" />
+            </div>
+            <div class="field">
+              <label for="t3dMeshRes">Mesh Detail (NWN2 / Blender)</label>
+              <select id="t3dMeshRes">
+                <option value="64x40">Fast Preview (64×40)</option>
+                <option value="128x80" selected>Standard Outdoor (128×80)</option>
+                <option value="192x120">High-Detail Topography (192×120)</option>
+              </select>
+            </div>
+            <label class="toggle-row"><span>Show Translucent Sea Plane</span><input type="checkbox" id="t3dShowWater" checked /></label>
+          </div>
+          <div class="section-card">
+            <div class="section-title"><span>3D Pipeline Export</span></div>
+            <p class="helper-copy" style="margin-bottom:8px;">Export this extruded outdoor topography straight into <strong>Blender</strong>, <strong>Unity</strong>, or <strong>NWN2 Toolset</strong>:</p>
+            <div style="display:grid;gap:6px;">
+              <button class="btn btn-primary" id="t3dExpObj" type="button">📐 Export Wavefront 3D Mesh (.obj)</button>
+              <button class="btn" id="t3dExpHeightmap" type="button">🏔 Export NWN2 / Unity Heightmap (.png)</button>
+              <button class="btn" id="t3dExpBlender" type="button">🧊 Export Blender Auto-Build Script (.py)</button>
+              <button class="btn" id="t3dExpUnity" type="button">🎮 Export Unity C# Terrain Importer (.cs)</button>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   </div>

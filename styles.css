@@ -2255,3 +2255,83 @@ kbd {
   font: 600 12px / 1.2 "Inter", sans-serif;
   color: var(--text);
 }
+
+/* v3.9.0: 3D Topographical Terrain Extruder Modal */
+.terrain3d-modal {
+  width: min(1240px, 95vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.terrain3d-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  min-height: 540px;
+  overflow: hidden;
+}
+
+.terrain3d-stage {
+  position: relative;
+  border-radius: var(--r-3);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #12171f;
+  display: flex;
+  min-height: 480px;
+}
+
+#terrain3dCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+#terrain3dCanvas:active {
+  cursor: grabbing;
+}
+
+.terrain3d-stats {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  padding: 5px 10px;
+  border-radius: var(--r-2);
+  background: rgba(16, 15, 13, 0.82);
+  border: 1px solid var(--line);
+  color: var(--brass-300);
+  font: 600 12px / 1.2 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.terrain3d-cam-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--r-3);
+  background: rgba(24, 22, 19, 0.86);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2);
+}
+
+.terrain3d-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  overflow-y: auto;
+}
+
+@media (max-width: 960px) {
+  .terrain3d-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}

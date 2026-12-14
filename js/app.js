@@ -15,8 +15,10 @@ import {
   exportHeightmapPNG,
   exportWavefrontOBJ,
   exportBlenderScript,
+  exportUnityTerrainScript,
   build3DVisualizationPrompt,
 } from "./exporters.js";
+import { Terrain3DViewer } from "./terrain3d.js";
 import { validateMap, autoRepairMap } from "./validator.js";
 
 const canvas = document.getElementById("mapCanvas");
@@ -3675,6 +3677,103 @@ function showHudToast(msg) {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !pop.classList.contains("hidden")) closePop();
   });
+})();
+
+// v3.9.0: 3D Topographical Terrain Extruder Controller (Outdoor Maps -> NWN2 / Blender / Unity)
+(function initTerrain3DModal() {
+  const openBtn = el("btnTop3dTerrain");
+  const modal = el("terrain3dModal");
+  const closeBtn = el("btnCloseTerrain3d");
+  const t3dCanvas = el("terrain3dCanvas");
+  if (!openBtn || !modal || !t3dCanvas) return;
+
+  let viewer = null;
+  const updateStats = () => {
+    if (!viewer || !el("t3dStats")) return;
+    const s = viewer.lastStats;
+    el("t3dStats").textContent = `Vertices: ${s.verts.toLocaleString()} · Triangles: ${s.tris.toLocaleString()} · Peak: ${s.peakFt.toLocaleString()} ft · Mode: ${engine.studioMode.toUpperCase()}`;
+  };
+
+  openBtn.onclick = () => {
+    if (engine.studioMode === "dungeon" || engine.studioMode === "interior") {
+      showHudToast("3D Terrain Extrusion is for outdoor maps (World, City, Village, Camp). Switch to an outdoor map first!");
+      atelierAudio.playSfx("click", 90);
+      return;
+    }
+    modal.classList.remove("hidden");
+    if (!viewer) viewer = new Terrain3DViewer(t3dCanvas, engine);
+    if (el("t3dSubtitle")) {
+      el("t3dSubtitle").textContent = `Extruding "${engine.mapTitle}" (${engine.studioMode.toUpperCase()}) — drag to orbit, scroll to zoom.`;
+    }
+    requestAnimationFrame(() => {
+      viewer.rebuildFromEngine();
+      updateStats();
+    });
+    atelierAudio.playSfx("chime", 220);
+  };
+
+  if (closeBtn) closeBtn.onclick = () => modal.classList.add("hidden");
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+
+  if (el("t3dShadeMode")) {
+    el("t3dShadeMode").onchange = (e) => {
+      if (!viewer) return;
+      viewer.shadeMode = parseInt(e.target.value, 10) || 0;
+      viewer.render();
+    };
+  }
+  if (el("t3dElevScale")) {
+    el("t3dElevScale").oninput = (e) => {
+      const v = parseFloat(e.target.value);
+      if (el("valT3dElev")) el("valT3dElev").textContent = `${v.toFixed(2)}×`;
+      if (!viewer) return;
+      viewer.elevationScale = v;
+      viewer.rebuildFromEngine();
+      updateStats();
+    };
+  }
+  if (el("t3dMist")) {
+    el("t3dMist").oninput = (e) => {
+      const v = parseFloat(e.target.value);
+      if (el("valT3dMist")) el("valT3dMist").textContent = `${Math.round(v * 100)}%`;
+      if (!viewer) return;
+      viewer.mistAmount = v;
+      viewer.render();
+    };
+  }
+  if (el("t3dSun")) {
+    el("t3dSun").oninput = (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (el("valT3dSun")) el("valT3dSun").textContent = `${v}°`;
+      if (!viewer) return;
+      viewer.sunAngle = v;
+      viewer.render();
+    };
+  }
+  if (el("t3dMeshRes")) {
+    el("t3dMeshRes").onchange = (e) => {
+      const [c, r] = String(e.target.value).split("x").map(Number);
+      if (!viewer || !c || !r) return;
+      viewer.cols = c;
+      viewer.rows = r;
+      viewer.rebuildFromEngine();
+      updateStats();
+    };
+  }
+  if (el("t3dShowWater")) {
+    el("t3dShowWater").onchange = (e) => {
+      if (!viewer) return;
+      viewer.showWater = e.target.checked;
+      viewer.render();
+    };
+  }
+  document.querySelectorAll("[data-t3d-cam]").forEach((b) => {
+    b.onclick = () => viewer?.setCameraPreset(b.dataset.t3dCam);
+  });
+  if (el("t3dExpObj")) el("t3dExpObj").onclick = () => { exportWavefrontOBJ(engine); atelierAudio.playSfx("chime", 240); };
+  if (el("t3dExpHeightmap")) el("t3dExpHeightmap").onclick = () => { exportHeightmapPNG(engine); atelierAudio.playSfx("chime", 240); };
+  if (el("t3dExpBlender")) el("t3dExpBlender").onclick = () => { exportBlenderScript(engine); atelierAudio.playSfx("chime", 240); };
+  if (el("t3dExpUnity")) el("t3dExpUnity").onclick = () => { exportUnityTerrainScript(engine, { elevationScale: viewer?.elevationScale || 1.35 }); atelierAudio.playSfx("chime", 240); };
 })();
 
 engine.createBlankSlate({
