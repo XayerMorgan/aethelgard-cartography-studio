@@ -195,6 +195,10 @@
             <input type="checkbox" id="chkStampMirror" />
           </label>
           <label class="toggle-row">
+            <span>🛡 Collision Guard (Block Walls / Roads / Gates)</span>
+            <input type="checkbox" id="chkCollisionGuard" checked />
+          </label>
+          <label class="toggle-row">
             <span>✨ Sprinkle Painter (Mixed Cluster Spray)</span>
             <input type="checkbox" id="chkSprinklePainter" />
           </label>
@@ -496,7 +500,7 @@
             <div class="field-row"><label for="rngObjectDensity">Object Density (Clutter Control)</label><strong id="valObjectDensity" class="val-readout">62% (Balanced)</strong></div>
             <input type="range" id="rngObjectDensity" min="0.25" max="1.00" step="0.05" value="0.62" />
           </div>
-          <button class="btn btn-lg-block" id="btnAutoDeclutter" title="Automatically thin overlapping stamps &amp; colliding labels while keeping key landmarks (Undoable)">🧹 Auto-Declutter Map (Keep Landmarks)</button>
+          <button class="btn btn-lg-block" id="btnAutoDeclutter" title="Automatically remove stamps colliding with walls/roads/gates, thin overlapping clutter &amp; fix colliding labels (Undoable)">🧹 Auto-Cleanup &amp; Fix Collisions</button>
           <button class="btn btn-primary btn-lg-block" id="btnGenerateWorld" data-modes="world">🌍 Generate New World</button>
           <div class="field-row" data-modes="world" style="margin-top:6px;">
             <div class="field" style="flex:1;">
@@ -584,7 +588,7 @@
         <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)">🛡 View: DM</button>
         <button class="hud-pill-btn" id="btnHudGridCodes" title="Universally toggle Grid Coordinate Numbering (A1, B2...) ON or OFF">🔢 Grid Codes: OFF</button>
         <button class="hud-pill-btn" id="btnHudLaser" title="Toggle Tabletop / VTT Spectator Laser Pointer">🔴 Laser: OFF</button>
-        <span class="hud-hotkeys" title="Quick keyboard shortcuts for selected or active stamps"><strong>Q/E</strong> Rot · <strong>R/F</strong> Size · <strong>M</strong> Flip · <strong>C</strong> Dup · <strong>Del</strong> · <strong>Space</strong> Pan</span>
+        <span class="hud-hotkeys" title="Quick keyboard shortcuts for selected or active stamps"><strong>Q/E</strong> ±5° · <strong>Shift+Q/E</strong> ±45° · <strong>R/F</strong> Size · <strong>M</strong> Flip · <strong>C</strong> Dup · <strong>Del</strong></span>
       </div>
     </section>
 
@@ -667,8 +671,15 @@
             </div>
           </div>
           <div class="field">
-            <div class="field-row"><label for="edStampRot">Rotation</label><strong id="valEdStampRot" class="val-readout">0°</strong></div>
+            <div class="field-row"><label for="edStampRot">Rotation (Q/E ±5° · Shift+Q/E ±45°)</label><strong id="valEdStampRot" class="val-readout">0°</strong></div>
             <input type="range" id="edStampRot" min="-180" max="180" step="5" value="0" />
+            <div class="preset-pills" style="margin-top:4px;">
+              <button class="preset-pill" data-rot-step="-45">−45°</button>
+              <button class="preset-pill" data-rot-step="-5">−5°</button>
+              <button class="preset-pill" data-rot-step="0">0°</button>
+              <button class="preset-pill" data-rot-step="5">+5°</button>
+              <button class="preset-pill" data-rot-step="45">+45°</button>
+            </div>
           </div>
           <div class="field">
             <div class="field-row"><label for="edStampOp">Opacity</label><strong id="valEdStampOp" class="val-readout">100%</strong></div>

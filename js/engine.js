@@ -1147,29 +1147,80 @@ export class CartographyEngine {
   }
 
   // ==========================================================================
-  // AUTOMATIC CLUTTER REDUCTION ENGINE (Spatial Poisson Filter + Label De-Overlap)
+  // COLLISION ENGINE & AUTOMATIC CLEANUP (No Houses on Walls, Roads, or Gates!)
   // ==========================================================================
+  distPointToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  hasSplineOrGateCollision(x, y, { wallPad = 34, roadPad = 24, gatePad = 50, stampPad = 0, ignoreStampId = null } = {}) {
+    for (const sp of this.splines || []) {
+      const pts = sp.points;
+      if (!pts || pts.length < 2) continue;
+      const isWall = sp.type === "wall_stone" || sp.type === "wall_palisade" || sp.type === "harbor_mole";
+      const isRoad = sp.type === "road" || sp.type === "avenue_buildings";
+      if (!isWall && !isRoad) continue;
+      const pad = isWall ? wallPad : roadPad;
+      if (pad <= 0) continue;
+      const segCount = sp.closed ? pts.length : pts.length - 1;
+      for (let i = 0; i < segCount; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        if (this.distPointToSegment(x, y, a.x, a.y, b.x, b.y) < pad) return isWall ? "wall" : "road";
+      }
+    }
+    if (gatePad > 0 || stampPad > 0) {
+      for (const st of this.stamps || []) {
+        if (ignoreStampId && st.id === ignoreStampId) continue;
+        const def = STAMP_BY_ID[st.stampId];
+        const isGate = /gate|turret|lighthouse/i.test(`${st.stampId} ${def?.name || ""}`);
+        const d = Math.hypot(x - st.x, y - st.y);
+        if (gatePad > 0 && isGate && d < gatePad) return "gate";
+        if (stampPad > 0 && d < stampPad) return "stamp";
+      }
+    }
+    return null;
+  }
+
   autoDeclutter(minDistOverride = null) {
     const baseDist = minDistOverride || (this.studioMode === "world" ? 72 : this.studioMode === "dungeon" ? 50 : 58);
-    const isHero = (st) => {
-      const id = String(st.stampId || "");
-      const def = STAMP_BY_ID[id];
+    const isWallAttached = (st) => {
+      const def = STAMP_BY_ID[st.stampId];
       if (!def) return false;
       if (def.dmOnly || st.dmOnly || def.lightSource) return true;
-      return /keep|citadel|castle|cathedral|gate|lighthouse|stairs|altar|throne|portal|ship|galleon|longship|tower|fountain/i.test(`${id} ${def.name}`);
+      return /gate|turret|lighthouse|door|stairs|bridge|pier|ship|galleon|longship/i.test(`${st.stampId} ${def.name}`);
+    };
+    const isHero = (st) => {
+      const def = STAMP_BY_ID[st.stampId];
+      if (!def) return false;
+      if (isWallAttached(st)) return true;
+      return /keep|citadel|castle|cathedral|altar|throne|portal|tower|fountain/i.test(`${st.stampId} ${def.name}`);
     };
     const beforeStamps = this.stamps.length;
     const kept = [];
+    // Pass 1: Keep all wall-attached fixtures (gates, turrets, lights, DM markers) and non-colliding hero landmarks
     for (const st of this.stamps) {
-      if (isHero(st)) kept.push(st);
+      if (isWallAttached(st)) { kept.push(st); continue; }
+      if (isHero(st)) {
+        const hit = this.hasSplineOrGateCollision(st.x, st.y, { wallPad: 26, roadPad: 18, gatePad: 0 });
+        if (!hit) kept.push(st);
+      }
     }
+    // Pass 2: Keep regular buildings/trees only if clear of walls, roads, gates, and other kept stamps!
     for (const st of this.stamps) {
       if (isHero(st)) continue;
+      const hit = this.hasSplineOrGateCollision(st.x, st.y, { wallPad: 34, roadPad: 24, gatePad: 48 });
+      if (hit) continue;
       const tooClose = kept.some((k) => Math.hypot(k.x - st.x, k.y - st.y) < baseDist);
       if (!tooClose) kept.push(st);
     }
     this.stamps = kept;
 
+    // Pass 3: Remove colliding/overlapping text labels
     const beforeLabels = this.labels.length;
     const keptLabels = [];
     for (const lb of this.labels) {
@@ -2606,7 +2657,7 @@ export class CartographyEngine {
           const ry = rng.range(0.32, 0.68) * baseRy;
           const bx = cx + Math.cos(ang) * rx;
           const by = cy + Math.sin(ang) * ry;
-          if (pointInPoly(bx, by, wallPts) && this.sampleHeight(bx, by) > this.seaLevel + 0.03 && canPlace(bx, by, 72)) {
+          if (pointInPoly(bx, by, wallPts) && this.sampleHeight(bx, by) > this.seaLevel + 0.03 && canPlace(bx, by, 72) && !this.hasSplineOrGateCollision(bx, by, { wallPad: 42, roadPad: 28, gatePad: 58 })) {
             putStamp(cDef, bx, by, rng.range(0.38, 0.45), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
             venueSpots.push({ x: bx, y: by });
             break;
@@ -2635,12 +2686,13 @@ export class CartographyEngine {
         if (!pointInPoly(bx, by, wallPts)) continue;
         if (this.sampleHeight(bx, by) <= this.seaLevel + 0.03) continue;
         if (!canPlace(bx, by, innerMinDist)) continue;
+        if (this.hasSplineOrGateCollision(bx, by, { wallPad: 36, roadPad: 26, gatePad: 54 })) continue;
         const chosen = rng.pick(housePool);
         putStamp(chosen, bx, by, rng.range(0.26, 0.34), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
         if (venueSpots.length < 5 && rng.next() < 0.22) venueSpots.push({ x: bx, y: by });
       }
 
-      // Opposite-bank Market / Suburb Quarter OUTSIDE the walls (density-scaled!)
+      // Opposite-bank Market / Suburb Quarter OUTSIDE the walls (density-scaled & collision-safe!)
       const outerCount = Math.round(rng.int(10, 16) * dens);
       let outerPlaced = 0;
       for (let t = 0; t < 180 && outerPlaced < outerCount; t++) {
@@ -2651,6 +2703,7 @@ export class CartographyEngine {
         if (pointInPoly(bx, by, wallPts)) continue;
         if (this.sampleHeight(bx, by) <= this.seaLevel + 0.03) continue;
         if (!canPlace(bx, by, 72)) continue;
+        if (this.hasSplineOrGateCollision(bx, by, { wallPad: 40, roadPad: 28, gatePad: 58 })) continue;
         const outerChoice = t % 5 === 0 ? millDef : t % 4 === 0 ? warehouseDef : farmDef;
         putStamp(outerChoice, bx, by, rng.range(0.26, 0.34), rng.pick([0, 90, -90, 180]), rng.next() > 0.5);
         outerPlaced++;
@@ -2676,6 +2729,7 @@ export class CartographyEngine {
           if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
           if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.24) continue;
           if (!canPlace(fx, fy, 96)) continue;
+          if (this.hasSplineOrGateCollision(fx, fy, { wallPad: 44, roadPad: 32, gatePad: 60 })) continue;
           putStamp(rng.pick(ruralPlotPool), fx, fy, rng.range(0.32, 0.40), rng.range(-12, 12), rng.next() > 0.5);
           plotsPlaced++;
         }
@@ -2691,6 +2745,7 @@ export class CartographyEngine {
         if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.03) continue;
         if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.18) continue;
         if (!canPlace(fx, fy, 68)) continue;
+        if (this.hasSplineOrGateCollision(fx, fy, { wallPad: 36, roadPad: 26, gatePad: 52 })) continue;
         putStamp(rng.pick(forestPool), fx, fy, rng.range(0.26, 0.35), 0, rng.next() > 0.5);
         treesPlaced++;
       }

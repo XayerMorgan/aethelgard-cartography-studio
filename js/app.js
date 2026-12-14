@@ -598,6 +598,25 @@ function initInspectorBindings() {
   document.querySelectorAll("[data-stamp-size]").forEach((btn) => {
     btn.addEventListener("click", () => applyStampScale(parseFloat(btn.dataset.stampSize), true));
   });
+  document.querySelectorAll("[data-rot-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const st = getSelStamp();
+      if (!st) return;
+      const step = parseInt(btn.dataset.rotStep, 10);
+      if (step === 0) {
+        st.rotation = 0;
+      } else {
+        let next = ((st.rotation || 0) + step) % 360;
+        if (next > 180) next -= 360;
+        if (next < -180) next += 360;
+        st.rotation = next;
+      }
+      engine.pushHistory();
+      engine.render();
+      refreshInspector();
+      atelierAudio.playSfx("click", 90);
+    });
+  });
 
   if (el("qbSmaller")) el("qbSmaller").onclick = () => { const st = getSelStamp(); if (st) applyStampScale(st.scale * 0.84, true); };
   if (el("qbLarger")) el("qbLarger").onclick = () => { const st = getSelStamp(); if (st) applyStampScale(st.scale * 1.18, true); };
@@ -853,6 +872,8 @@ function initInspectorBindings() {
 function placeStampAt(x, y) {
   const baseStampId = uiState.activeStampId;
   const curDef = STAMP_BY_ID[baseStampId];
+  const collisionGuard = uiState.collisionGuard !== false;
+  const isFixture = curDef && (curDef.dmOnly || curDef.lightSource || /gate|turret|lighthouse|door|stairs|bridge|pier|ship|galleon|longship/i.test(`${baseStampId} ${curDef.name}`));
 
   // Smart Symbol Mode: Sprinkle Painter (CC4-style mixed cluster spray within radius!)
   if (uiState.sprinklePainter && curDef) {
@@ -865,6 +886,7 @@ function placeStampAt(x, y) {
       const dist = Math.sqrt(Math.random()) * rad;
       const px = Math.max(36, Math.min(engine.mapW - 36, x + Math.cos(a) * dist));
       const py = Math.max(36, Math.min(engine.mapH - 36, y + Math.sin(a) * dist));
+      if (collisionGuard && !isFixture && engine.hasSplineOrGateCollision(px, py, { wallPad: 32, roadPad: 22, gatePad: 46, stampPad: 28 })) continue;
       const picked = pickPool[Math.floor(Math.random() * pickPool.length)];
       const rot = uiState.alignToEdge ? (engine.getNearestEdgeAngle(px, py) ?? 0) : Math.round((Math.random() - 0.5) * 24);
       engine.stamps.push({
@@ -882,6 +904,12 @@ function placeStampAt(x, y) {
     atelierAudio.playSfx("stamp", 130);
     updateHud();
     if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+    return;
+  }
+
+  // Collision Guard: prevent placing buildings/props directly on top of walls, roads, or gates!
+  if (collisionGuard && !isFixture && engine.hasSplineOrGateCollision(x, y, { wallPad: 30, roadPad: 22, gatePad: 44 })) {
+    atelierAudio.playSfx("click", 80);
     return;
   }
 
@@ -1332,11 +1360,15 @@ window.addEventListener("keydown", (e) => {
   } else if (!e.ctrlKey && !e.metaKey && (e.key.toLowerCase() === "q" || e.key.toLowerCase() === "e") && engine.selectedEntity?.kind === "stamp") {
     const st = engine.stamps.find((s) => s.id === engine.selectedEntity.id);
     if (st) {
-      st.rotation = ((st.rotation || 0) + (e.key.toLowerCase() === "q" ? -15 : 15) + 360) % 360;
-      if (st.rotation > 180) st.rotation -= 360;
+      const stepDeg = e.shiftKey ? 45 : 5;
+      const dir = e.key.toLowerCase() === "q" ? -1 : 1;
+      let next = ((st.rotation || 0) + dir * stepDeg) % 360;
+      if (next > 180) next -= 360;
+      if (next < -180) next += 360;
+      st.rotation = next;
       engine.pushHistory();
       engine.render();
-      syncInspector();
+      refreshInspector();
     }
   } else if (!e.ctrlKey && !e.metaKey && (e.key.toLowerCase() === "r" || e.key.toLowerCase() === "f") && engine.selectedEntity?.kind === "stamp") {
     const st = engine.stamps.find((s) => s.id === engine.selectedEntity.id);
@@ -1345,7 +1377,7 @@ window.addEventListener("keydown", (e) => {
       st.scale = Math.max(0.15, Math.min(2.40, Number(((st.scale || 0.8) + delta).toFixed(2))));
       engine.pushHistory();
       engine.render();
-      syncInspector();
+      refreshInspector();
     }
   } else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "m") {
     if (engine.selectedEntity?.kind === "stamp") {
@@ -1354,7 +1386,7 @@ window.addEventListener("keydown", (e) => {
         st.flipX = !st.flipX;
         engine.pushHistory();
         engine.render();
-        syncInspector();
+        refreshInspector();
       }
     } else if (el("chkStampMirror")) {
       uiState.stampMirror = !uiState.stampMirror;
@@ -1368,7 +1400,7 @@ window.addEventListener("keydown", (e) => {
       engine.selectedEntity = { kind: "stamp", id: clone.id };
       engine.pushHistory();
       engine.render();
-      syncInspector();
+      refreshInspector();
       updateHud();
       if (typeof window.__renderGroupList === "function") window.__renderGroupList();
       atelierAudio.playSfx("stamp", 120);
@@ -1922,6 +1954,7 @@ function initControls() {
   el("chkRandomVariant").onchange = (e) => { uiState.randomVariant = e.target.checked; };
   if (el("chkAlignToEdge")) el("chkAlignToEdge").onchange = (e) => { uiState.alignToEdge = e.target.checked; };
   if (el("chkStampMirror")) el("chkStampMirror").onchange = (e) => { uiState.stampMirror = e.target.checked; };
+  if (el("chkCollisionGuard")) el("chkCollisionGuard").onchange = (e) => { uiState.collisionGuard = e.target.checked; };
   if (el("chkSprinklePainter")) el("chkSprinklePainter").onchange = (e) => { uiState.sprinklePainter = e.target.checked; };
   if (el("rngSprinkleRadius")) {
     el("rngSprinkleRadius").oninput = (e) => {
@@ -2531,7 +2564,7 @@ function initControls() {
         if (hit) {
           engine.selectedEntity = { kind: "stamp", id: hit.id };
           setTool("select");
-          syncInspector();
+          refreshInspector();
           engine.render();
         }
       };
