@@ -3691,7 +3691,7 @@ function showHudToast(msg) {
   const updateStats = () => {
     if (!viewer || !el("t3dStats")) return;
     const s = viewer.lastStats;
-    el("t3dStats").textContent = `Vertices: ${s.verts.toLocaleString()} · Triangles: ${s.tris.toLocaleString()} · Peak: ${s.peakFt.toLocaleString()} ft · Mode: ${engine.studioMode.toUpperCase()}`;
+    el("t3dStats").textContent = `3D Objects: ${(s.props3d || 0).toLocaleString()} · Verts: ${s.verts.toLocaleString()} · Tris: ${s.tris.toLocaleString()} · Peak: ${s.peakFt.toLocaleString()} ft · ${engine.studioMode.toUpperCase()}`;
   };
 
   openBtn.onclick = () => {

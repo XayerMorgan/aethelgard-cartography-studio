@@ -1,6 +1,6 @@
 {
   "name": "aethelgard-cartography-studio",
-  "version": "3.9.0",
+  "version": "3.9.1",
   "description": "Aethelgard Cartography Studio — Local-First Fantasy Mapmaking Desktop Studio (World, City, Village & Xandered Dungeon)",
   "main": "electron/main.js",
   "license": "MIT",

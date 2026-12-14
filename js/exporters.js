@@ -154,6 +154,58 @@ export function exportWavefrontOBJ(engine) {
     }
   }
 
+  // v3.9.1: Also extrude placed 2D stamps (trees, buildings, keeps, boxes/crates) as 3D OBJ geometry!
+  let vCursor = cols * rows;
+  const stamps = (engine.stamps || []).filter((st) => engine.isStampVisible(st));
+  if (stamps.length) {
+    lines.push(`o ${slugify(engine.mapTitle)}_objects_3d`);
+    const gs = engine.globalObjectScale || 1.0;
+    for (const st of stamps) {
+      const def = STAMP_BY_ID[st.stampId];
+      if (!def || def.dmOnly || def.category === "ornaments") continue;
+      const u = Math.max(0, Math.min(1, st.x / engine.mapW));
+      const v = Math.max(0, Math.min(1, st.y / engine.mapH));
+      const h = engine.sampleHeight(st.x, st.y);
+      const baseY = Math.max(0, h - engine.seaLevel) * heightScale;
+      const cx = (u - 0.5) * width3d;
+      const cz = (v - 0.5) * depth3d;
+      const sc = Math.max(0.3, Math.min(1.5, (st.scale || 0.6) * gs));
+      const isTree = def.category === "forests" || /tree|pine|oak|maple/i.test(st.stampId);
+      const hw = (isTree ? 0.14 : 0.24) * sc;
+      const bh = (isTree ? 0.52 : 0.34) * sc;
+      if (isTree) {
+        // 4-sided 3D cone/pyramid for trees
+        const b = vCursor + 1;
+        lines.push(`v ${(cx - hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz - hw).toFixed(4)}`);
+        lines.push(`v ${(cx + hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz - hw).toFixed(4)}`);
+        lines.push(`v ${(cx + hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz + hw).toFixed(4)}`);
+        lines.push(`v ${(cx - hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz + hw).toFixed(4)}`);
+        lines.push(`v ${cx.toFixed(4)} ${(baseY + bh).toFixed(4)} ${cz.toFixed(4)}`);
+        lines.push(`f ${b} ${b + 1} ${b + 4}`, `f ${b + 1} ${b + 2} ${b + 4}`, `f ${b + 2} ${b + 3} ${b + 4}`, `f ${b + 3} ${b} ${b + 4}`);
+        vCursor += 5;
+      } else {
+        // 3D box prism for buildings, keeps, crates, props
+        const b = vCursor + 1;
+        lines.push(`v ${(cx - hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz - hw).toFixed(4)}`);
+        lines.push(`v ${(cx + hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz - hw).toFixed(4)}`);
+        lines.push(`v ${(cx + hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz + hw).toFixed(4)}`);
+        lines.push(`v ${(cx - hw).toFixed(4)} ${baseY.toFixed(4)} ${(cz + hw).toFixed(4)}`);
+        lines.push(`v ${(cx - hw).toFixed(4)} ${(baseY + bh).toFixed(4)} ${(cz - hw).toFixed(4)}`);
+        lines.push(`v ${(cx + hw).toFixed(4)} ${(baseY + bh).toFixed(4)} ${(cz - hw).toFixed(4)}`);
+        lines.push(`v ${(cx + hw).toFixed(4)} ${(baseY + bh).toFixed(4)} ${(cz + hw).toFixed(4)}`);
+        lines.push(`v ${(cx - hw).toFixed(4)} ${(baseY + bh).toFixed(4)} ${(cz + hw).toFixed(4)}`);
+        lines.push(
+          `f ${b + 4} ${b + 7} ${b + 6} ${b + 5}`,
+          `f ${b} ${b + 1} ${b + 5} ${b + 4}`,
+          `f ${b + 1} ${b + 2} ${b + 6} ${b + 5}`,
+          `f ${b + 2} ${b + 3} ${b + 7} ${b + 6}`,
+          `f ${b + 3} ${b} ${b + 4} ${b + 7}`
+        );
+        vCursor += 8;
+      }
+    }
+  }
+
   const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
   triggerDownload(blob, `${slugify(engine.mapTitle)}_terrain.obj`);
 }
