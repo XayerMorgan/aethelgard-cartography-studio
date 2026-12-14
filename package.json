@@ -7,7 +7,7 @@
   "author": "Aethelgard Cartography Studio",
   "scripts": {
     "start": "electron .",
-    "clean:exes": "node -e \"const {execSync}=require('child_process'),fs=require('fs'),p=require('path'),d=p.join(__dirname,'dist');try{execSync('taskkill /F /IM \"Aethelgard_Cartography_Studio.exe\" /T',{stdio:'ignore'});}catch{}try{execSync('taskkill /F /IM \"Aethelgard Cartography Studio.exe\" /T',{stdio:'ignore'});}catch{}if(fs.existsSync(d))for(const f of fs.readdirSync(d))if(/^Aethelgard_Cartography_Studio.*\\.exe$/i.test(f))try{fs.unlinkSync(p.join(d,f));}catch{}\"",
+    "clean:exes": "node scripts/clean_exes.js",
     "dist:win": "npm run clean:exes && electron-builder --win portable",
     "dist:mac": "electron-builder --mac dmg"
   },
