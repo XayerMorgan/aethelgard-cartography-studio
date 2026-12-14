@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aethelgard Cartography Studio v3.0.0 — Fantasy Mapmaker</title>
+  <title>Aethelgard Cartography Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,23 +19,53 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
           <h1>AETHELGARD</h1>
-          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version">v3.0.0</span>
+          <span class="version-pill" id="appVersionBadge" title="Aethelgard Cartography Studio Build Version"></span>
         </div>
         <span>Cartography Studio</span>
       </div>
     </div>
 
     <div class="top-actions">
-      <!-- Cluster 1: Folio & Style -->
-      <div class="top-group">
-        <button class="gbtn gbtn-gold" id="btnNewRealm" title="Open Stepped Folio Startup Console">
+      <!-- Cluster 1: File -->
+      <div class="top-group" role="group" aria-label="File">
+        <button class="gbtn gbtn-secondary" id="btnNewRealm" title="Open Stepped Folio Startup Console" aria-label="New Folio">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
           <span>New Folio</span>
         </button>
-        <button class="gbtn gbtn-danger" id="btnQuickClear" title="Instant Clear to Blank Slate (Undoable with Ctrl+Z)">
+        <button class="gbtn gbtn-icon" id="btnLoadJson" title="Load Project (.fmap.json)" aria-label="Load Project">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button class="gbtn gbtn-icon" id="btnSaveJson" title="Save Project (.fmap.json)" aria-label="Save Project">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </button>
+        <input type="file" id="fileLoadJson" accept=".json,.fmap.json" class="hidden" />
+        <button class="gbtn" id="btnCopyPng" title="Copy high-res map image to clipboard" aria-label="Copy">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy</span>
+        </button>
+        <button class="gbtn gbtn-gold" id="btnExportPng" title="Export 3200x2000 PNG" aria-label="Export">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export</span>
+        </button>
+      </div>
+
+      <!-- Cluster 2: Edit -->
+      <div class="top-group" role="group" aria-label="Edit">
+        <button class="gbtn gbtn-icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
+        <button class="gbtn gbtn-icon" id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+        </button>
+        <button class="gbtn gbtn-danger" id="btnQuickClear" title="Instant Clear to Blank Slate (Undoable with Ctrl+Z)" aria-label="Clear">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           <span>Clear</span>
         </button>
+      </div>
+
+      <!-- Cluster 3: View -->
+      <div class="top-group" role="group" aria-label="View">
+        <label class="top-label" for="themeSelect">Style</label>
         <select id="themeSelect" title="Cartographic Style Model">
           <option value="sovereign_atlas">Sovereign Atlas</option>
           <option value="sunlit_burgh">Sunlit Burgh (Cobalt Shadows)</option>
@@ -64,49 +94,21 @@
         </select>
       </div>
 
-      <!-- Cluster 2: Edit, View & Export -->
-      <div class="top-group">
-        <button class="gbtn gbtn-icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-        </button>
-        <button class="gbtn gbtn-icon" id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
-        </button>
-        <button class="gbtn gbtn-icon" id="btnFit" title="Fit Map to Screen" aria-label="Fit Map">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-        </button>
-        <button class="gbtn gbtn-icon" id="btnSaveJson" title="Save Project (.fmap.json)" aria-label="Save Project">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        </button>
-        <button class="gbtn gbtn-icon" id="btnLoadJson" title="Load Project (.fmap.json)" aria-label="Load Project">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        </button>
-        <input type="file" id="fileLoadJson" accept=".json,.fmap.json" class="hidden" />
-        <button class="gbtn" id="btnCopyPng" title="Copy high-res map image to clipboard">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span>Copy</span>
-        </button>
-        <button class="gbtn gbtn-gold" id="btnExportPng" title="Export 3200x2000 PNG">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Export</span>
-        </button>
-      </div>
-
-      <!-- Cluster 3: Top-Level Audio, Music & Professor Charlie Wizard Tutorial Controls -->
-      <div class="top-group top-group-media">
-        <button class="gbtn gbtn-toggle active" id="btnTopVoice" title="Toggle Professor Charlie Voice Cues ON/OFF">
+      <!-- Cluster 4: Assist -->
+      <div class="top-group top-group-media" role="group" aria-label="Assist">
+        <button class="gbtn gbtn-toggle active" id="btnTopVoice" title="Toggle Professor Charlie Voice Cues ON/OFF" aria-label="Voice">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <span>Voice</span>
         </button>
-        <button class="gbtn gbtn-toggle" id="btnTopMusic" title="Toggle Cozy Fantasy Study Music ON/OFF">
+        <button class="gbtn gbtn-toggle" id="btnTopMusic" title="Toggle Cozy Fantasy Study Music ON/OFF" aria-label="Music">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           <span>Music</span>
         </button>
-        <button class="gbtn gbtn-toggle gbtn-wizard" id="btnTopTutorial" title="Toggle Professor Charlie's 10-Step Interactive Wizard Tutorial ON/OFF">
+        <button class="gbtn gbtn-toggle gbtn-wizard" id="btnTopTutorial" title="Toggle Professor Charlie's 10-Step Interactive Wizard Tutorial ON/OFF" aria-label="Tutorial">
           <img src="./assets/prof_charlie_wizard.jpg" alt="" class="top-wiz-thumb" />
           <span>Tutorial</span>
         </button>
-        <a class="gbtn gbtn-icon" href="./help.html" target="_blank" title="Open Cartographer's Field Guide & AI Parameter Reference" aria-label="Help Guide" style="text-decoration:none;">
+        <a class="gbtn gbtn-icon" href="./help.html" target="_blank" title="Open Cartographer's Field Guide &amp; AI Parameter Reference" aria-label="Help Guide" style="text-decoration:none;">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </a>
       </div>
@@ -160,64 +162,71 @@
     </nav>
 
     <!-- 2. HIGH-CONTRAST ACCESSIBLE STENCIL VAULT & BRUSH DRAWER -->
-    <aside class="panel panel-left">
-      <div class="panel-tabs">
-        <button class="panel-tab active" data-left-tab="stamps">Stencils</button>
-        <button class="panel-tab" data-left-tab="terrain">Brushes</button>
-        <button class="panel-tab" data-left-tab="worldgen">Worldgen</button>
+    <aside class="panel panel-left" aria-label="Stencils and tool options">
+      <div class="panel-tabs" role="tablist" aria-label="Left panel views">
+        <button class="panel-tab active" id="tabLeftStamps" role="tab" aria-selected="true" aria-controls="left-stamps" tabindex="0" data-left-tab="stamps">Stencils</button>
+        <button class="panel-tab" id="tabLeftTerrain" role="tab" aria-selected="false" aria-controls="left-terrain" tabindex="-1" data-left-tab="terrain">Brushes</button>
+        <button class="panel-tab" id="tabLeftWorldgen" role="tab" aria-selected="false" aria-controls="left-worldgen" tabindex="-1" data-left-tab="worldgen">Worldgen</button>
       </div>
 
       <!-- TAB: STENCILS -->
-      <div class="panel-body" id="left-stamps">
+      <div class="panel-body" id="left-stamps" role="tabpanel" aria-labelledby="tabLeftStamps">
+        <p id="stencilToolHint" class="helper-copy hidden">Pick a stencil to start stamping. The Stamp tool (S) turns on automatically.</p>
+        <details class="collapsible" id="stampBrushCard">
+          <summary>
+            <span class="section-title">Brush options</span>
+            <span class="brush-summary" id="brushSummary">0.78× · 46 px</span>
+          </summary>
+          <div class="collapsible-body">
+            <div class="field">
+              <div class="field-row"><label for="stampScale">Stamp Scale</label><strong id="valStampScale" class="val-readout">0.78×</strong></div>
+              <input type="range" id="stampScale" min="0.30" max="1.80" step="0.04" value="0.78" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="scatterSpacing">Scatter Spacing</label><strong id="valScatter" class="val-readout">46 px</strong></div>
+              <input type="range" id="scatterSpacing" min="20" max="140" step="2" value="46" />
+            </div>
+            <label class="toggle-row">
+              <span>Scatter Jitter (Same Icon &amp; Flip)</span>
+              <input type="checkbox" id="chkRandomVariant" />
+            </label>
+            <label class="toggle-row">
+              <span>Smart Align-to-Edge (Walls / Roads / Rivers)</span>
+              <input type="checkbox" id="chkAlignToEdge" />
+            </label>
+            <label class="toggle-row">
+              <span>Mirror Stamp (Flip X — Key: M)</span>
+              <input type="checkbox" id="chkStampMirror" />
+            </label>
+            <label class="toggle-row">
+              <span>🛡 Collision Guard (Block Walls / Roads / Gates)</span>
+              <input type="checkbox" id="chkCollisionGuard" checked />
+            </label>
+            <label class="toggle-row">
+              <span>✨ Sprinkle Painter (Mixed Cluster Spray)</span>
+              <input type="checkbox" id="chkSprinklePainter" />
+            </label>
+            <div class="field" id="sprinkleRadiusField" style="margin-top:2px;">
+              <div class="field-row"><label for="rngSprinkleRadius">Sprinkle Radius</label><strong id="valSprinkleRadius" class="val-readout">75 px</strong></div>
+              <input type="range" id="rngSprinkleRadius" min="30" max="180" step="5" value="75" />
+            </div>
+          </div>
+        </details>
+
         <div class="section-card">
           <div class="section-title">
-            <span>Stamp Brush</span>
-            <span id="stampCountBadge" class="count-badge">318 objects</span>
+            <span>Stencil Library</span>
+            <span id="stampCountBadge" class="count-badge"></span>
           </div>
-          <div class="field">
-            <div class="field-row"><label for="stampScale">Stamp Scale</label><strong id="valStampScale" class="val-readout">0.78×</strong></div>
-            <input type="range" id="stampScale" min="0.30" max="1.80" step="0.04" value="0.78" />
-          </div>
-          <div class="field">
-            <div class="field-row"><label for="scatterSpacing">Scatter Spacing</label><strong id="valScatter" class="val-readout">46 px</strong></div>
-            <input type="range" id="scatterSpacing" min="20" max="140" step="2" value="46" />
-          </div>
-          <label class="toggle-row">
-            <span>Scatter Jitter (Same Icon &amp; Flip)</span>
-            <input type="checkbox" id="chkRandomVariant" />
-          </label>
-          <label class="toggle-row">
-            <span>Smart Align-to-Edge (Walls / Roads / Rivers)</span>
-            <input type="checkbox" id="chkAlignToEdge" />
-          </label>
-          <label class="toggle-row">
-            <span>Mirror Stamp (Flip X — Key: M)</span>
-            <input type="checkbox" id="chkStampMirror" />
-          </label>
-          <label class="toggle-row">
-            <span>🛡 Collision Guard (Block Walls / Roads / Gates)</span>
-            <input type="checkbox" id="chkCollisionGuard" checked />
-          </label>
-          <label class="toggle-row">
-            <span>✨ Sprinkle Painter (Mixed Cluster Spray)</span>
-            <input type="checkbox" id="chkSprinklePainter" />
-          </label>
-          <div class="field" id="sprinkleRadiusField" style="margin-top:2px;">
-            <div class="field-row"><label for="rngSprinkleRadius">Sprinkle Radius</label><strong id="valSprinkleRadius" class="val-readout">75 px</strong></div>
-            <input type="range" id="rngSprinkleRadius" min="30" max="180" step="5" value="75" />
-          </div>
-        </div>
-
-        <div class="section-card" style="flex:1;">
-          <div class="section-title"><span>Hand-Inked Stencil Library</span></div>
-          <input type="text" id="stampSearch" placeholder="Search 397 unique painted objects..." aria-label="Search Stencils" />
-          <div class="cat-pills" id="catPills"></div>
+          <input type="text" id="stampSearch" placeholder="Search stencils…" aria-label="Search Stencils" />
+          <label class="sr-only" for="catSelect">Stencil category</label>
+          <select id="catSelect"></select>
           <div class="stamp-grid" id="stampGrid"></div>
         </div>
       </div>
 
       <!-- TAB: CONTEXTUAL TOOL OPTIONS (Shows ONLY controls for the currently active tool!) -->
-      <div class="panel-body hidden" id="left-terrain">
+      <div class="panel-body hidden" id="left-terrain" role="tabpanel" aria-labelledby="tabLeftTerrain">
         <!-- Tip shown only when Select / Stamp is active and user opens Brushes tab -->
         <div class="section-card hidden" data-tools="select,stamp">
           <div class="section-title"><span>Contextual Tool Options</span></div>
@@ -359,7 +368,7 @@
       </div>
 
       <!-- TAB: WORLDGEN / BUILDERS -->
-      <div class="panel-body hidden" id="left-worldgen">
+      <div class="panel-body hidden" id="left-worldgen" role="tabpanel" aria-labelledby="tabLeftWorldgen">
         <div class="section-card">
           <div class="section-title"><span>Studio Mode Builders</span></div>
           <div class="preset-pills" id="studioModeBtns" style="flex-wrap:wrap;gap:5px;">
@@ -533,6 +542,8 @@
 
     <!-- 3. CENTER VIEWPORT -->
     <section class="viewport">
+      <button class="dock-toggle" id="btnDockLeft" aria-label="Hide stencil panel" aria-expanded="true">«</button>
+      <button class="dock-toggle" id="btnDockRight" aria-label="Hide inspector panel" aria-expanded="true">»</button>
       <canvas id="mapCanvas"></canvas>
 
       <!-- Floating Inline Multi-Line Text Editor -->
@@ -580,35 +591,57 @@
         </div>
       </aside>
 
-      <div class="hud-bar">
-        <span>Tool: <strong id="hudTool">Stamp</strong></span>
-        <span>Zoom: <strong id="hudZoom">100%</strong></span>
-        <span>Stamps: <strong id="hudStamps">0</strong></span>
+      <div class="hud-bar" role="toolbar" aria-label="View controls">
+        <span class="hud-zoom" role="group" aria-label="Zoom">
+          <button class="hud-pill-btn" id="btnZoomOut" aria-label="Zoom out">−</button>
+          <strong id="hudZoom">100%</strong>
+          <button class="hud-pill-btn" id="btnZoomIn" aria-label="Zoom in">+</button>
+          <button class="hud-pill-btn" id="btnHudFit" title="Fit map to view (Shift+1)">Fit</button>
+        </span>
         <button class="hud-pill-btn active" id="btnHudToggleObjects" title="Toggle Objects / Stamps Layer ON or OFF (Clean Rooms / Terrain View)">👁 Objects: ON</button>
         <button class="hud-pill-btn active" id="btnHudViewMode" title="Switch between DM Annotated View (secrets/traps visible) and Player Handout View (secrets hidden)">🛡 View: DM</button>
         <button class="hud-pill-btn" id="btnHudGridCodes" title="Universally toggle Grid Coordinate Numbering (A1, B2...) ON or OFF">🔢 Grid Codes: OFF</button>
         <button class="hud-pill-btn" id="btnHudLaser" title="Toggle Tabletop / VTT Spectator Laser Pointer">🔴 Laser: OFF</button>
-        <span class="hud-hotkeys" title="Quick keyboard shortcuts for selected or active stamps"><strong>Q/E</strong> ±5° · <strong>Shift+Q/E</strong> ±45° · <strong>R/F</strong> Size · <strong>M</strong> Flip · <strong>C</strong> Dup · <strong>Del</strong></span>
       </div>
     </section>
 
-    <!-- 4. RIGHT PANEL: Live Inspector | AI Cartographer | Layers & FX -->
-    <aside class="panel panel-right">
-      <div class="panel-tabs">
-        <button class="panel-tab active" data-right-tab="inspector">Inspector</button>
-        <button class="panel-tab" data-right-tab="ai">AI Hook</button>
-        <button class="panel-tab" data-right-tab="layers">Layers</button>
+    <!-- 4. RIGHT PANEL: Live Inspector | AI Cartographer | Scene -->
+    <aside class="panel panel-right" aria-label="Inspector and scene">
+      <div class="panel-tabs" role="tablist" aria-label="Right panel views">
+        <button class="panel-tab active" id="tabRightInspector" role="tab" aria-selected="true" aria-controls="right-inspector" tabindex="0" data-right-tab="inspector">Inspector</button>
+        <button class="panel-tab" id="tabRightAi" role="tab" aria-selected="false" aria-controls="right-ai" tabindex="-1" data-right-tab="ai">AI Hook</button>
+        <button class="panel-tab" id="tabRightLayers" role="tab" aria-selected="false" aria-controls="right-layers" tabindex="-1" data-right-tab="layers">Scene</button>
       </div>
 
       <!-- TAB: LIVE OBJECT & TEXT INSPECTOR -->
-      <div class="panel-body" id="right-inspector">
-        <div class="section-card" id="inspEmpty">
-          <div class="section-title"><span>Live Element Inspector</span></div>
-          <p class="helper-copy">
-            Choose <strong>Select (V)</strong> and click any <strong>Text Label</strong>, <strong>Stamp</strong>, <strong>River/Road</strong>, or the <strong>Title Cartouche</strong> to edit it live.
-            <br /><br />
-            <em>Tip:</em> Double-click any label on the map at any time to edit its text inline!
-          </p>
+      <div class="panel-body" id="right-inspector" role="tabpanel" aria-labelledby="tabRightInspector">
+        <div id="inspEmpty" class="insp-empty">
+          <div class="section-card">
+            <p class="helper-copy"><strong>Select (V)</strong>, then click anything on the map to edit it. Double-click a label to edit its text.</p>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title"><span>Cartographic Layers</span></div>
+            <label class="toggle-row"><span>Show Objects / Stamps Layer</span><input type="checkbox" id="lyrStamps" checked /></label>
+            <label class="toggle-row"><span>Rivers, Roads &amp; Borders</span><input type="checkbox" id="lyrSplines" checked /></label>
+            <label class="toggle-row"><span>Calligraphic Labels</span><input type="checkbox" id="lyrLabels" checked /></label>
+            <label class="toggle-row"><span>Ocean Coastal Ripples</span><input type="checkbox" id="lyrRipples" checked /></label>
+            <label class="toggle-row"><span>Navigator Rhumb Lines</span><input type="checkbox" id="lyrRhumb" checked /></label>
+            <label class="toggle-row"><span>Ornate Border &amp; Cartouche</span><input type="checkbox" id="lyrFrame" checked /></label>
+            <label class="toggle-row"><span>Corner Compass Rose</span><input type="checkbox" id="lyrCompass" checked /></label>
+            <label class="toggle-row"><span>Scale Bar (Auto Units)</span><input type="checkbox" id="lyrScale" checked /></label>
+            <label class="toggle-row"><span>Dynamic Map Legend / Key</span><input type="checkbox" id="lyrLegend" /></label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title"><span>Object Groups &amp; Folders</span></div>
+            <div id="groupList" style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;"></div>
+            <div class="field-row">
+              <input type="text" id="inpNewGroup" placeholder="New group name (e.g. Harbor)..." style="flex:1;" />
+              <button class="btn btn-sm" id="btnAddGroup">+ Add</button>
+            </div>
+            <label class="toggle-row" style="margin-top:6px;"><span>Assign New Stamps to Active Group</span><input type="checkbox" id="chkAddNewToGroup" /></label>
+          </div>
         </div>
 
         <div class="section-card hidden" id="overlapPickerCard">
@@ -796,7 +829,7 @@
       </div>
 
       <!-- TAB: AI CARTOGRAPHER -->
-      <div class="panel-body hidden" id="right-ai">
+      <div class="panel-body hidden" id="right-ai" role="tabpanel" aria-labelledby="tabRightAi">
         <div class="section-card">
           <div class="section-title">
             <span>LM Studio Local Hook</span>
@@ -866,244 +899,235 @@
         </div>
       </div>
 
-      <!-- TAB: LAYERS & ATMOSPHERE -->
-      <div class="panel-body hidden" id="right-layers">
-        <div class="section-card">
-          <div class="section-title"><span>Professor Charlie &amp; Atelier Audio</span></div>
-          <label class="toggle-row"><span>🎙 Professor Charlie Voice Cues</span><input type="checkbox" id="chkAudioVoice" checked /></label>
-          <label class="toggle-row"><span>✨ Tactile Ink &amp; Parchment SFX</span><input type="checkbox" id="chkAudioSfx" checked /></label>
-          <label class="toggle-row"><span>🎵 Study Lute &amp; Harp Music</span><input type="checkbox" id="chkAudioMusic" /></label>
-          <div class="field">
-            <div class="field-row"><label for="rngAudioVol">Master Volume</label><strong id="valAudioVol" class="val-readout">85%</strong></div>
-            <input type="range" id="rngAudioVol" min="0" max="1" step="0.05" value="0.85" />
+      <!-- TAB: SCENE & ATMOSPHERE -->
+      <div class="panel-body hidden" id="right-layers" role="tabpanel" aria-labelledby="tabRightLayers">
+        <details class="collapsible">
+          <summary><span class="section-title">Professor Charlie &amp; Atelier Audio</span></summary>
+          <div class="collapsible-body">
+            <label class="toggle-row"><span>🎙 Professor Charlie Voice Cues</span><input type="checkbox" id="chkAudioVoice" checked /></label>
+            <label class="toggle-row"><span>✨ Tactile Ink &amp; Parchment SFX</span><input type="checkbox" id="chkAudioSfx" checked /></label>
+            <label class="toggle-row"><span>🎵 Study Lute &amp; Harp Music</span><input type="checkbox" id="chkAudioMusic" /></label>
+            <div class="field">
+              <div class="field-row"><label for="rngAudioVol">Master Volume</label><strong id="valAudioVol" class="val-readout">85%</strong></div>
+              <input type="range" id="rngAudioVol" min="0" max="1" step="0.05" value="0.85" />
+            </div>
+            <button class="btn btn-sm" id="btnCharlieGreet" style="justify-content:center;">🎙 Hear Professor Charlie</button>
           </div>
-          <button class="btn btn-sm" id="btnCharlieGreet" style="justify-content:center;">🎙 Hear Professor Charlie</button>
-        </div>
+        </details>
 
-        <div class="section-card" id="auditCard">
-          <div class="section-title">
-            <span>Cartographic Quality Audit</span>
+        <details class="collapsible" id="auditCard">
+          <summary>
+            <span class="section-title">Cartographic Quality Audit</span>
             <span id="auditScoreBadge" class="count-badge">100%</span>
-          </div>
-          <div id="auditList" style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;"></div>
-          <div class="field-row" style="margin-top:8px;">
-            <button class="btn btn-sm" id="btnRunAudit" style="flex:1;justify-content:center;">🔍 Re-Audit</button>
-            <button class="btn btn-primary btn-sm" id="btnAutoRepair" style="flex:1;justify-content:center;">⚡ Auto-Repair</button>
-          </div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-title">
-            <span>Object Groups &amp; Folders</span>
-          </div>
-          <div id="groupList" style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;"></div>
-          <div class="field-row">
-            <input type="text" id="inpNewGroup" placeholder="New group name (e.g. Harbor)..." style="flex:1;" />
-            <button class="btn btn-sm" id="btnAddGroup">+ Add</button>
-          </div>
-          <label class="toggle-row" style="margin-top:6px;"><span>Assign New Stamps to Active Group</span><input type="checkbox" id="chkAddNewToGroup" /></label>
-        </div>
-
-        <div class="section-card">
-          <div class="section-title"><span>Live Weather &amp; Atmosphere FX</span></div>
-          <div class="field">
-            <label for="weatherTypeSelect">Weather Effect</label>
-            <select id="weatherTypeSelect">
-              <option value="none">☀ Clear Skies (Off)</option>
-              <option value="snow">❄ Falling Snowflakes</option>
-              <option value="rain">🌧 Gentle Storm Rain</option>
-              <option value="clouds">☁ Drifting Cloud Shadows</option>
-              <option value="embers">✨ Glowing Fireflies / Embers</option>
-              <option value="leaves">🍂 Falling Autumn Leaves</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngWeatherInt">Intensity</label><strong id="valWeatherInt" class="val-readout">55%</strong></div>
-              <input type="range" id="rngWeatherInt" min="0.15" max="1.0" step="0.05" value="0.55" />
-            </div>
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngWeatherWind">Wind</label><strong id="valWeatherWind" class="val-readout">+25%</strong></div>
-              <input type="range" id="rngWeatherWind" min="-1.0" max="1.0" step="0.05" value="0.25" />
+          </summary>
+          <div class="collapsible-body">
+            <div id="auditList" style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;"></div>
+            <div class="field-row" style="margin-top:8px;">
+              <button class="btn btn-sm" id="btnRunAudit" style="flex:1;justify-content:center;">🔍 Re-Audit</button>
+              <button class="btn btn-primary btn-sm" id="btnAutoRepair" style="flex:1;justify-content:center;">⚡ Auto-Repair</button>
             </div>
           </div>
-          <div class="field-row" style="align-items:center;gap:8px;margin-top:4px;">
-            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Sun <input type="color" id="inpSunTint" value="#ffdf9e" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
-            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Shadow <input type="color" id="inpShadowTint" value="#2c4f9e" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
-            <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Water <input type="color" id="inpWaterTint" value="#3c7da6" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
-            <button class="btn btn-sm" id="btnResetTints" title="Clear custom tints &amp; grading">Reset</button>
-          </div>
-          <div class="preset-pills" style="margin-top:6px;">
-            <button class="preset-pill" data-env-preset="neutral">☀ Neutral</button>
-            <button class="preset-pill" data-env-preset="cobalt_parchment">🏛 Cobalt Shadows</button>
-            <button class="preset-pill" data-env-preset="crimson_dusk">🌇 Crimson Dusk</button>
-            <button class="preset-pill" data-env-preset="frost_blue">❄ Frost Blue</button>
-            <button class="preset-pill" data-env-preset="midnight_lantern">🌙 Midnight</button>
-          </div>
-          <div class="field-row" style="margin-top:6px;">
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngEnvBright">Bright</label><strong id="valEnvBright" class="val-readout">100%</strong></div>
-              <input type="range" id="rngEnvBright" min="0.65" max="1.35" step="0.05" value="1.00" />
-            </div>
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngEnvContrast">Contrast</label><strong id="valEnvContrast" class="val-readout">100%</strong></div>
-              <input type="range" id="rngEnvContrast" min="0.70" max="1.40" step="0.05" value="1.00" />
-            </div>
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngEnvSat">Saturate</label><strong id="valEnvSat" class="val-readout">100%</strong></div>
-              <input type="range" id="rngEnvSat" min="0.20" max="1.60" step="0.05" value="1.00" />
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <div class="section-card">
-          <div class="section-title"><span>Print &amp; VTT Export Crop Box</span></div>
-          <div class="field">
-            <label for="cropPresetSelect">Export Area Frame</label>
-            <select id="cropPresetSelect">
-              <option value="none">Full Atlas (3200×2000 @2x)</option>
-              <option value="a4_portrait">📄 A4 Portrait (Print)</option>
-              <option value="a4_landscape">📄 A4 Landscape (Print)</option>
-              <option value="letter_landscape">📄 US Letter Landscape</option>
-              <option value="vtt_16_9">🖥 Digital VTT Widescreen (16:9)</option>
-              <option value="square_vtt">⚔ Square Battlemap (1:1)</option>
-            </select>
-          </div>
-          <button class="btn btn-primary btn-sm" id="btnExportCroppedPng" style="width:100%;justify-content:center;">📷 Export Cropped PNG (@2x)</button>
-        </div>
-
-        <div class="section-card">
-          <div class="section-title"><span>Cartographic Layers</span></div>
-          <label class="toggle-row"><span>Show Objects / Stamps Layer</span><input type="checkbox" id="lyrStamps" checked /></label>
-          <label class="toggle-row"><span>Rivers, Roads &amp; Borders</span><input type="checkbox" id="lyrSplines" checked /></label>
-          <label class="toggle-row"><span>Calligraphic Labels</span><input type="checkbox" id="lyrLabels" checked /></label>
-          <label class="toggle-row"><span>Ocean Coastal Ripples</span><input type="checkbox" id="lyrRipples" checked /></label>
-          <label class="toggle-row"><span>Navigator Rhumb Lines</span><input type="checkbox" id="lyrRhumb" checked /></label>
-          <label class="toggle-row"><span>Ornate Border &amp; Cartouche</span><input type="checkbox" id="lyrFrame" checked /></label>
-          <label class="toggle-row"><span>Corner Compass Rose</span><input type="checkbox" id="lyrCompass" checked /></label>
-          <label class="toggle-row"><span>Scale Bar (Auto Units)</span><input type="checkbox" id="lyrScale" checked /></label>
-          <label class="toggle-row"><span>Dynamic Map Legend / Key</span><input type="checkbox" id="lyrLegend" /></label>
-        </div>
-
-        <div class="section-card">
-          <div class="section-title"><span>Pro Hex / Square Grid &amp; Coordinates</span></div>
-          <div class="field">
-            <label for="gridSelect">Map Grid Overlay</label>
-            <select id="gridSelect">
-              <option value="none">None (Pure Atlas)</option>
-              <option value="hex">Hex Crawl Grid</option>
-              <option value="square">Tactical Square Grid</option>
-              <option value="graticule">Lat / Lon Graticule</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="gridLabelSelect">Cell / Hex Coordinate Code</label>
-            <select id="gridLabelSelect">
-              <option value="none" selected>Grid Lines Only (No Codes)</option>
-              <option value="alpha_num">Alpha-Numeric (A1, B2, C3...)</option>
-              <option value="numeric_xy">Hex-Crawl 4-Digit (0101, 0203...)</option>
-              <option value="xy_coords">X,Y Coordinates (1,1 · 2,3...)</option>
-              <option value="sequential">Sequential Numbers (1, 2, 3...)</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <div class="field" style="flex:1;">
-              <label for="gridColorSelect">Grid Ink Color</label>
-              <select id="gridColorSelect">
-                <option value="#261B12">Sepia Ink</option>
-                <option value="#D93B2B">Crimson Red (Tactical)</option>
-                <option value="#2D4F8E">Cobalt Blue</option>
-                <option value="#D4AF5F">Gilded Brass</option>
-                <option value="#EEF6FA">Frost White</option>
+        <details class="collapsible">
+          <summary><span class="section-title">Live Weather &amp; Atmosphere FX</span></summary>
+          <div class="collapsible-body">
+            <div class="field">
+              <label for="weatherTypeSelect">Weather Effect</label>
+              <select id="weatherTypeSelect">
+                <option value="none">☀ Clear Skies (Off)</option>
+                <option value="snow">❄ Falling Snowflakes</option>
+                <option value="rain">🌧 Gentle Storm Rain</option>
+                <option value="clouds">☁ Drifting Cloud Shadows</option>
+                <option value="embers">✨ Glowing Fireflies / Embers</option>
+                <option value="leaves">🍂 Falling Autumn Leaves</option>
               </select>
             </div>
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngGridSize">Cell Size</label><strong id="valGridSize" class="val-readout">48 px</strong></div>
-              <input type="range" id="rngGridSize" min="28" max="96" step="4" value="48" />
+            <div class="field-row">
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngWeatherInt">Intensity</label><strong id="valWeatherInt" class="val-readout">55%</strong></div>
+                <input type="range" id="rngWeatherInt" min="0.15" max="1.0" step="0.05" value="0.55" />
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngWeatherWind">Wind</label><strong id="valWeatherWind" class="val-readout">+25%</strong></div>
+                <input type="range" id="rngWeatherWind" min="-1.0" max="1.0" step="0.05" value="0.25" />
+              </div>
+            </div>
+            <div class="field-row" style="align-items:center;gap:8px;margin-top:4px;">
+              <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Sun <input type="color" id="inpSunTint" value="#ffdf9e" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
+              <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Shadow <input type="color" id="inpShadowTint" value="#2c4f9e" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
+              <label style="font-size:11px;display:flex;align-items:center;gap:5px;flex:1;">Water <input type="color" id="inpWaterTint" value="#3c7da6" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
+              <button class="btn btn-sm" id="btnResetTints" title="Clear custom tints &amp; grading">Reset</button>
+            </div>
+            <div class="preset-pills" style="margin-top:6px;">
+              <button class="preset-pill" data-env-preset="neutral">☀ Neutral</button>
+              <button class="preset-pill" data-env-preset="cobalt_parchment">🏛 Cobalt Shadows</button>
+              <button class="preset-pill" data-env-preset="crimson_dusk">🌇 Crimson Dusk</button>
+              <button class="preset-pill" data-env-preset="frost_blue">❄ Frost Blue</button>
+              <button class="preset-pill" data-env-preset="midnight_lantern">🌙 Midnight</button>
+            </div>
+            <div class="field-row" style="margin-top:6px;">
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngEnvBright">Bright</label><strong id="valEnvBright" class="val-readout">100%</strong></div>
+                <input type="range" id="rngEnvBright" min="0.65" max="1.35" step="0.05" value="1.00" />
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngEnvContrast">Contrast</label><strong id="valEnvContrast" class="val-readout">100%</strong></div>
+                <input type="range" id="rngEnvContrast" min="0.70" max="1.40" step="0.05" value="1.00" />
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngEnvSat">Saturate</label><strong id="valEnvSat" class="val-readout">100%</strong></div>
+                <input type="range" id="rngEnvSat" min="0.20" max="1.60" step="0.05" value="1.00" />
+              </div>
             </div>
           </div>
-          <div class="field-row">
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngGridOp">Grid Opacity</label><strong id="valGridOp" class="val-readout">42%</strong></div>
-              <input type="range" id="rngGridOp" min="0.10" max="1.0" step="0.05" value="0.42" />
-            </div>
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngGridThick">Thickness</label><strong id="valGridThick" class="val-readout">1.2 px</strong></div>
-              <input type="range" id="rngGridThick" min="0.5" max="3.5" step="0.25" value="1.15" />
-            </div>
-          </div>
-          <div class="field-row" style="align-items:center;gap:8px;">
-            <div class="field" style="flex:1;">
-              <div class="field-row"><label for="rngGridRot">Grid Rotation</label><strong id="valGridRot" class="val-readout">0°</strong></div>
-              <input type="range" id="rngGridRot" min="0" max="60" step="5" value="0" />
-            </div>
-            <label style="font-size:11px;display:flex;align-items:center;gap:4px;">Custom <input type="color" id="inpGridColorCustom" value="#261b12" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
-          </div>
-          <label class="toggle-row"><span>X / Y Edge Axis Rulers (A,B,C / 1,2,3)</span><input type="checkbox" id="chkGridRulers" /></label>
-        </div>
+        </details>
 
-        <div class="section-card">
-          <div class="section-title"><span>Dynamic Time-of-Day &amp; Cast Shadows</span></div>
-          <div class="field">
-            <label for="timeOfDaySelect">Time-of-Day Lighting Preset</label>
-            <select id="timeOfDaySelect">
-              <option value="dawn">🌅 Dawn (06:00 — Rose &amp; Amber)</option>
-              <option value="morning">🌤 Morning (09:00 — Crisp Gold)</option>
-              <option value="noon" selected>☀ High Noon (12:00 — Neutral Daylight)</option>
-              <option value="golden_hour">🌇 Golden Hour (17:00 — Warm Honey)</option>
-              <option value="sunset">🌆 Sunset (19:00 — Coral &amp; Indigo)</option>
-              <option value="dusk">🌌 Dusk / Twilight (21:00 — Lantern Glow)</option>
-              <option value="midnight">🌙 Midnight (00:00 — Nocturnal Fires)</option>
-            </select>
+        <details class="collapsible">
+          <summary><span class="section-title">Print &amp; VTT Export Crop Box</span></summary>
+          <div class="collapsible-body">
+            <div class="field">
+              <label for="cropPresetSelect">Export Area Frame</label>
+              <select id="cropPresetSelect">
+                <option value="none">Full Atlas (3200×2000 @2x)</option>
+                <option value="a4_portrait">📄 A4 Portrait (Print)</option>
+                <option value="a4_landscape">📄 A4 Landscape (Print)</option>
+                <option value="letter_landscape">📄 US Letter Landscape</option>
+                <option value="vtt_16_9">🖥 Digital VTT Widescreen (16:9)</option>
+                <option value="square_vtt">⚔ Square Battlemap (1:1)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btnExportCroppedPng" style="width:100%;justify-content:center;">📷 Export Cropped PNG (@2x)</button>
           </div>
-          <div class="field">
-            <div class="field-row"><label for="rngTimeHour">Solar Clock (24h)</label><strong id="valTimeHour" class="val-readout">12:00</strong></div>
-            <input type="range" id="rngTimeHour" min="0" max="24" step="0.25" value="12" />
+        </details>
+
+        <details class="collapsible">
+          <summary><span class="section-title">Pro Hex / Square Grid &amp; Coordinates</span></summary>
+          <div class="collapsible-body">
+            <div class="field">
+              <label for="gridSelect">Map Grid Overlay</label>
+              <select id="gridSelect">
+                <option value="none">None (Pure Atlas)</option>
+                <option value="hex">Hex Crawl Grid</option>
+                <option value="square">Tactical Square Grid</option>
+                <option value="graticule">Lat / Lon Graticule</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gridLabelSelect">Cell / Hex Coordinate Code</label>
+              <select id="gridLabelSelect">
+                <option value="none" selected>Grid Lines Only (No Codes)</option>
+                <option value="alpha_num">Alpha-Numeric (A1, B2, C3...)</option>
+                <option value="numeric_xy">Hex-Crawl 4-Digit (0101, 0203...)</option>
+                <option value="xy_coords">X,Y Coordinates (1,1 · 2,3...)</option>
+                <option value="sequential">Sequential Numbers (1, 2, 3...)</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <div class="field" style="flex:1;">
+                <label for="gridColorSelect">Grid Ink Color</label>
+                <select id="gridColorSelect">
+                  <option value="#261B12">Sepia Ink</option>
+                  <option value="#D93B2B">Crimson Red (Tactical)</option>
+                  <option value="#2D4F8E">Cobalt Blue</option>
+                  <option value="#D4AF5F">Gilded Brass</option>
+                  <option value="#EEF6FA">Frost White</option>
+                </select>
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngGridSize">Cell Size</label><strong id="valGridSize" class="val-readout">48 px</strong></div>
+                <input type="range" id="rngGridSize" min="28" max="96" step="4" value="48" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngGridOp">Grid Opacity</label><strong id="valGridOp" class="val-readout">42%</strong></div>
+                <input type="range" id="rngGridOp" min="0.10" max="1.0" step="0.05" value="0.42" />
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngGridThick">Thickness</label><strong id="valGridThick" class="val-readout">1.2 px</strong></div>
+                <input type="range" id="rngGridThick" min="0.5" max="3.5" step="0.25" value="1.15" />
+              </div>
+            </div>
+            <div class="field-row" style="align-items:center;gap:8px;">
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="rngGridRot">Grid Rotation</label><strong id="valGridRot" class="val-readout">0°</strong></div>
+                <input type="range" id="rngGridRot" min="0" max="60" step="5" value="0" />
+              </div>
+              <label style="font-size:11px;display:flex;align-items:center;gap:4px;">Custom <input type="color" id="inpGridColorCustom" value="#261b12" style="width:26px;height:22px;padding:0;border:none;background:none;" /></label>
+            </div>
+            <label class="toggle-row"><span>X / Y Edge Axis Rulers (A,B,C / 1,2,3)</span><input type="checkbox" id="chkGridRulers" /></label>
           </div>
-          <label class="toggle-row" style="margin-bottom:6px;"><span>Live Flickering Lanterns &amp; Smoke</span><input type="checkbox" id="chkAnimateLights" checked /></label>
-          <label class="toggle-row" style="margin-bottom:6px;"><span>🔥 Wall-Occluded 2D Dungeon Raycast Lighting</span><input type="checkbox" id="chkWallOccludedLighting" checked /></label>
-          <div class="field">
-            <div class="field-row"><label for="rngDungeonDarkness">Dungeon Shadow Veil</label><strong id="valDungeonDarkness" class="val-readout">62%</strong></div>
-            <input type="range" id="rngDungeonDarkness" min="0.15" max="0.90" step="0.05" value="0.62" />
+        </details>
+
+        <details class="collapsible">
+          <summary><span class="section-title">Dynamic Time-of-Day &amp; Cast Shadows</span></summary>
+          <div class="collapsible-body">
+            <div class="field">
+              <label for="timeOfDaySelect">Time-of-Day Lighting Preset</label>
+              <select id="timeOfDaySelect">
+                <option value="dawn">🌅 Dawn (06:00 — Rose &amp; Amber)</option>
+                <option value="morning">🌤 Morning (09:00 — Crisp Gold)</option>
+                <option value="noon" selected>☀ High Noon (12:00 — Neutral Daylight)</option>
+                <option value="golden_hour">🌇 Golden Hour (17:00 — Warm Honey)</option>
+                <option value="sunset">🌆 Sunset (19:00 — Coral &amp; Indigo)</option>
+                <option value="dusk">🌌 Dusk / Twilight (21:00 — Lantern Glow)</option>
+                <option value="midnight">🌙 Midnight (00:00 — Nocturnal Fires)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="rngTimeHour">Solar Clock (24h)</label><strong id="valTimeHour" class="val-readout">12:00</strong></div>
+              <input type="range" id="rngTimeHour" min="0" max="24" step="0.25" value="12" />
+            </div>
+            <label class="toggle-row" style="margin-bottom:6px;"><span>Live Flickering Lanterns &amp; Smoke</span><input type="checkbox" id="chkAnimateLights" checked /></label>
+            <label class="toggle-row" style="margin-bottom:6px;"><span>🔥 Wall-Occluded 2D Dungeon Raycast Lighting</span><input type="checkbox" id="chkWallOccludedLighting" checked /></label>
+            <div class="field">
+              <div class="field-row"><label for="rngDungeonDarkness">Dungeon Shadow Veil</label><strong id="valDungeonDarkness" class="val-readout">62%</strong></div>
+              <input type="range" id="rngDungeonDarkness" min="0.15" max="0.90" step="0.05" value="0.62" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="rngShadowAngle">Sun Shadow Direction</label><strong id="valShadowAngle" class="val-readout">135°</strong></div>
+              <input type="range" id="rngShadowAngle" min="0" max="360" step="5" value="135" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="rngShadowLen">Shadow Length</label><strong id="valShadowLen" class="val-readout">9 px</strong></div>
+              <input type="range" id="rngShadowLen" min="0" max="24" step="1" value="9" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="rngShadowOp">Shadow Opacity</label><strong id="valShadowOp" class="val-readout">36%</strong></div>
+              <input type="range" id="rngShadowOp" min="0" max="0.80" step="0.04" value="0.36" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="rngGlobalScale">Universal Object Scale (All Stamps)</label><strong id="valGlobalScale" class="val-readout">100%</strong></div>
+              <input type="range" id="rngGlobalScale" min="0.40" max="1.65" step="0.05" value="1.00" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="rngVignette">Parchment Aging Vignette</label><strong id="valVignette" class="val-readout">75%</strong></div>
+              <input type="range" id="rngVignette" min="0" max="1" step="0.05" value="0.75" />
+            </div>
+            <div class="field">
+              <div class="field-row"><label for="rngRipple">Coastal Ripple Intensity</label><strong id="valRipple" class="val-readout">100%</strong></div>
+              <input type="range" id="rngRipple" min="0" max="1.5" step="0.1" value="1.0" />
+            </div>
           </div>
-          <div class="field">
-            <div class="field-row"><label for="rngShadowAngle">Sun Shadow Direction</label><strong id="valShadowAngle" class="val-readout">135°</strong></div>
-            <input type="range" id="rngShadowAngle" min="0" max="360" step="5" value="135" />
-          </div>
-          <div class="field">
-            <div class="field-row"><label for="rngShadowLen">Shadow Length</label><strong id="valShadowLen" class="val-readout">9 px</strong></div>
-            <input type="range" id="rngShadowLen" min="0" max="24" step="1" value="9" />
-          </div>
-          <div class="field">
-            <div class="field-row"><label for="rngShadowOp">Shadow Opacity</label><strong id="valShadowOp" class="val-readout">36%</strong></div>
-            <input type="range" id="rngShadowOp" min="0" max="0.80" step="0.04" value="0.36" />
-          </div>
-          <div class="field">
-            <div class="field-row"><label for="rngGlobalScale">Universal Object Scale (All Stamps)</label><strong id="valGlobalScale" class="val-readout">100%</strong></div>
-            <input type="range" id="rngGlobalScale" min="0.40" max="1.65" step="0.05" value="1.00" />
-          </div>
-          <div class="field">
-            <div class="field-row"><label for="rngVignette">Parchment Aging Vignette</label><strong id="valVignette" class="val-readout">75%</strong></div>
-            <input type="range" id="rngVignette" min="0" max="1" step="0.05" value="0.75" />
-          </div>
-          <div class="field">
-            <div class="field-row"><label for="rngRipple">Coastal Ripple Intensity</label><strong id="valRipple" class="val-readout">100%</strong></div>
-            <input type="range" id="rngRipple" min="0" max="1.5" step="0.1" value="1.0" />
-          </div>
-        </div>
+        </details>
       </div>
     </aside>
   </main>
 
-  <!-- PERSISTENT ON-SCREEN LCARS AI TELEMETRY MONITOR (Always visible in studio & during modal AI jobs) -->
-  <footer class="ai-monitor-bar" id="aiMonitorBar" role="status" aria-live="polite">
-    <div class="ai-mon-pill idle" id="aiMonState">
-      <span class="ai-mon-dot"></span>
-      <span id="aiMonStateText">AI READY</span>
+  <!-- PERSISTENT ON-SCREEN LCARS STATUS & AI TELEMETRY FOOTER -->
+  <footer class="ai-monitor-bar is-idle" id="aiMonitorBar" aria-label="Status">
+    <div class="view-status">Tool: <strong id="hudTool">Select</strong> · Stamps: <strong id="hudStamps">0</strong></div>
+    <span id="hotkeyHint" class="hud-hotkeys" hidden><strong>Q/E</strong> ±5° · <strong>Shift+Q/E</strong> ±45° · <strong>R/F</strong> Size · <strong>M</strong> Flip · <strong>C</strong> Dup · <strong>Del</strong> · <strong>Shift+1</strong> Fit</span>
+    <div class="ai-mon-live" role="status" aria-live="polite">
+      <div class="ai-mon-pill idle" id="aiMonState">
+        <span class="ai-mon-dot"></span>
+        <span id="aiMonStateText">AI READY</span>
+      </div>
+      <div class="ai-mon-step" id="aiMonStep">PROCESS 0 OF 5</div>
+      <div class="ai-mon-stage" id="aiMonStage">Local engine ready.</div>
     </div>
-    <div class="ai-mon-step" id="aiMonStep">PROCESS 0 OF 5</div>
-    <div class="ai-mon-stage" id="aiMonStage">Standing by — Local LM Studio &amp; Seeded Engine armed.</div>
-    <div class="ai-mon-progress-wrap" aria-label="AI Job Progress">
+    <div class="ai-mon-progress-wrap" role="progressbar" aria-label="AI job progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="ai-mon-progress-fill" id="aiMonProgress" style="width:0%;"></div>
     </div>
     <div class="ai-mon-metrics">
@@ -1423,7 +1447,7 @@
       </div>
 
       <!-- Bottom LCARS Footer Bar -->
-      <div class="lcars-footer-left" id="lcarsVersionFooter">v2.7.0 • LOCAL-FIRST • 397 UNIQUE PAINTED OBJECTS</div>
+      <div class="lcars-footer-left" id="lcarsVersionFooter"></div>
       <div class="lcars-footer-right">
         <button class="btn" id="btnWizBack">◂ Previous Step</button>
         <div style="display:flex;gap:10px;">

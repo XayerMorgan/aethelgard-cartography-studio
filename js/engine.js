@@ -33,7 +33,7 @@ export const MAP_THEMES = {
     riverColor: "#3D6E8C",
     roadColor: "#6B3820",
     borderColor: "#8C2820",
-    labelHalo: "rgba(236,223,193,0.72)",
+    labelHalo: "rgba(236,223,193,0.90)",
     oceanLabelColor: "#E8F1F4",
     oceanLabelHalo: "rgba(32,62,84,0.65)",
     vignette: "rgba(38,24,12,0.34)",
@@ -61,7 +61,7 @@ export const MAP_THEMES = {
     riverColor: "#576B75",
     roadColor: "#6E3520",
     borderColor: "#8E281C",
-    labelHalo: "rgba(241,226,196,0.82)",
+    labelHalo: "rgba(241,226,196,0.90)",
     oceanLabelColor: "#3D2B1D",
     oceanLabelHalo: "rgba(234,224,198,0.78)",
     vignette: "rgba(56,36,16,0.38)",
@@ -89,7 +89,7 @@ export const MAP_THEMES = {
     riverColor: "#6D7980",
     roadColor: "#4A453F",
     borderColor: "#302D29",
-    labelHalo: "rgba(244,239,227,0.84)",
+    labelHalo: "rgba(244,239,227,0.90)",
     oceanLabelColor: "#2C2B29",
     oceanLabelHalo: "rgba(229,232,233,0.76)",
     vignette: "rgba(20,18,16,0.28)",
@@ -117,7 +117,7 @@ export const MAP_THEMES = {
     riverColor: "#2C8AB5",
     roadColor: "#7D441B",
     borderColor: "#B83B28",
-    labelHalo: "rgba(246,232,190,0.86)",
+    labelHalo: "rgba(246,232,190,0.90)",
     oceanLabelColor: "#F6E7B8",
     oceanLabelHalo: "rgba(18,46,78,0.82)",
     vignette: "rgba(32,20,8,0.34)",
@@ -145,7 +145,7 @@ export const MAP_THEMES = {
     riverColor: "#2C485C",
     roadColor: "#61361E",
     borderColor: "#A67B28",
-    labelHalo: "rgba(242,229,192,0.86)",
+    labelHalo: "rgba(242,229,192,0.90)",
     oceanLabelColor: "#E8D5A3",
     oceanLabelHalo: "rgba(10,13,18,0.88)",
     vignette: "rgba(8,10,14,0.46)",
@@ -173,7 +173,7 @@ export const MAP_THEMES = {
     riverColor: "#547B96",
     roadColor: "#C79846",
     borderColor: "#C74F3A",
-    labelHalo: "rgba(22,19,17,0.82)",
+    labelHalo: "rgba(22,19,17,0.90)",
     oceanLabelColor: "#D6B56E",
     oceanLabelHalo: "rgba(16,22,30,0.78)",
     vignette: "rgba(0,0,0,0.58)",
@@ -260,7 +260,7 @@ export const MAP_THEMES = {
     riverColor: "#68B4B0",
     roadColor: "#7A7462",
     borderColor: "#2C7A78",
-    labelHalo: "rgba(240,238,222,0.86)",
+    labelHalo: "rgba(240,238,222,0.90)",
     oceanLabelColor: "#F0FAF8",
     oceanLabelHalo: "rgba(46,98,100,0.68)",
     vignette: "rgba(30,66,68,0.22)",
@@ -866,6 +866,7 @@ export class CartographyEngine {
   // ==========================================================================
 
   fitToViewport() {
+    this.userCamera = false;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     this.canvas.width = Math.max(300, Math.floor(rect.width * window.devicePixelRatio));
     this.canvas.height = Math.max(300, Math.floor(rect.height * window.devicePixelRatio));
@@ -1786,6 +1787,7 @@ export class CartographyEngine {
 
     // Resolve any label-to-label bounding collisions so typography stays crisp (Compendium p. 25/28)
     this.resolveLabelCollisions();
+    this.resolveLabelStampCollisions();
   }
 
   // ==========================================================================
@@ -2815,6 +2817,7 @@ export class CartographyEngine {
       }
     });
     this.resolveLabelCollisions();
+    this.resolveLabelStampCollisions();
 
     this.dirtyTerrain = true;
     this.pushHistory();
@@ -3345,6 +3348,7 @@ export class CartographyEngine {
     this.mapSubtitle = `${themePool.subtitle} — ${dungBatch.subtitle}`;
     this.settings.showRhumbLines = false;
     this.resolveLabelCollisions();
+    this.resolveLabelStampCollisions();
     this.dirtyTerrain = true;
     this.pushHistory();
     this.render();
@@ -3948,6 +3952,7 @@ export class CartographyEngine {
       this.labels.push({ id: `vil_lb_${idx}`, text: this.wrapMapLabel(sp.text.toUpperCase(), 16), x: sp.x, y: sp.y + 28, style: "city", size: 10.5, curve: 0, rotation: 0 });
     });
     this.resolveLabelCollisions();
+    this.resolveLabelStampCollisions();
 
     this.dirtyTerrain = true;
     this.pushHistory();
@@ -3971,6 +3976,39 @@ export class CartographyEngine {
     }
     lines.push(cur);
     return lines.join("\n");
+  }
+
+  resolveLabelStampCollisions() {
+    const gs = this.globalObjectScale || 1;
+    const boxes = [];
+    for (const s of this.stamps) {
+      const d = STAMP_BY_ID[s.stampId];
+      if (!d || d.dmOnly) continue;
+      const w = d.baseWidth * s.scale * gs;
+      const h = d.baseHeight * s.scale * gs;
+      boxes.push({ x0: s.x - w / 2, x1: s.x + w / 2, y0: s.y - h * 0.72, y1: s.y + h * 0.28 });
+    }
+    const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    for (const lb of this.labels) {
+      if (lb.style === "kingdom" || lb.style === "ocean") continue;
+      const lines = (lb.text || "").split(/\r?\n/);
+      const sz = lb.size || 14;
+      const w = Math.max(...lines.map((t) => t.length), 4) * sz * 0.62;
+      const h = sz * 1.25 * lines.length;
+      const free = (x, y) => !boxes.some((b) => hit({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 }, b));
+      if (free(lb.x, lb.y)) continue;
+      search: for (const k of [0.8, 1.6, 2.4]) {
+        for (const [dx, dy] of [[0, h * k], [0, -h * k], [w * 0.3 * k, 0], [-w * 0.3 * k, 0]]) {
+          const nx = lb.x + dx;
+          const ny = lb.y + dy;
+          if (ny > 125 && ny < this.mapH - 80 && nx > 60 && nx < this.mapW - 60 && free(nx, ny)) {
+            lb.x = nx;
+            lb.y = ny;
+            break search;
+          }
+        }
+      }
+    }
   }
 
   resolveLabelCollisions() {
@@ -5340,6 +5378,8 @@ export class CartographyEngine {
       ctx.font = `${italic}${weight} ${lb.size}px ${fontFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.miterLimit = 2;
 
       const isDyson = this.studioMode === "dungeon" && this.dungeonWallStyle === "dyson_crosshatch";
       const fill = isDyson ? "#111111" : isOcean ? theme.oceanLabelColor : isKingdom ? theme.accent : theme.ink;
@@ -5371,7 +5411,7 @@ export class CartographyEngine {
             ctx.translate(0, baseRadius);
             ctx.rotate(a);
             ctx.translate(0, -radius);
-            ctx.lineWidth = 4;
+            ctx.lineWidth = Math.max(4, lb.size * 0.34);
             ctx.strokeStyle = halo;
             ctx.strokeText(lineText[i], 0, 0);
             ctx.fillStyle = fill;
@@ -5381,7 +5421,7 @@ export class CartographyEngine {
           }
         });
       } else {
-        ctx.lineWidth = 4;
+        ctx.lineWidth = Math.max(4, lb.size * 0.34);
         ctx.strokeStyle = halo;
         ctx.fillStyle = fill;
         lines.forEach((lineText, li) => {
@@ -5570,6 +5610,8 @@ export class CartographyEngine {
       ctx.fillStyle = t.ink;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.miterLimit = 2;
       ctx.font = "700 20px 'Cinzel Decorative', 'Cinzel', Georgia, serif";
       ctx.fillText(this.mapTitle, cx, cy - 8, cw - 24);
       ctx.font = "italic 12px 'IM Fell English', Georgia, serif";

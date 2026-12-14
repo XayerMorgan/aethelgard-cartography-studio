@@ -1,5 +1,5 @@
 /* ============================================================================
-   Aethelgard Cartography Studio — High-Craft Hand-Inked Stamp Library (318 Stamps)
+   Aethelgard Cartography Studio — High-Craft Hand-Inked & Painted Stamp Library
    Original Stylistic Models: Sovereign Atlas, Chronicler's Vellum & Draftsman Ink
    ============================================================================ */
 

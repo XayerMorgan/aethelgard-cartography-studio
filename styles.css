@@ -1580,3 +1580,306 @@ input[type="range"] {
   align-items: center;
   justify-content: space-between;
 }
+
+
+/* ============================================================================
+   UX SIMPLIFICATION, PROGRESSIVE DISCLOSURE & ACCESSIBILITY (F2 - F12)
+   ============================================================================ */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* F2 & F5: Collapsible cards & full-height Stencil Library */
+.collapsible {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.collapsible > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapsible > summary::before {
+  content: "\25B8";
+  color: var(--brass);
+  margin-right: 4px;
+}
+
+.collapsible[open] > summary::before {
+  content: "\25BE";
+}
+
+.collapsible > summary .section-title {
+  flex: 1;
+  margin: 0;
+}
+
+.collapsible-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.brush-summary {
+  font: 600 12px ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}
+
+#left-stamps {
+  overflow: hidden;
+  min-height: 0;
+}
+
+#left-stamps > .collapsible[open] {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+#left-stamps > .section-card:last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.stamp-grid {
+  flex: 1 1 auto;
+  min-height: 160px;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* F3: Keyboard-operable button stencil tiles */
+.stamp-tile {
+  font: inherit;
+  width: 100%;
+  text-align: center;
+}
+
+.stamp-tile:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* F4: Variable-driven collapsible side panels & dock toggles */
+.workspace {
+  grid-template-columns: 82px var(--left-w, 326px) minmax(0, 1fr) var(--right-w, 310px);
+}
+.tool-rail { grid-column: 1; }
+.panel-left { grid-column: 2; }
+.viewport { grid-column: 3; }
+.panel-right { grid-column: 4; }
+
+body.left-collapsed { --left-w: 0px; }
+body.left-collapsed .panel-left { display: none; }
+body.right-collapsed { --right-w: 0px; }
+body.right-collapsed .panel-right { display: none; }
+
+.dock-toggle {
+  position: absolute;
+  top: 8px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(18, 16, 13, 0.92);
+  border: 1px solid var(--border);
+  color: var(--brass);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dock-toggle:hover {
+  border-color: var(--brass);
+  background: rgba(34, 30, 24, 0.96);
+}
+
+#btnDockLeft { left: 8px; }
+#btnDockRight { right: 8px; }
+
+/* F5: Useful empty Inspector wrapper */
+.insp-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* F6: Single gold primary (Export); New Folio uses secondary */
+.gbtn-secondary {
+  background: transparent;
+  border-color: var(--brass-dim);
+  color: var(--brass);
+}
+
+.gbtn-secondary:hover {
+  background: rgba(228, 190, 106, 0.12);
+  border-color: var(--brass);
+  color: #fff6dc;
+}
+
+/* F7: Header brand stability, Style label, responsive labels */
+.brand {
+  flex-shrink: 0;
+}
+
+.top-actions {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.top-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.top-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 4px 0 2px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1340px) {
+  .top-actions .gbtn:not(.gbtn-gold) > span { display: none; }
+  .top-actions .gbtn:not(.gbtn-icon):not(.gbtn-gold) { width: 30px; padding: 0; justify-content: center; }
+}
+
+@media (max-width: 800px) {
+  .brand > div > span,
+  .version-pill { display: none !important; }
+}
+
+/* F8: One-row HUD view toolbar & calm idle footer */
+.hud-bar {
+  font-size: 12px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  padding: 5px 10px;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hud-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.hud-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 6px;
+  border-right: 1px solid rgba(214, 181, 110, 0.22);
+}
+
+.hud-pill-btn {
+  min-height: 24px;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.view-status {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.view-status strong {
+  color: var(--text);
+}
+
+.ai-mon-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ai-monitor-bar.is-idle .ai-mon-step,
+.ai-monitor-bar.is-idle .ai-mon-progress-wrap,
+.ai-monitor-bar.is-idle .ai-mon-metric:not(.ai-mon-model) {
+  display: none;
+}
+
+/* F11: Focus ring, readable minimums & reduced motion */
+:where(button, a[href], summary, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.rail-btn:focus-visible {
+  outline-offset: -3px;
+}
+
+.ai-mon-pill,
+.ai-mon-metric,
+.rail-lbl {
+  font-size: 12px;
+}
+
+.rail-key,
+.version-pill,
+.brand span {
+  font-size: 11px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* F12: Narrow window (<1100px) overlay drawers */
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: 82px minmax(0, 1fr);
+  }
+  .viewport {
+    grid-column: 2;
+  }
+  .panel-left,
+  .panel-right {
+    position: absolute;
+    top: 50px;
+    bottom: 38px;
+    width: min(326px, 92vw);
+    z-index: 20;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.65);
+  }
+  .panel-left { left: 82px; }
+  .panel-right { right: 0; }
+  body:not(.left-open) .panel-left,
+  body:not(.right-open) .panel-right {
+    display: none;
+  }
+}

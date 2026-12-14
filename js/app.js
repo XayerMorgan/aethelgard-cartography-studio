@@ -27,6 +27,7 @@ const atelierAudio = new AtelierAudio();
 const uiState = {
   tool: "stamp",
   activeCategory: "all",
+  recentStamps: [],
   activeStampId: STAMP_CATALOG[0].id,
   stampScale: 0.78,
   scatterSpacing: 46,
@@ -94,7 +95,10 @@ const TOOL_HOTKEYS = {
 
 function switchLeftTab(target) {
   document.querySelectorAll("[data-left-tab]").forEach((b) => {
-    b.classList.toggle("active", b.dataset.leftTab === target);
+    const isAct = b.dataset.leftTab === target;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", String(isAct));
+    b.tabIndex = isAct ? 0 : -1;
   });
   ["stamps", "terrain", "worldgen"].forEach((t) => {
     el(`left-${t}`).classList.toggle("hidden", t !== target);
@@ -103,7 +107,10 @@ function switchLeftTab(target) {
 
 function switchRightTab(target) {
   document.querySelectorAll("[data-right-tab]").forEach((b) => {
-    b.classList.toggle("active", b.dataset.rightTab === target);
+    const isAct = b.dataset.rightTab === target;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-selected", String(isAct));
+    b.tabIndex = isAct ? 0 : -1;
   });
   ["inspector", "ai", "layers"].forEach((t) => {
     el(`right-${t}`).classList.toggle("hidden", t !== target);
@@ -111,12 +118,26 @@ function switchRightTab(target) {
 }
 
 function initTabs() {
-  document.querySelectorAll("[data-left-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => switchLeftTab(btn.dataset.leftTab));
-  });
-  document.querySelectorAll("[data-right-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => switchRightTab(btn.dataset.rightTab));
-  });
+  const bindTablist = (selector, switchFn, keyProp) => {
+    const tabs = [...document.querySelectorAll(selector)];
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => switchFn(btn.dataset[keyProp]));
+      btn.addEventListener("keydown", (e) => {
+        const i = tabs.indexOf(btn);
+        let next = i;
+        if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = tabs.length - 1;
+        else return;
+        e.preventDefault();
+        switchFn(tabs[next].dataset[keyProp]);
+        tabs[next].focus();
+      });
+    });
+  };
+  bindTablist("[data-left-tab]", switchLeftTab, "leftTab");
+  bindTablist("[data-right-tab]", switchRightTab, "rightTab");
 }
 
 function setTool(toolName) {
@@ -133,6 +154,9 @@ function setTool(toolName) {
   } else if (toolName === "stamp") {
     switchLeftTab("stamps");
   }
+  const isStamp = toolName === "stamp";
+  el("stampBrushCard")?.classList.toggle("hidden", !isStamp);
+  el("stencilToolHint")?.classList.toggle("hidden", isStamp);
   if (toolName !== "plot" && engine.activePlot) {
     engine.activePlot = null;
   }
@@ -164,69 +188,112 @@ function setTool(toolName) {
 }
 
 // ============================================================================
-// 318-Stencil Library Browser & Biome Swatches
+// Stencil Library Browser & Biome Swatches
 // ============================================================================
 
-function initStampBrowser() {
-  const pills = el("catPills");
-  pills.innerHTML = "";
+function updateBrushSummary() {
+  const sumEl = el("brushSummary");
+  if (!sumEl) return;
+  const bits = [`${uiState.stampScale.toFixed(2)}×`, `${uiState.scatterSpacing} px`];
+  if (uiState.sprinklePainter) bits.push("Sprinkle");
+  if (uiState.stampMirror) bits.push("Mirror");
+  sumEl.textContent = bits.join(" · ");
+}
 
-  const allPill = document.createElement("button");
-  allPill.className = "cat-pill";
-  allPill.textContent = `All (${STAMP_CATALOG.length})`;
-  allPill.onclick = () => {
-    uiState.activeCategory = "all";
-    renderStampGrid();
-    updateCatPills();
-  };
-  pills.appendChild(allPill);
-
-  for (const cat of STAMP_CATEGORIES) {
-    const count = STAMP_CATALOG.filter((s) => s.category === cat.id).length;
-    const b = document.createElement("button");
-    b.className = "cat-pill";
-    b.dataset.cat = cat.id;
-    b.textContent = `${cat.icon} ${cat.name.split(" ")[0]} (${count})`;
-    b.onclick = () => {
-      uiState.activeCategory = cat.id;
-      renderStampGrid();
-      updateCatPills();
-    };
-    pills.appendChild(b);
-  }
-
-  el("stampSearch").addEventListener("input", renderStampGrid);
-  updateCatPills();
+function setActiveCategory(id) {
+  uiState.activeCategory = id;
+  const sel = el("catSelect");
+  if (sel && sel.value !== id) sel.value = id;
   renderStampGrid();
 }
 
-function updateCatPills() {
-  document.querySelectorAll(".cat-pill").forEach((b) => {
-    const cat = b.dataset.cat || "all";
-    b.classList.toggle("active", cat === uiState.activeCategory);
-  });
+function initStampBrowser() {
+  const sel = el("catSelect");
+  if (sel) {
+    sel.innerHTML = "";
+    const add = (value, text) => sel.add(new Option(text, value));
+    add("recent", "Recent");
+    add("all", `All (${STAMP_CATALOG.length})`);
+    for (const cat of STAMP_CATEGORIES) {
+      const n = STAMP_CATALOG.filter((s) => s.category === cat.id).length;
+      add(cat.id, `${cat.icon} ${cat.name.split(" ")[0]} (${n})`);
+    }
+    sel.value = uiState.activeCategory;
+    sel.addEventListener("change", () => setActiveCategory(sel.value));
+  }
+
+  const searchEl = el("stampSearch");
+  if (searchEl) {
+    searchEl.placeholder = `Search ${STAMP_CATALOG.length} stencils…`;
+    searchEl.addEventListener("input", renderStampGrid);
+  }
+
+  // F3: Roving tabindex arrow-key navigation across stencil tiles
+  const grid = el("stampGrid");
+  if (grid && !grid.dataset.kbBound) {
+    grid.dataset.kbBound = "1";
+    grid.addEventListener("keydown", (e) => {
+      const tiles = [...grid.querySelectorAll(".stamp-tile")];
+      const i = tiles.indexOf(document.activeElement);
+      if (i < 0) return;
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length || 1;
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+      let next = i + (step ?? 0);
+      if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tiles.length - 1;
+      else if (step === undefined) return;
+      e.preventDefault();
+      next = Math.max(0, Math.min(tiles.length - 1, next));
+      tiles[i].tabIndex = -1;
+      tiles[next].tabIndex = 0;
+      tiles[next].focus();
+    });
+  }
+
+  updateBrushSummary();
+  renderStampGrid();
 }
 
 function renderStampGrid() {
   const grid = el("stampGrid");
-  const q = (el("stampSearch").value || "").trim().toLowerCase();
-  const list = STAMP_CATALOG.filter((s) => {
+  const q = (el("stampSearch")?.value || "").trim().toLowerCase();
+  let list = STAMP_CATALOG.filter((s) => {
+    if (uiState.activeCategory === "recent") return uiState.recentStamps.includes(s.id);
     if (uiState.activeCategory !== "all" && s.category !== uiState.activeCategory) return false;
     if (q && !s.tags.includes(q) && !s.name.toLowerCase().includes(q)) return false;
     return true;
   });
+  if (uiState.activeCategory === "recent") {
+    list = list.sort((a, b) => uiState.recentStamps.indexOf(a.id) - uiState.recentStamps.indexOf(b.id));
+  }
 
   el("stampCountBadge").textContent = `${list.length} of ${STAMP_CATALOG.length}`;
   grid.innerHTML = "";
 
-  for (const st of list.slice(0, 500)) {
-    const tile = document.createElement("div");
-    tile.className = `stamp-tile ${st.id === uiState.activeStampId ? "active" : ""}`;
+  if (uiState.activeCategory === "recent" && list.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "helper-copy";
+    empty.style.gridColumn = "1 / -1";
+    empty.textContent = "Stencils you use appear here.";
+    grid.appendChild(empty);
+    return;
+  }
+
+  const sliced = list.slice(0, 500);
+  const hasActiveInList = sliced.some((s) => s.id === uiState.activeStampId);
+  sliced.forEach((st, i) => {
+    const isAct = st.id === uiState.activeStampId;
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = `stamp-tile ${isAct ? "active" : ""}`;
     tile.title = st.name;
+    tile.setAttribute("aria-pressed", String(isAct));
+    tile.tabIndex = (isAct || (!hasActiveInList && i === 0)) ? 0 : -1;
 
     const thumb = document.createElement("canvas");
     thumb.width = 96;
     thumb.height = 78;
+    thumb.setAttribute("aria-hidden", "true");
     const sprite = getStampSprite(st.id, engine.theme);
     if (sprite) {
       thumb.getContext("2d").drawImage(sprite, 0, 0, thumb.width, thumb.height);
@@ -239,12 +306,19 @@ function renderStampGrid() {
     tile.appendChild(lbl);
     tile.onclick = () => {
       uiState.activeStampId = st.id;
+      uiState.recentStamps = [st.id, ...uiState.recentStamps.filter((id) => id !== st.id)].slice(0, 12);
       setTool("stamp");
-      document.querySelectorAll(".stamp-tile").forEach((t) => t.classList.remove("active"));
+      grid.querySelectorAll(".stamp-tile").forEach((t) => {
+        t.classList.remove("active");
+        t.setAttribute("aria-pressed", "false");
+        t.tabIndex = -1;
+      });
       tile.classList.add("active");
+      tile.setAttribute("aria-pressed", "true");
+      tile.tabIndex = 0;
     };
     grid.appendChild(tile);
-  }
+  });
 }
 
 function initBiomeSwatches() {
@@ -341,6 +415,9 @@ function closeInlineTextEditor() {
 
 function updateStampQuickBar() {
   const bar = el("stampQuickBar");
+  const hint = el("hotkeyHint");
+  const isStampSel = engine.selectedEntity?.kind === "stamp";
+  if (hint) hint.hidden = !isStampSel;
   if (!bar) return;
   const sel = engine.selectedEntity;
   if (!sel || sel.kind !== "stamp") {
@@ -962,8 +1039,9 @@ function placeStampAt(x, y) {
 }
 
 function updateHud() {
-  el("hudZoom").textContent = `${Math.round(engine.camera.zoom * 100)}%`;
-  el("hudStamps").textContent = String(engine.stamps.length);
+  const dpr = window.devicePixelRatio || 1;
+  if (el("hudZoom")) el("hudZoom").textContent = `${Math.round((engine.camera.zoom / dpr) * 100)}%`;
+  if (el("hudStamps")) el("hudStamps").textContent = String(engine.stamps.length);
   const uBtn = el("btnUndo");
   const rBtn = el("btnRedo");
   if (uBtn) {
@@ -1160,6 +1238,7 @@ canvas.addEventListener("pointermove", (e) => {
   }
 
   if (uiState.isPanning) {
+    engine.userCamera = true;
     const dpr = window.devicePixelRatio || 1;
     engine.camera.x += (e.clientX - uiState.lastPan.x) * dpr;
     engine.camera.y += (e.clientY - uiState.lastPan.y) * dpr;
@@ -1285,6 +1364,18 @@ canvas.addEventListener("pointerup", (e) => {
   updateStampQuickBar();
 });
 
+function zoomBy(factor, cx = null, cy = null) {
+  engine.userCamera = true;
+  const mx = cx !== null ? cx : canvas.width * 0.5;
+  const my = cy !== null ? cy : canvas.height * 0.5;
+  const newZoom = Math.max(0.25, Math.min(4.0, engine.camera.zoom * factor));
+  engine.camera.x = mx - ((mx - engine.camera.x) / engine.camera.zoom) * newZoom;
+  engine.camera.y = my - ((my - engine.camera.y) / engine.camera.zoom) * newZoom;
+  engine.camera.zoom = newZoom;
+  updateHud();
+  engine.render();
+}
+
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
@@ -1292,12 +1383,7 @@ canvas.addEventListener("wheel", (e) => {
   const mx = (e.clientX - rect.left) * dpr;
   const my = (e.clientY - rect.top) * dpr;
   const factor = e.deltaY < 0 ? 1.12 : 0.89;
-  const newZoom = Math.max(0.25, Math.min(4.0, engine.camera.zoom * factor));
-  engine.camera.x = mx - ((mx - engine.camera.x) / engine.camera.zoom) * newZoom;
-  engine.camera.y = my - ((my - engine.camera.y) / engine.camera.zoom) * newZoom;
-  engine.camera.zoom = newZoom;
-  updateHud();
-  engine.render();
+  zoomBy(factor, mx, my);
 }, { passive: false });
 
 function eraseStampsNear(x, y, radius) {
@@ -1350,9 +1436,22 @@ window.addEventListener("keydown", (e) => {
   } else if (e.key === "Enter" && engine.activePlot && engine.activePlot.points.length >= 3) {
     e.preventDefault();
     finishActivePlot();
+  } else if (e.key === "Escape" && (document.body.classList.contains("left-open") || document.body.classList.contains("right-open"))) {
+    const wasLeft = document.body.classList.contains("left-open");
+    document.body.classList.remove("left-open", "right-open");
+    if (typeof window.__syncDockButtons === "function") window.__syncDockButtons();
+    (wasLeft ? el("btnDockLeft") : el("btnDockRight"))?.focus();
   } else if (e.key === "Escape" && engine.activePlot) {
     engine.activePlot = null;
     engine.render();
+  } else if (e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === "Digit1") {
+    e.preventDefault();
+    engine.fitToViewport();
+    updateHud();
+  } else if (!e.ctrlKey && !e.metaKey && (e.key === "=" || e.key === "+")) {
+    zoomBy(1.12);
+  } else if (!e.ctrlKey && !e.metaKey && e.key === "-") {
+    zoomBy(0.89);
   } else if (e.key === "[" && engine.selectedEntity?.kind === "stamp") {
     el("qbSmaller")?.click();
   } else if (e.key === "]" && engine.selectedEntity?.kind === "stamp") {
@@ -1530,7 +1629,7 @@ function updateAiMonitor({
   status = "IDLE",
   step = 0,
   totalSteps = 5,
-  stage = "Standing by — Local LM Studio & Seeded Engine armed.",
+  stage = "Local engine ready.",
   tokens = 0,
   tokPerSec = 0,
   elapsedSec = 0,
@@ -1544,6 +1643,7 @@ function updateAiMonitor({
   if (!pill) return;
 
   const low = String(status).toLowerCase();
+  el("aiMonitorBar")?.classList.toggle("is-idle", low === "idle");
   pill.className = `ai-mon-pill ${low}`;
   const stateLabels = {
     idle: "AI READY",
@@ -1557,7 +1657,9 @@ function updateAiMonitor({
   stg.textContent = stage;
 
   const pct = totalSteps > 0 ? Math.max(0, Math.min(100, Math.round((step / totalSteps) * 100))) : 0;
-  prog.style.width = `${low === "complete" ? 100 : pct}%`;
+  const finalPct = low === "complete" ? 100 : pct;
+  prog.style.width = `${finalPct}%`;
+  prog.parentElement?.setAttribute("aria-valuenow", String(finalPct));
 
   el("aiMonTps").textContent = `${Number(tokPerSec || 0).toFixed(1)} tok/s`;
   el("aiMonTokens").textContent = String(tokens || 0);
@@ -1839,6 +1941,8 @@ function initStartupWizard() {
     engine.setTheme(el("wizTheme").value);
     engine.createBlankSlate({ mode: "sea", title: "UNCHARTED REALM", subtitle: "Blank Cartographer's Folio" });
     syncUiFromEngine();
+    engine.fitToViewport();
+    updateHud();
     setTool("land_raise");
     el("startupModal").classList.add("hidden");
     atelierAudio.playSfx("parchment", 250);
@@ -1871,13 +1975,13 @@ function initStartupWizard() {
         engine.setTheme(el("wizCityStyle")?.value || "sovereign_atlas");
         const cBatch = uiState.wizGazetteer?.mode === "city" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
         engine.generateCity({ seed: cryptoSeed(), culture, customCityBatch: cBatch });
-        uiState.activeCategory = "topdown";
+        setActiveCategory("topdown");
         setTool("select");
       } else if (uiState.wizOrigin === "dungeon") {
         engine.setTheme(el("wizDungeonStyle")?.value || "obsidian_folio");
         const dBatch = uiState.wizGazetteer?.mode === "dungeon" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
         engine.generateDungeon({ seed: cryptoSeed(), culture, customDungeonBatch: dBatch });
-        uiState.activeCategory = "dungeon";
+        setActiveCategory("dungeon");
         setTool("select");
       } else if (uiState.wizOrigin === "sample") {
         const gaz = uiState.wizGazetteer || new GazetteerForge(cryptoSeed(), culture).generatePreviewBatch(7);
@@ -1897,6 +2001,8 @@ function initStartupWizard() {
         setTool("select");
       }
       syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
       el("startupModal").classList.add("hidden");
     } finally {
       btn.disabled = false;
@@ -1931,6 +2037,8 @@ function initControls() {
       subtitle: "Blank Cartographer's Folio",
     });
     syncUiFromEngine();
+    engine.fitToViewport();
+    updateHud();
     setTool("land_raise");
   };
 
@@ -1941,21 +2049,66 @@ function initControls() {
 
   el("btnUndo").onclick = () => { if (engine.undo()) syncUiFromEngine(); };
   el("btnRedo").onclick = () => { if (engine.redo()) syncUiFromEngine(); };
-  el("btnFit").onclick = () => { engine.fitToViewport(); updateHud(); };
+  if (el("btnHudFit")) el("btnHudFit").onclick = () => { engine.fitToViewport(); updateHud(); };
+  if (el("btnZoomIn")) el("btnZoomIn").onclick = () => zoomBy(1.12);
+  if (el("btnZoomOut")) el("btnZoomOut").onclick = () => zoomBy(0.89);
+
+  // F4 & F12: Collapsible side panels (desktop) & overlay drawers (<1100px)
+  const syncDockButtons = () => {
+    const isNarrow = window.innerWidth <= 1100;
+    const leftShown = isNarrow ? document.body.classList.contains("left-open") : !document.body.classList.contains("left-collapsed");
+    const rightShown = isNarrow ? document.body.classList.contains("right-open") : !document.body.classList.contains("right-collapsed");
+    if (el("btnDockLeft")) {
+      el("btnDockLeft").setAttribute("aria-expanded", String(leftShown));
+      el("btnDockLeft").setAttribute("aria-label", leftShown ? "Hide stencil panel" : "Show stencil panel");
+      el("btnDockLeft").textContent = leftShown ? "«" : "»";
+    }
+    if (el("btnDockRight")) {
+      el("btnDockRight").setAttribute("aria-expanded", String(rightShown));
+      el("btnDockRight").setAttribute("aria-label", rightShown ? "Hide inspector panel" : "Show inspector panel");
+      el("btnDockRight").textContent = rightShown ? "»" : "«";
+    }
+  };
+  window.__syncDockButtons = syncDockButtons;
+  if (el("btnDockLeft")) {
+    el("btnDockLeft").onclick = () => {
+      if (window.innerWidth <= 1100) {
+        document.body.classList.toggle("left-open");
+        document.body.classList.remove("right-open");
+      } else {
+        document.body.classList.toggle("left-collapsed");
+      }
+      syncDockButtons();
+    };
+  }
+  if (el("btnDockRight")) {
+    el("btnDockRight").onclick = () => {
+      if (window.innerWidth <= 1100) {
+        document.body.classList.toggle("right-open");
+        document.body.classList.remove("left-open");
+      } else {
+        document.body.classList.toggle("right-collapsed");
+      }
+      syncDockButtons();
+    };
+  }
+  syncDockButtons();
 
   el("stampScale").oninput = (e) => {
     uiState.stampScale = parseFloat(e.target.value);
     el("valStampScale").textContent = `${uiState.stampScale.toFixed(2)}×`;
+    updateBrushSummary();
   };
   el("scatterSpacing").oninput = (e) => {
     uiState.scatterSpacing = parseInt(e.target.value, 10);
     el("valScatter").textContent = `${uiState.scatterSpacing} px`;
+    updateBrushSummary();
   };
   el("chkRandomVariant").onchange = (e) => { uiState.randomVariant = e.target.checked; };
   if (el("chkAlignToEdge")) el("chkAlignToEdge").onchange = (e) => { uiState.alignToEdge = e.target.checked; };
-  if (el("chkStampMirror")) el("chkStampMirror").onchange = (e) => { uiState.stampMirror = e.target.checked; };
+  if (el("chkStampMirror")) el("chkStampMirror").onchange = (e) => { uiState.stampMirror = e.target.checked; updateBrushSummary(); };
   if (el("chkCollisionGuard")) el("chkCollisionGuard").onchange = (e) => { uiState.collisionGuard = e.target.checked; };
-  if (el("chkSprinklePainter")) el("chkSprinklePainter").onchange = (e) => { uiState.sprinklePainter = e.target.checked; };
+  if (el("chkSprinklePainter")) el("chkSprinklePainter").onchange = (e) => { uiState.sprinklePainter = e.target.checked; updateBrushSummary(); };
   if (el("rngSprinkleRadius")) {
     el("rngSprinkleRadius").oninput = (e) => {
       uiState.sprinkleRadius = parseInt(e.target.value, 10);
@@ -2027,6 +2180,8 @@ function initControls() {
       const plan = el("cityPlanSelect")?.value || "random";
       engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, plan });
       syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
@@ -2041,6 +2196,8 @@ function initControls() {
     el("btnModeVillage").onclick = () => {
       engine.generateVillage({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true });
       syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
@@ -2052,6 +2209,8 @@ function initControls() {
       const dPlan = el("dungeonPlanSelect")?.value || "random";
       engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, wallStyle: wStyle, plan: dPlan });
       syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
@@ -2061,6 +2220,8 @@ function initControls() {
     el("btnModeInterior").onclick = () => {
       engine.generateInterior({ seed: cryptoSeed(), culture: el("wgCulture").value });
       syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
     };
@@ -2069,6 +2230,8 @@ function initControls() {
     el("btnModeCamp").onclick = () => {
       engine.generateWildernessCamp({ seed: cryptoSeed(), culture: el("wgCulture").value });
       syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
     };
@@ -2125,6 +2288,8 @@ function initControls() {
       customGazetteer: gaz,
     });
     syncUiFromEngine();
+    engine.fitToViewport();
+    updateHud();
   };
   if (el("btnGenRivers")) {
     el("btnGenRivers").onclick = () => {
@@ -2829,6 +2994,8 @@ function initControls() {
     reader.onload = () => {
       engine.loadProjectJSON(String(reader.result));
       syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
     };
     reader.readAsText(file);
   };
@@ -2936,7 +3103,7 @@ function initControls() {
       step: 2,
       voice: "tut_02",
       title: "2. Choose Your Style Model",
-      desc: "Pick from 6 illuminated styles up top — try World of Wonder for painted twin continents, or Iron Crown for dramatic dark seas and pale gold!",
+      desc: `Pick from ${document.querySelectorAll("#themeSelect option").length} illuminated styles up top — try World of Wonder for painted twin continents, or Iron Crown for dramatic dark seas and pale gold!`,
       targetId: "themeSelect",
       action: () => { engine.setTheme("world_of_wonder"); syncUiFromEngine(); },
     },
@@ -2960,7 +3127,7 @@ function initControls() {
       step: 5,
       voice: "tut_05",
       title: "5. Stamp Mountains, Cities & Ships",
-      desc: "Browse 318 hand-inked stencils on the left — mountains, citadels, forests, and Northern Longships — and click or drag to stamp them.",
+      desc: `Browse ${STAMP_CATALOG.length} hand-inked stencils on the left — mountains, citadels, forests, and Northern Longships — and click or drag to stamp them.`,
       targetSelector: '[data-tool="stamp"]',
       action: () => { setTool("stamp"); document.querySelector('[data-left-tab="stamps"]')?.click(); },
     },
@@ -3243,8 +3410,7 @@ function applyStudioModeContext(mode) {
   }
   // Auto-focus matching stencil category when entering Dungeon mode
   if (m === "dungeon" && uiState.activeCategory !== "dungeon" && uiState.activeCategory !== "caverns") {
-    uiState.activeCategory = "dungeon";
-    updateCatPills();
+    setActiveCategory("dungeon");
   }
 }
 
@@ -3258,6 +3424,18 @@ initBiomeSwatches();
 initInspectorBindings();
 initStartupWizard();
 initControls();
+setTool(uiState.tool);
+
+// F11: aria-pressed sync across all 12 rail buttons and 7 toggle buttons
+{
+  const pressed = [
+    ...["btnTopVoice", "btnTopMusic", "btnTopTutorial", "btnHudToggleObjects", "btnHudViewMode", "btnHudGridCodes", "btnHudLaser"].map(el).filter(Boolean),
+    ...document.querySelectorAll(".rail-btn"),
+  ];
+  const syncPressed = (b) => b.setAttribute("aria-pressed", String(b.classList.contains("active")));
+  const mo = new MutationObserver((recs) => recs.forEach((r) => syncPressed(r.target)));
+  pressed.forEach((b) => { syncPressed(b); mo.observe(b, { attributes: true, attributeFilter: ["class"] }); });
+}
 
 // Stamp single-source version across UI badges and document title
 document.title = `Aethelgard Cartography Studio ${APP_VERSION_LABEL} — Fantasy Mapmaker`;
@@ -3274,7 +3452,20 @@ onPaintedSpritesReady(() => {
   engine.render();
 });
 
-window.addEventListener("resize", () => engine.fitToViewport());
+const viewportEl = el("mapCanvas").parentElement;
+let resizeRaf = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(resizeRaf);
+  resizeRaf = requestAnimationFrame(() => {
+    if (typeof window.__syncDockButtons === "function") window.__syncDockButtons();
+    if (!engine.userCamera) { engine.fitToViewport(); updateHud(); return; }
+    const dpr = window.devicePixelRatio || 1;
+    const r = viewportEl.getBoundingClientRect();
+    canvas.width = Math.max(300, Math.floor(r.width * dpr));
+    canvas.height = Math.max(300, Math.floor(r.height * dpr));
+    engine.render();
+  });
+}).observe(viewportEl);
 
 engine.createBlankSlate({
   mode: "sea",
