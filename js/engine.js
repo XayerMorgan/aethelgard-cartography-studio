@@ -2115,8 +2115,7 @@ export class CartographyEngine {
     for (let i = 0; i < 8; i++) {
       const fx = rng.range(95, this.mapW - 140);
       const fy = rng.range(115, this.mapH - 125);
-      if (pointInPoly(fx, fy, wallPts) || this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
-      if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.18) continue;
+      if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
       const fw = rng.range(85, 145);
       const fh = rng.range(60, 105);
       const ang = rng.range(-0.45, 0.45);
@@ -3634,26 +3633,50 @@ export class CartographyEngine {
     const villageName = forge.settlementName({ yNorm: rng.next() });
     const cityBatch = forge.generateCityBatch(6);
 
-    const VIL_PLANS = ["creek_ford", "coastal_fishing", "linear_ribbon", "hilltop_green"];
+    const VIL_PLANS = [
+      "creek_ford", "coastal_fishing", "linear_ribbon", "hilltop_green",
+      "marsh_stilt", "vineyard_terrace", "lumber_mill", "desert_oasis_hamlet",
+      "nordic_fjord_steading", "orchard_crossroads", "abbey_grange", "quarry_hamlet",
+      "river_ferry", "alpine_chalet", "peat_moor_croft", "salt_pan_coast",
+      "bridge_toll_hamlet", "charcoal_glade", "border_palisade", "island_causeway",
+    ];
     const activePlan = plan && plan !== "random" && VIL_PLANS.includes(plan)
       ? plan
       : rng.pick(VIL_PLANS);
     this.villagePlan = activePlan;
 
-    // 1. Sculpt Plan-Specific Terrain (Coastal Cove vs. Pastoral Inland)
+    // 1. Sculpt Plan-Specific Terrain (Coast, Marsh, Fjord, Oasis, Causeway Isle, River, Quarry, or Pastoral Inland)
     const gw = this.gridW, gh = this.gridH;
     const coveEdge = rng.pick(["south", "west", "east"]);
     const covePhase = rng.range(0, Math.PI * 2);
+    const isCoastal = ["coastal_fishing", "nordic_fjord_steading", "salt_pan_coast"].includes(activePlan);
     for (let gy = 0; gy < gh; gy++) {
       const yn = gy / gh;
       for (let gx = 0; gx < gw; gx++) {
         const xn = gx / gw;
         let h = 0.60;
-        if (activePlan === "coastal_fishing") {
+        if (isCoastal) {
           const w = Math.sin(xn * 5.4 + covePhase) * 0.04 + Math.cos(yn * 4.8 + covePhase) * 0.035;
           if (coveEdge === "south") h = yn > (0.68 - Math.exp(-Math.pow((xn - 0.5) / 0.35, 2)) * 0.14 + w) ? 0.27 : 0.60;
           else if (coveEdge === "west") h = xn < (0.28 + Math.exp(-Math.pow((yn - 0.5) / 0.35, 2)) * 0.12 + w) ? 0.27 : 0.60;
           else h = xn > (0.72 - Math.exp(-Math.pow((yn - 0.5) / 0.35, 2)) * 0.12 + w) ? 0.27 : 0.60;
+        } else if (activePlan === "marsh_stilt") {
+          const r = Math.hypot((xn - 0.5) * 1.4, (yn - 0.5) * 1.2);
+          const fen = Math.sin(xn * 11 + covePhase) * Math.cos(yn * 9 - covePhase);
+          h = (r > 0.42 || fen > 0.45) ? 0.30 : 0.58;
+        } else if (activePlan === "desert_oasis_hamlet") {
+          const r = Math.hypot((xn - 0.5) * 1.6, (yn - 0.5) * 1.1);
+          h = r < 0.13 ? 0.28 : 0.62;
+        } else if (activePlan === "river_ferry" || activePlan === "bridge_toll_hamlet" || activePlan === "lumber_mill") {
+          const rX = 0.50 + Math.sin(yn * 5.5 + covePhase) * 0.06;
+          h = Math.abs(xn - rX) < 0.065 ? 0.27 : 0.61;
+        } else if (activePlan === "island_causeway") {
+          const r = Math.hypot((xn - 0.52) * 1.7, (yn - 0.52) * 1.35);
+          const causeway = xn < 0.52 && Math.abs(yn - 0.52) < 0.04;
+          h = (r < 0.34 || causeway || xn < 0.16) ? 0.61 : 0.27;
+        } else if (activePlan === "quarry_hamlet") {
+          const r = Math.hypot((xn - 0.62) * 1.6, (yn - 0.48) * 1.2);
+          h = r < 0.14 ? 0.29 : 0.62;
         }
         this.heightmap[gy * gw + gx] = h;
       }
@@ -3699,8 +3722,7 @@ export class CartographyEngine {
     for (let i = 0; i < 8; i++) {
       const fx = rng.range(95, this.mapW - 140);
       const fy = rng.range(115, this.mapH - 125);
-      if (pointInPoly(fx, fy, wallPts) || this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
-      if (Math.hypot(fx - cx, fy - cy) < Math.max(baseRx, baseRy) * 1.18) continue;
+      if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
       const fw = rng.range(85, 145);
       const fh = rng.range(60, 105);
       const ang = rng.range(-0.45, 0.45);
@@ -3731,14 +3753,23 @@ export class CartographyEngine {
     // Plan-specific anchor center, creek/roads & bridges
     let gx = this.mapW * rng.range(0.38, 0.62);
     let gy = this.mapH * rng.range(0.40, 0.58);
-    if (activePlan === "coastal_fishing") {
+    if (isCoastal) {
       if (coveEdge === "south") { gx = this.mapW * rng.range(0.42, 0.58); gy = this.mapH * 0.44; }
       else if (coveEdge === "west") { gx = this.mapW * 0.58; gy = this.mapH * rng.range(0.40, 0.58); }
       else { gx = this.mapW * 0.42; gy = this.mapH * rng.range(0.40, 0.58); }
     }
+    if (activePlan === "border_palisade") {
+      // Editable circular frontier timber palisade wall around the settlement!
+      const palPts = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        palPts.push({ x: gx + Math.cos(a) * 230, y: gy + Math.sin(a) * 185 });
+      }
+      this.splines.push({ id: `vil_palisade_${this.seed}`, type: "wall_palisade", closed: true, width: 9, points: palPts });
+    }
 
     const roadPts = [];
-    if (activePlan === "creek_ford") {
+    if (activePlan === "creek_ford" || activePlan === "river_ferry" || activePlan === "bridge_toll_hamlet" || activePlan === "lumber_mill" || activePlan === "marsh_stilt" || activePlan === "island_causeway") {
       // Winding creek on randomized side (East or West of village green)
       const creekOnEast = rng.next() > 0.5;
       const creekX = creekOnEast ? gx + rng.range(160, 240) : gx - rng.range(160, 240);
@@ -3778,7 +3809,7 @@ export class CartographyEngine {
       const mid = roadPts[5];
       this.splines.push({ id: "vil_spur", type: "road", points: [mid, { x: mid.x + rng.range(-60, 60), y: mid.y > this.mapH * 0.5 ? 70 : this.mapH - 70 }], width: 2.6 });
       gx = mid.x; gy = mid.y;
-    } else if (activePlan === "hilltop_green") {
+    } else if (activePlan === "hilltop_green" || activePlan === "abbey_grange" || activePlan === "vineyard_terrace" || activePlan === "orchard_crossroads" || activePlan === "border_palisade" || activePlan === "desert_oasis_hamlet" || activePlan === "alpine_chalet" || activePlan === "peat_moor_croft" || activePlan === "charcoal_glade" || activePlan === "quarry_hamlet") {
       // Classic circular village green with 5 radial country lanes
       octx.fillStyle = "rgba(182, 162, 122, 0.75)";
       octx.beginPath(); octx.arc(gx, gy, rng.range(64, 86), 0, Math.PI * 2); octx.fill();
@@ -3941,10 +3972,26 @@ export class CartographyEngine {
       coastal_fishing: "Coastal Fishing Cove Village",
       linear_ribbon: "King's Road Ribbon Village",
       hilltop_green: "Hilltop Green & Windmill Parish",
+      marsh_stilt: "Fenland Stilt-House Hamlet",
+      vineyard_terrace: "Terraced Vineyard & Cellar Estate",
+      lumber_mill: "Riverbank Timber & Sawmill Camp",
+      desert_oasis_hamlet: "Desert Oasis Caravan Hamlet",
+      nordic_fjord_steading: "Nordic Fjord Longhouse Steading",
+      orchard_crossroads: "Orchard Crossroads Market Parish",
+      abbey_grange: "Monastic Abbey Grange & Fields",
+      quarry_hamlet: "Stone Quarry & Masons' Hamlet",
+      river_ferry: "River Ferry Crossing & Wharf",
+      alpine_chalet: "Highland Alpine Chalet Hamlet",
+      peat_moor_croft: "Moorland Peat & Crofters' Parish",
+      salt_pan_coast: "Coastal Salt-Pan & Smokers' Cove",
+      bridge_toll_hamlet: "Toll-Bridge Crossing & Waystation",
+      charcoal_glade: "Woodland Charcoal Burners' Glade",
+      border_palisade: "Frontier Palisade Timber Motte",
+      island_causeway: "Tidal Causeway Island Hamlet",
     };
 
     this.mapTitle = `VILLAGE OF ${villageName.toUpperCase()}`;
-    this.mapSubtitle = vPlanTitles[activePlan];
+    this.mapSubtitle = vPlanTitles[activePlan] || "Pastoral Hamlet & Parish";
     if (activePlan !== "linear_ribbon") {
       this.labels.push({ id: "vil_lb_green", text: activePlan === "coastal_fishing" ? `${villageName.toUpperCase()} COVE` : "VILLAGE GREEN", x: gx, y: gy, style: "region", size: 12, curve: 0, rotation: 0 });
     }
@@ -6971,7 +7018,7 @@ export class CartographyEngine {
   //    Battlemap Builder, Dendritic Tributary Rivers, Align-to-Edge & Overlap Picker
   // ==========================================================================
 
-  generateInterior({ seed = cryptoSeed(), culture = "medieval" } = {}) {
+  generateInterior({ seed = cryptoSeed(), culture = "medieval", plan = "random" } = {}) {
     this.studioMode = "interior";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "medieval";
@@ -6987,45 +7034,232 @@ export class CartographyEngine {
     this.heightmap.fill(0.65);
 
     const rng = new SeededRNG(this.seed);
+    const INT_BLUEPRINTS = {
+      grand_tavern: {
+        title: "THE GOLDEN STAG INN & BATHHOUSE",
+        lawn: "#B6BC8E",
+        rooms: [
+          { name: "GRAND BANQUET HALL", x: 560, y: 580, w: 340, h: 240, floor: "wood", props: ["dgn_table_feast", "dgn_hearth_fireplace"] },
+          { name: "HIGH-STAKES GAMING", x: 900, y: 610, w: 360, h: 210, floor: "wood", props: ["dgn_table_feast", "dgn_rug_ornate"] },
+          { name: "STAGE & BALCONY", x: 1020, y: 240, w: 240, h: 370, floor: "carpet", props: ["dgn_candelabra_gold"] },
+          { name: "BATHING CHAMBERS", x: 640, y: 320, w: 240, h: 260, floor: "marble", props: ["dgn_fountain_stone"] },
+          { name: "GUEST SUITES", x: 300, y: 480, w: 260, h: 340, floor: "wood", props: ["dgn_bunk_bed", "dgn_chest_gold"] },
+          { name: "STABLES & HAYLOFT", x: 200, y: 150, w: 320, h: 210, floor: "straw", props: ["dgn_barrels_cluster"] },
+        ],
+      },
+      noble_manor: {
+        title: "CRESTWOOD ARISTOCRATIC MANOR",
+        lawn: "#A8B884",
+        rooms: [
+          { name: "GRAND BALLROOM", x: 520, y: 240, w: 560, h: 260, floor: "marble", props: ["dgn_rug_ornate", "dgn_candelabra_gold"] },
+          { name: "WEST SERVANTS WING", x: 240, y: 280, w: 280, h: 460, floor: "wood", props: ["dgn_table_feast", "dgn_barrels_cluster"] },
+          { name: "EAST LORD'S SUITES", x: 1080, y: 280, w: 280, h: 460, floor: "carpet", props: ["dgn_bunk_bed", "dgn_chest_gold"] },
+          { name: "ENTRY FOYER & PORTICO", x: 620, y: 500, w: 360, h: 220, floor: "marble", props: ["dgn_statue_knight"] },
+        ],
+      },
+      wizards_tower_floor: {
+        title: "ARCANE ACADEMY & ORRERY HALL",
+        lawn: "#95A498",
+        rooms: [
+          { name: "ORRERY ROTUNDA", x: 580, y: 260, w: 440, h: 340, floor: "marble", props: ["dgn_orrery_brass", "dgn_portal_arcane"] },
+          { name: "SCRIPTORIUM LIBRARY", x: 240, y: 260, w: 340, h: 440, floor: "wood", props: ["dgn_bookshelf_arcane", "dgn_desk_wizard"] },
+          { name: "SUMMONING ANNEX", x: 1020, y: 260, w: 340, h: 440, floor: "stone", props: ["dgn_rune_pentagram", "light_arcane_lamp"] },
+          { name: "APPRENTICE QUARTERS", x: 580, y: 600, w: 440, h: 200, floor: "wood", props: ["dgn_bunk_bed", "dgn_alchemy_table"] },
+        ],
+      },
+      blacksmith_guild: {
+        title: "IRONFOUNDERS' MASTER FORGE & ARMORY",
+        lawn: "#B4A88E",
+        rooms: [
+          { name: "SMELTER & GREAT FORGE", x: 300, y: 260, w: 460, h: 420, floor: "stone", props: ["dgn_forge_furnace", "dgn_anvil_hammer"] },
+          { name: "ARMORY SHOWROOM", x: 760, y: 260, w: 480, h: 240, floor: "wood", props: ["dgn_weapon_rack", "dgn_armor_stand"] },
+          { name: "QUENCHING & GRINDING", x: 760, y: 500, w: 260, h: 260, floor: "stone", props: ["dgn_grindstone", "dgn_barrels_cluster"] },
+          { name: "MASTER'S OFFICE", x: 1020, y: 500, w: 220, h: 260, floor: "carpet", props: ["dgn_desk_wizard", "dgn_vault_safe"] },
+        ],
+      },
+      monastery_cloister: {
+        title: "ABBEY CLOISTER & ILLUMINATED SCRIPTORIUM",
+        lawn: "#B0BC8E",
+        rooms: [
+          { name: "ABBEY CHAPEL NAVE", x: 320, y: 180, w: 960, h: 200, floor: "marble", props: ["dgn_altar_blood", "dgn_candelabra_gold"] },
+          { name: "WEST DORMITORY", x: 320, y: 380, w: 220, h: 400, floor: "wood", props: ["dgn_bunk_bed"] },
+          { name: "EAST SCRIPTORIUM", x: 1060, y: 380, w: 220, h: 400, floor: "wood", props: ["dgn_bookshelf_arcane", "dgn_lectern_tome"] },
+          { name: "REFECTORY & KITCHEN", x: 540, y: 600, w: 520, h: 180, floor: "stone", props: ["dgn_table_feast", "dgn_hearth_fireplace"] },
+        ],
+      },
+      thieves_safehouse: {
+        title: "SMUGGLERS' SAFEHOUSE & HIDDEN VAULT",
+        lawn: "#9AA28C",
+        rooms: [
+          { name: "FRONT SHOP & COUNTER", x: 300, y: 560, w: 420, h: 220, floor: "wood", props: ["dgn_crates_supply"] },
+          { name: "FALSE-WALL DEN", x: 300, y: 260, w: 420, h: 300, floor: "stone", props: ["dgn_table_feast", "light_street_lantern"] },
+          { name: "STOLEN TREASURY VAULT", x: 720, y: 260, w: 300, h: 240, floor: "stone", props: ["dgn_vault_safe", "dgn_chest_gold"] },
+          { name: "CANAL ESCAPE DOCK", x: 1020, y: 260, w: 280, h: 520, floor: "marble", props: ["dgn_barrels_cluster", "dgn_sacks_grain"] },
+        ],
+      },
+      alchemist_apothecary: {
+        title: "ALCHEMIST'S APOTHECARY & CONSERVATORY",
+        lawn: "#A6BC94",
+        rooms: [
+          { name: "DISTILLATION LAB", x: 460, y: 300, w: 420, h: 320, floor: "stone", props: ["dgn_alchemy_table", "dgn_cauldron_bubbling"] },
+          { name: "GLASS CONSERVATORY", x: 880, y: 220, w: 420, h: 480, floor: "marble", props: ["dgn_mushroom_glow", "dgn_fountain_stone"] },
+          { name: "SHOP & DISPENSARY", x: 220, y: 420, w: 240, h: 320, floor: "wood", props: ["dgn_bookshelf_arcane", "dgn_crates_supply"] },
+        ],
+      },
+      merchant_countinghouse: {
+        title: "GUILD COUNTINGHOUSE & BULLION BANK",
+        lawn: "#B8B498",
+        rooms: [
+          { name: "TELLER & COUNTING HALL", x: 360, y: 520, w: 880, h: 240, floor: "marble", props: ["dgn_table_feast", "dgn_desk_wizard"] },
+          { name: "IRON BULLION VAULT", x: 580, y: 200, w: 440, h: 320, floor: "stone", props: ["dgn_vault_safe", "dgn_hoard_coins"] },
+          { name: "ARMED GUARDHOUSE", x: 260, y: 240, w: 320, h: 280, floor: "stone", props: ["dgn_weapon_rack", "dgn_armor_stand"] },
+          { name: "LEDGER ARCHIVE", x: 1020, y: 240, w: 280, h: 280, floor: "wood", props: ["dgn_bookshelf_arcane"] },
+        ],
+      },
+      royal_throne_suite: {
+        title: "SOVEREIGN THRONE HALL & WAR COUNCIL",
+        lawn: "#ABB68A",
+        rooms: [
+          { name: "GREAT THRONE HALL", x: 420, y: 220, w: 760, h: 320, floor: "carpet", props: ["dgn_throne_iron", "dgn_banner_war", "dgn_candelabra_gold"] },
+          { name: "WAR COUNCIL CHAMBER", x: 260, y: 540, w: 420, h: 260, floor: "wood", props: ["dgn_table_feast", "dgn_orrery_brass"] },
+          { name: "ROYAL BEDCHAMBER", x: 920, y: 540, w: 420, h: 260, floor: "carpet", props: ["dgn_bunk_bed", "dgn_chest_gold"] },
+          { name: "ANTEROOM", x: 680, y: 540, w: 240, h: 260, floor: "marble", props: ["dgn_statue_knight"] },
+        ],
+      },
+      ship_galleon_decks: {
+        title: "WAR GALLEON — MAIN, GUN & CARGO DECKS",
+        lawn: "#4A7A96",
+        rooms: [
+          { name: "MAIN WEATHER DECK", x: 160, y: 220, w: 400, h: 560, floor: "wood", props: ["dgn_barrels_cluster", "dgn_bell_bronze"] },
+          { name: "MIDDLE GUN DECK", x: 600, y: 220, w: 400, h: 560, floor: "wood", props: ["dgn_crates_supply", "dgn_weapon_rack"] },
+          { name: "LOWER CARGO HOLD", x: 1040, y: 220, w: 400, h: 560, floor: "straw", props: ["dgn_sacks_grain", "dgn_chest_gold"] },
+        ],
+      },
+      healers_infirmary: {
+        title: "TEMPLE INFIRMARY & HERB DISPENSARY",
+        lawn: "#B6C298",
+        rooms: [
+          { name: "MAIN RECOVERY WARD", x: 420, y: 260, w: 760, h: 280, floor: "marble", props: ["dgn_bunk_bed", "dgn_fountain_stone"] },
+          { name: "SURGERY & ALCHEMY", x: 280, y: 540, w: 380, h: 240, floor: "stone", props: ["dgn_alchemy_table"] },
+          { name: "HERB DRYING ROOM", x: 660, y: 540, w: 340, h: 240, floor: "wood", props: ["dgn_sacks_grain", "dgn_crates_supply"] },
+          { name: "SANCTUARY CHAPEL", x: 1000, y: 540, w: 300, h: 240, floor: "carpet", props: ["dgn_candelabra_gold"] },
+        ],
+      },
+      guard_barracks: {
+        title: "CITY WATCH BARRACKS & HOLDING CELLS",
+        lawn: "#ACA88E",
+        rooms: [
+          { name: "SOLDIERS' BUNKS", x: 260, y: 220, w: 520, h: 320, floor: "wood", props: ["dgn_bunk_bed", "dgn_table_feast"] },
+          { name: "ARMORY & DRILL HALL", x: 780, y: 220, w: 540, h: 320, floor: "stone", props: ["dgn_weapon_rack", "dgn_target_dummy"] },
+          { name: "IRON HOLDING CELLS", x: 260, y: 540, w: 560, h: 240, floor: "stone", props: ["dgn_cage_iron", "dgn_chains_shackles"] },
+          { name: "CAPTAIN'S QUARTERS", x: 820, y: 540, w: 500, h: 240, floor: "carpet", props: ["dgn_desk_wizard", "dgn_chest_locked"] },
+        ],
+      },
+      opera_theater: {
+        title: "GRAND AMPHITHEATER & OPERA HOUSE",
+        lawn: "#B0AA96",
+        rooms: [
+          { name: "GRAND STAGE", x: 460, y: 180, w: 680, h: 220, floor: "wood", props: ["dgn_candelabra_gold", "dgn_banner_war"] },
+          { name: "AUDITORIUM & BOXES", x: 400, y: 400, w: 800, h: 340, floor: "carpet", props: ["dgn_rug_ornate"] },
+          { name: "WEST DRESSING ROOMS", x: 180, y: 220, w: 220, h: 460, floor: "wood", props: ["dgn_magic_mirror", "dgn_crates_supply"] },
+          { name: "EAST PROP WORKSHOP", x: 1200, y: 220, w: 220, h: 460, floor: "wood", props: ["dgn_workbench_carp"] },
+        ],
+      },
+      bathhouse_thermae: {
+        title: "IMPERIAL ROMAN THERMAE & BATHS",
+        lawn: "#B4BE9A",
+        rooms: [
+          { name: "CALDARIUM (HOT BATH)", x: 280, y: 240, w: 340, h: 480, floor: "marble", props: ["dgn_fountain_stone", "light_temple_brazier"] },
+          { name: "TEPIDARIUM (WARM HALL)", x: 620, y: 240, w: 360, h: 480, floor: "marble", props: ["dgn_mosaic_floor"] },
+          { name: "FRIGIDARIUM (COLD POOL)", x: 980, y: 240, w: 340, h: 480, floor: "marble", props: ["dgn_well_dungeon"] },
+        ],
+      },
+      courthouse_magistrate: {
+        title: "HIGH MAGISTRATE COURTROOM & ARCHIVE",
+        lawn: "#B4B098",
+        rooms: [
+          { name: "HIGH COURTROOM", x: 440, y: 200, w: 720, h: 420, floor: "wood", props: ["dgn_throne_iron", "dgn_lectern_tome"] },
+          { name: "JURY DELIBERATION", x: 200, y: 240, w: 240, h: 340, floor: "carpet", props: ["dgn_table_feast"] },
+          { name: "RECORDS & DEEDS VAULT", x: 1160, y: 240, w: 240, h: 340, floor: "stone", props: ["dgn_bookshelf_arcane", "dgn_vault_safe"] },
+          { name: "PUBLIC LOBBY", x: 440, y: 620, w: 720, h: 160, floor: "marble", props: ["dgn_statue_knight"] },
+        ],
+      },
+      library_archive: {
+        title: "GRAND CATHEDRAL ARCHIVE & READING ROTUNDA",
+        lawn: "#AAB29A",
+        rooms: [
+          { name: "READING ROTUNDA", x: 520, y: 260, w: 560, h: 440, floor: "marble", props: ["dgn_orrery_brass", "dgn_lectern_tome"] },
+          { name: "NORTH FOLIO STACKS", x: 220, y: 220, w: 300, h: 520, floor: "wood", props: ["dgn_bookshelf_arcane", "dgn_scroll_rack"] },
+          { name: "RESTRICTED GRIMOIRES", x: 1080, y: 220, w: 300, h: 520, floor: "carpet", props: ["dgn_bookshelf_arcane", "dgn_desk_wizard"] },
+        ],
+      },
+      brothel_velvet_parlor: {
+        title: "THE VELVET LANTERN PARLOR & SALON",
+        lawn: "#A89E92",
+        rooms: [
+          { name: "MAIN VELVET SALON", x: 460, y: 420, w: 680, h: 340, floor: "carpet", props: ["dgn_rug_ornate", "dgn_candelabra_gold"] },
+          { name: "PRIVATE SUITES WEST", x: 220, y: 200, w: 360, h: 220, floor: "carpet", props: ["dgn_bunk_bed"] },
+          { name: "PRIVATE SUITES EAST", x: 1020, y: 200, w: 360, h: 220, floor: "carpet", props: ["dgn_bunk_bed"] },
+          { name: "WINE CELLAR & BAR", x: 580, y: 200, w: 440, h: 220, floor: "wood", props: ["dgn_barrels_cluster", "dgn_table_feast"] },
+        ],
+      },
+      butcher_bakery_row: {
+        title: "HIGH-STREET MERCHANT SHOPFRONT ROW",
+        lawn: "#BEB696",
+        rooms: [
+          { name: "MASTER BAKERY & OVEN", x: 200, y: 300, w: 360, h: 380, floor: "stone", props: ["dgn_hearth_fireplace", "dgn_sacks_grain"] },
+          { name: "APOTHECARY & HERBS", x: 600, y: 300, w: 380, h: 380, floor: "wood", props: ["dgn_alchemy_table", "dgn_crates_supply"] },
+          { name: "TAILOR & SILK DRAPER", x: 1020, y: 300, w: 380, h: 380, floor: "carpet", props: ["dgn_rug_ornate", "dgn_table_feast"] },
+        ],
+      },
+      hunting_lodge: {
+        title: "HIGHLAND TIMBER HUNTING LODGE",
+        lawn: "#9EB284",
+        rooms: [
+          { name: "TROPHY FEAST HALL", x: 420, y: 280, w: 640, h: 360, floor: "wood", props: ["dgn_hearth_fireplace", "dgn_table_feast", "dgn_weapon_rack"] },
+          { name: "HUNTERS' BUNKHOUSE", x: 1060, y: 280, w: 320, h: 360, floor: "wood", props: ["dgn_bunk_bed"] },
+          { name: "SMOKEHOUSE & KENNEL", x: 200, y: 320, w: 220, h: 320, floor: "straw", props: ["dgn_barrels_cluster", "dgn_crates_supply"] },
+        ],
+      },
+      ritual_temple_interior: {
+        title: "HIGH SANCTUARY TEMPLE & RELIQUARY",
+        lawn: "#B2B49E",
+        rooms: [
+          { name: "GRAND PROCESSIONAL NAVE", x: 460, y: 420, w: 680, h: 360, floor: "marble", props: ["dgn_mosaic_floor", "dgn_candelabra_gold"] },
+          { name: "HIGH ALTAR APSE", x: 560, y: 160, w: 480, h: 260, floor: "carpet", props: ["dgn_altar_blood", "light_temple_brazier"] },
+          { name: "WEST VESTRY", x: 220, y: 260, w: 240, h: 380, floor: "wood", props: ["dgn_lectern_tome"] },
+          { name: "EAST RELIQUARY VAULT", x: 1140, y: 260, w: 240, h: 380, floor: "stone", props: ["dgn_reliquary_case", "dgn_chest_gold"] },
+        ],
+      },
+    };
+    const INT_PLANS = Object.keys(INT_BLUEPRINTS);
+    const activePlan = plan && plan !== "random" && INT_BLUEPRINTS[plan] ? plan : rng.pick(INT_PLANS);
+    this.interiorPlan = activePlan;
+    const bp = INT_BLUEPRINTS[activePlan];
+
     const octx = this.modeOverlayCtx;
     octx.clearRect(0, 0, this.mapW, this.mapH);
     octx.save();
 
-    // Lush exterior estate lawn + feathered dirt carriage path (CC3+ Image 1!)
-    octx.fillStyle = "#B6BC8E";
+    octx.fillStyle = bp.lawn || "#B6BC8E";
     octx.fillRect(0, 0, this.mapW, this.mapH);
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 20; i++) {
       const gx = rng.range(0, this.mapW), gy = rng.range(0, this.mapH), rad = rng.range(90, 220);
       const g = octx.createRadialGradient(gx, gy, 10, gx, gy, rad);
-      g.addColorStop(0, i % 2 === 0 ? "rgba(138,154,96,0.22)" : "rgba(210,198,148,0.20)");
+      g.addColorStop(0, i % 2 === 0 ? "rgba(138,154,96,0.18)" : "rgba(210,198,148,0.16)");
       g.addColorStop(1, "rgba(0,0,0,0)");
       octx.fillStyle = g;
       octx.beginPath(); octx.arc(gx, gy, rad, 0, Math.PI * 2); octx.fill();
     }
 
-    // Feathered sandy carriage road along bottom & winding courtyard path
-    octx.lineCap = "round"; octx.lineJoin = "round";
-    octx.strokeStyle = "rgba(218, 206, 178, 0.72)";
-    octx.lineWidth = 68;
-    octx.beginPath(); octx.moveTo(0, this.mapH - 85); octx.lineTo(this.mapW, this.mapH - 85); octx.stroke();
-    octx.lineWidth = 34;
-    octx.beginPath();
-    octx.moveTo(260, this.mapH - 85);
-    octx.quadraticCurveTo(280, 560, 560, 390);
-    octx.quadraticCurveTo(820, 320, 1080, 220);
-    octx.stroke();
+    if (activePlan !== "ship_galleon_decks") {
+      octx.lineCap = "round"; octx.lineJoin = "round";
+      octx.strokeStyle = "rgba(218, 206, 178, 0.72)";
+      octx.lineWidth = 58;
+      octx.beginPath(); octx.moveTo(0, this.mapH - 80); octx.lineTo(this.mapW, this.mapH - 80); octx.stroke();
+    }
 
-    // Multi-wing Grand Tavern / Manor Floorplan Rooms (Wood Planks + Marble Bathhouse!)
-    const rooms = [
-      { name: "GRAND BANQUET HALL", x: 560, y: 580, w: 340, h: 240, floor: "wood" },
-      { name: "HIGH-STAKES GAMING", x: 900, y: 610, w: 360, h: 210, floor: "wood" },
-      { name: "STAGE & BALCONY", x: 1020, y: 240, w: 240, h: 370, floor: "carpet" },
-      { name: "BATHING CHAMBERS", x: 640, y: 320, w: 240, h: 260, floor: "marble" },
-      { name: "GUEST SUITES", x: 300, y: 480, w: 260, h: 340, floor: "wood" },
-      { name: "STABLES & HAYLOFT", x: 200, y: 150, w: 320, h: 210, floor: "straw" },
-    ];
-
-    // Exterior cast drop shadow beneath building footprint
+    const rooms = bp.rooms;
     octx.save();
     octx.shadowColor = "rgba(18, 24, 14, 0.52)";
     octx.shadowBlur = 22;
@@ -7035,10 +7269,15 @@ export class CartographyEngine {
     for (const r of rooms) octx.fillRect(r.x - 8, r.y - 8, r.w + 16, r.h + 16);
     octx.restore();
 
+    const addProp = (ids, x, y, sc = 0.36) => {
+      const def = ids.map((id) => STAMP_BY_ID[id]).find(Boolean);
+      if (def) this.stamps.push({ id: `int_${this.stamps.length}_${Math.random().toString(36).slice(2, 5)}`, stampId: def.id, x, y, scale: sc, rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
+    };
+
     for (const r of rooms) {
       octx.save();
       octx.beginPath(); octx.rect(r.x, r.y, r.w, r.h); octx.clip();
-      octx.fillStyle = r.floor === "marble" ? "#E2E4E6" : r.floor === "carpet" ? "#7C2C2A" : r.floor === "straw" ? "#D8CCA0" : "#B8996B";
+      octx.fillStyle = r.floor === "marble" ? "#E2E4E6" : r.floor === "carpet" ? "#7C2C2A" : r.floor === "straw" ? "#D8CCA0" : r.floor === "stone" ? "#9FA3A8" : "#B8996B";
       octx.fillRect(r.x, r.y, r.w, r.h);
 
       if (r.floor === "wood" || r.floor === "straw") {
@@ -7047,8 +7286,8 @@ export class CartographyEngine {
         for (let px = r.x; px < r.x + r.w; px += 12) {
           octx.beginPath(); octx.moveTo(px, r.y); octx.lineTo(px, r.y + r.h); octx.stroke();
         }
-      } else if (r.floor === "marble") {
-        octx.strokeStyle = "rgba(80, 92, 104, 0.22)";
+      } else if (r.floor === "marble" || r.floor === "stone") {
+        octx.strokeStyle = "rgba(60, 68, 78, 0.24)";
         octx.lineWidth = 1;
         for (let px = r.x; px < r.x + r.w; px += 28) {
           octx.beginPath(); octx.moveTo(px, r.y); octx.lineTo(px, r.y + r.h); octx.stroke();
@@ -7057,7 +7296,6 @@ export class CartographyEngine {
           octx.beginPath(); octx.moveTo(r.x, py); octx.lineTo(r.x + r.w, py); octx.stroke();
         }
       }
-      // Inner-wall 3D drop shadow
       octx.shadowColor = "rgba(0,0,0,0.45)";
       octx.shadowBlur = 10;
       octx.strokeStyle = "#3A2A1A";
@@ -7065,7 +7303,6 @@ export class CartographyEngine {
       octx.strokeRect(r.x, r.y, r.w, r.h);
       octx.restore();
 
-      // Timber/stone partition walls
       octx.strokeStyle = "#3E2E1E";
       octx.lineWidth = 9;
       octx.strokeRect(r.x, r.y, r.w, r.h);
@@ -7077,39 +7314,38 @@ export class CartographyEngine {
         id: `int_lb_${r.name}`,
         text: r.name,
         x: r.x + r.w * 0.5,
-        y: r.y + r.h * 0.5,
+        y: r.y + 24,
         style: "city",
         size: 13,
         curve: 0,
         rotation: 0,
       });
+
+      const pList = r.props || [];
+      pList.forEach((pid, idx) => {
+        const px = r.x + r.w * ((idx + 1) / (pList.length + 1));
+        const py = r.y + r.h * 0.56;
+        addProp([pid], px, py, 0.38);
+      });
     }
     octx.restore();
 
-    // Furnish rooms with painted tavern/dungeon furniture & exterior trees
-    const addProp = (ids, x, y, sc = 0.36) => {
-      const def = ids.map((id) => STAMP_BY_ID[id]).find(Boolean);
-      if (def) this.stamps.push({ id: `int_${this.stamps.length}_${Math.random().toString(36).slice(2, 5)}`, stampId: def.id, x, y, scale: sc, rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
-    };
-    addProp(["dgn_table_feast", "tav_dining_table"], 730, 740, 0.44);
-    addProp(["dgn_hearth_fireplace", "dgn_brazier_iron"], 730, 610, 0.34);
-    addProp(["dgn_table_feast", "dgn_rug_ornate"], 1080, 720, 0.40);
-    addProp(["dgn_fountain_stone", "dgn_well_dungeon"], 760, 445, 0.38);
-    addProp(["dgn_bunk_bed", "dgn_desk_wizard"], 420, 560, 0.34);
-    addProp(["dgn_bunk_bed", "dgn_chest_gold"], 420, 710, 0.34);
-    addProp(["dgn_barrels_cluster", "dgn_crates_supply"], 340, 260, 0.36);
-    for (const [tx, ty] of [[1380, 180], [1420, 820], [120, 840], [1460, 480], [90, 460]]) {
-      addProp(["nb_forest_oak", "nb_forest_pine", "for_mossy_glade"], tx, ty, rng.range(0.55, 0.72));
+    if (activePlan !== "ship_galleon_decks") {
+      for (const [tx, ty] of [[1460, 180], [1460, 820], [100, 840], [100, 220]]) {
+        addProp(["nb_forest_oak", "nb_forest_pine", "for_mossy_glade"], tx, ty, rng.range(0.50, 0.65));
+      }
     }
 
-    this.mapTitle = "THE GOLDEN STAG INN & BATHHOUSE";
+    this.resolveLabelCollisions();
+    this.resolveLabelStampCollisions();
+    this.mapTitle = bp.title;
     this.mapSubtitle = "Architectural Interior Floorplan — 5ft Scale";
     this.dirtyTerrain = true;
     this.pushHistory();
     this.render();
   }
 
-  generateWildernessCamp({ seed = cryptoSeed(), culture = "mixed" } = {}) {
+  generateWildernessCamp({ seed = cryptoSeed(), culture = "mixed", plan = "random" } = {}) {
     this.studioMode = "camp";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "mixed";
@@ -7124,59 +7360,109 @@ export class CartographyEngine {
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
     this.heightmap.fill(0.65);
 
+    const CAMP_THEMES = {
+      woodland_clearing: { title: "WOODLAND ENCAMPMENT", bg: "#C5D4A4", clear: "rgba(196,174,142,0.92)", creek: true, road: false, wall: false, trees: ["nb_forest_pine", "nb_forest_oak", "for_mossy_glade"], center: ["light_campfire_ring", "dgn_firepit_camp"] },
+      bandit_ambush_road: { title: "BANDIT AMBUSH ROAD", bg: "#B8C894", clear: "rgba(186,166,134,0.85)", creek: false, road: true, wall: false, trees: ["nb_forest_pine", "nb_forest_oak"], center: ["dgn_cart_supply", "light_campfire_ring"] },
+      river_crossing_ford: { title: "RIVER FORD WATCHFIRE", bg: "#BFD09E", clear: "rgba(196,180,148,0.88)", creek: true, road: true, wall: false, trees: ["nb_forest_oak", "for_mossy_glade"], center: ["light_campfire_ring"] },
+      ancient_ruin_bivouac: { title: "STANDING STONES BIVOUAC", bg: "#BFC49E", clear: "rgba(198,190,168,0.90)", creek: false, road: false, wall: false, trees: ["nb_forest_oak", "nb_ruin_tower"], center: ["light_campfire_ring", "dgn_obelisk_runic"] },
+      mountain_pass_camp: { title: "ALPINE RIDGE BIVOUAC", bg: "#C4BEB2", clear: "rgba(186,178,166,0.92)", creek: false, road: true, wall: false, trees: ["nb_forest_pine", "dgn_stalagmite_rock"], center: ["light_campfire_ring", "light_signal_bonfire"] },
+      desert_caravan_circle: { title: "OASIS CARAVAN CIRCLE", bg: "#E4CC98", clear: "rgba(218,192,138,0.90)", creek: false, road: true, wall: false, trees: ["for_palm_oasis", "dgn_crates_supply"], center: ["light_campfire_ring", "dgn_well_dungeon"] },
+      siege_war_camp: { title: "FORTIFIED SIEGE WAR-CAMP", bg: "#BFC698", clear: "rgba(190,170,136,0.94)", creek: false, road: true, wall: true, trees: ["nb_forest_pine"], center: ["light_signal_bonfire", "dgn_banner_war"] },
+      swamp_hummock: { title: "MISTY CYPRESS HUMMOCK", bg: "#8CA07A", clear: "rgba(148,144,114,0.88)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "dgn_moss_vines"], center: ["light_campfire_ring", "light_fey_lantern"] },
+      coastal_smuggler_cove: { title: "SMUGGLERS' SEA COVE", bg: "#D4C69C", clear: "rgba(218,204,166,0.92)", creek: true, road: false, wall: false, trees: ["nb_forest_pine", "dgn_barrels_cluster"], center: ["light_campfire_ring", "dgn_crates_supply"] },
+      frozen_tundra_camp: { title: "FROZEN TUNDRA SHELTER", bg: "#DCE6EE", clear: "rgba(216,226,236,0.90)", creek: false, road: false, wall: false, trees: ["nb_forest_pine"], center: ["light_signal_bonfire", "light_campfire_ring"] },
+      autumn_shrine_glade: { title: "CRIMSON MAPLE SHRINE GLADE", bg: "#D4B888", clear: "rgba(218,186,142,0.88)", creek: true, road: false, wall: false, trees: ["for_autumn_maple", "nb_forest_oak"], center: ["light_temple_brazier", "dgn_fountain_stone"] },
+      volcanic_ash_camp: { title: "OBSIDIAN ASH OUTCROP", bg: "#68605C", clear: "rgba(92,82,76,0.92)", creek: false, road: false, wall: false, trees: ["dgn_rubble_pile", "dgn_crystal_crimson"], center: ["dgn_lava_pool", "light_signal_bonfire"] },
+      bridge_toll_outpost: { title: "BRIDGEHEAD TOLL OUTPOST", bg: "#BFCBA0", clear: "rgba(194,178,144,0.88)", creek: true, road: true, wall: true, trees: ["nb_forest_oak"], center: ["light_campfire_ring", "dgn_barrels_cluster"] },
+      pilgrim_waystation: { title: "PILGRIM WAYSIDE CHAPEL", bg: "#C8D2A4", clear: "rgba(208,192,158,0.90)", creek: false, road: true, wall: false, trees: ["nb_forest_oak", "for_autumn_maple"], center: ["dgn_well_dungeon", "light_street_lantern"] },
+      logging_camp_clearing: { title: "TIMBER LOGGING CLEARING", bg: "#B8C892", clear: "rgba(192,168,132,0.94)", creek: true, road: true, wall: false, trees: ["nb_forest_pine", "nb_forest_oak"], center: ["light_campfire_ring", "dgn_workbench_carp"] },
+      fey_mushroom_ring: { title: "MOONLIT FEY MUSHROOM RING", bg: "#9CB498", clear: "rgba(164,192,172,0.88)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "dgn_mushroom_glow"], center: ["light_fey_lantern", "dgn_fountain_stone"] },
+      graveyard_vigil: { title: "OLD GRAVEYARD WATCHFIRE", bg: "#A4AA96", clear: "rgba(168,164,150,0.90)", creek: false, road: true, wall: true, trees: ["nb_forest_pine", "dgn_coffin_open"], center: ["light_campfire_ring", "dgn_sarcophagus_king"] },
+      waterfall_grotto_camp: { title: "WATERFALL GROTTO BIVOUAC", bg: "#AFC89E", clear: "rgba(186,178,150,0.90)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "nb_forest_pine"], center: ["light_campfire_ring", "dgn_crystal_blue"] },
+      nomad_steppe_yurts: { title: "STEPPE NOMAD YURT CIRCLE", bg: "#D4C88E", clear: "rgba(216,202,152,0.90)", creek: false, road: false, wall: false, trees: ["rur_sheep_pasture", "nb_forest_oak"], center: ["light_signal_bonfire", "light_campfire_ring"] },
+      shipwreck_beach_camp: { title: "SHIPWRECK SHOALS SURVIVOR CAMP", bg: "#DFC99B", clear: "rgba(222,204,162,0.92)", creek: true, road: false, wall: false, trees: ["dgn_barrels_cluster", "dgn_crates_supply"], center: ["light_signal_bonfire", "light_campfire_ring"] },
+    };
     const rng = new SeededRNG(this.seed);
+    const CAMP_PLANS = Object.keys(CAMP_THEMES);
+    const activePlan = plan && plan !== "random" && CAMP_THEMES[plan] ? plan : rng.pick(CAMP_PLANS);
+    this.campPlan = activePlan;
+    const ct = CAMP_THEMES[activePlan];
+
     const octx = this.modeOverlayCtx;
     octx.clearRect(0, 0, this.mapW, this.mapH);
     octx.save();
 
-    // Soft woodland meadow base
-    octx.fillStyle = "#C5D4A4";
+    octx.fillStyle = ct.bg;
     octx.fillRect(0, 0, this.mapW, this.mapH);
 
-    // Feathered sandy dirt clearing in center-left (CC3+ Image 6!)
-    const clX = this.mapW * rng.range(0.34, 0.46);
-    const clY = this.mapH * rng.range(0.46, 0.56);
+    const clX = this.mapW * rng.range(0.38, 0.56);
+    const clY = this.mapH * rng.range(0.44, 0.56);
     const clrGrad = octx.createRadialGradient(clX, clY, 40, clX, clY, 310);
-    clrGrad.addColorStop(0, "rgba(196, 174, 142, 0.94)");
-    clrGrad.addColorStop(0.62, "rgba(214, 198, 168, 0.78)");
-    clrGrad.addColorStop(1, "rgba(197, 212, 164, 0)");
+    clrGrad.addColorStop(0, ct.clear);
+    clrGrad.addColorStop(0.62, ct.clear.replace(/[\d.]+\)$/, "0.68)"));
+    clrGrad.addColorStop(1, "rgba(0,0,0,0)");
     octx.fillStyle = clrGrad;
     octx.beginPath(); octx.arc(clX, clY, 310, 0, Math.PI * 2); octx.fill();
 
-    // Winding forest creek along right flank
     const creekPts = [];
-    const baseX = this.mapW * rng.range(0.64, 0.76);
-    for (let y = -20; y <= this.mapH + 20; y += 70) {
-      creekPts.push({ x: baseX + Math.sin(y * 0.007 + this.seed) * 95, y });
+    if (ct.creek) {
+      const baseX = this.mapW * rng.range(0.68, 0.80);
+      for (let y = -20; y <= this.mapH + 20; y += 70) {
+        creekPts.push({ x: baseX + Math.sin(y * 0.007 + this.seed) * 90, y });
+      }
+      this.splines.push({ id: "camp_creek", type: "river", points: creekPts, width: 12 });
     }
-    this.splines.push({ id: "camp_creek", type: "river", points: creekPts, width: 12 });
+    if (ct.road) {
+      this.splines.push({
+        id: "camp_road",
+        type: "road",
+        width: 4.5,
+        points: [
+          { x: 40, y: clY + rng.range(-120, 120) },
+          { x: clX, y: clY + 95 },
+          { x: this.mapW - 40, y: clY + rng.range(-120, 120) },
+        ],
+      });
+    }
+    if (ct.wall) {
+      const wPts = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        wPts.push({ x: clX + Math.cos(a) * 240, y: clY + Math.sin(a) * 190 });
+      }
+      this.splines.push({ id: "camp_palisade", type: "wall_palisade", closed: true, width: 8, points: wPts });
+    }
     octx.restore();
 
-    // Campfire & Tents in the clearing
     const put = (ids, x, y, sc = 0.36, rot = 0) => {
       const def = ids.map((id) => STAMP_BY_ID[id]).find(Boolean);
       if (def) this.stamps.push({ id: `cmp_${this.stamps.length}_${Math.random().toString(36).slice(2, 5)}`, stampId: def.id, x, y, scale: sc, rotation: rot, flipX: rng.next() > 0.5, opacity: 1 });
     };
-    put(["dgn_firepit_camp", "dgn_brazier_iron"], clX, clY, 0.34);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + 0.4;
-      put(["nb_topdown_pavilion", "dgn_tent_underground"], clX + Math.cos(a) * 115, clY + Math.sin(a) * 95, rng.range(0.32, 0.40), Math.round((a * 180) / Math.PI));
+    put(ct.center, clX, clY, 0.36);
+    const tentCount = activePlan === "siege_war_camp" || activePlan === "nomad_steppe_yurts" ? 7 : 5;
+    for (let i = 0; i < tentCount; i++) {
+      const a = (i / tentCount) * Math.PI * 2 + 0.4;
+      put(["nb_topdown_pavilion", "dgn_tent_underground"], clX + Math.cos(a) * 125, clY + Math.sin(a) * 100, rng.range(0.32, 0.40), Math.round((a * 180) / Math.PI));
     }
-    put(["dgn_crates_supply", "dgn_barrels_cluster"], clX + 68, clY + 55, 0.32);
+    put(["dgn_crates_supply", "dgn_barrels_cluster"], clX + 74, clY + 58, 0.32);
 
-    // Dense surrounding forest perimeter avoiding the clearing & creek
-    const treePool = ["nb_forest_pine", "nb_forest_oak", "for_mossy_glade", "for_autumn_maple"].map((id) => STAMP_BY_ID[id]).filter(Boolean);
-    for (let t = 0; t < 260; t++) {
+    const dens = Math.max(0.25, Math.min(1.0, this.settings.objectDensity ?? 0.62));
+    const treePool = ct.trees.map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const fallbackTrees = ["nb_forest_pine", "nb_forest_oak"].map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const activeTrees = treePool.length ? treePool : fallbackTrees;
+    const maxTries = Math.round(200 * dens);
+    for (let t = 0; t < maxTries; t++) {
       const tx = rng.range(45, this.mapW - 45);
       const ty = rng.range(55, this.mapH - 45);
       if (Math.hypot(tx - clX, ty - clY) < 235) continue;
       if (creekPts.some((p) => Math.hypot(p.x - tx, p.y - ty) < 62)) continue;
-      if (this.stamps.some((s) => Math.hypot(s.x - tx, s.y - ty) < 52)) continue;
-      const def = rng.pick(treePool);
-      if (def) this.stamps.push({ id: `cmp_tr_${t}`, stampId: def.id, x: tx, y: ty, scale: rng.range(0.38, 0.58), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
+      if (this.hasSplineOrGateCollision(tx, ty, { wallPad: 36, roadPad: 28, gatePad: 0 })) continue;
+      if (this.stamps.some((s) => Math.hypot(s.x - tx, s.y - ty) < 64)) continue;
+      const def = rng.pick(activeTrees);
+      if (def) this.stamps.push({ id: `cmp_tr_${t}`, stampId: def.id, x: tx, y: ty, scale: rng.range(0.38, 0.56), rotation: 0, flipX: rng.next() > 0.5, opacity: 1 });
     }
 
-    this.mapTitle = "WOODLAND ENCAMPMENT";
+    this.mapTitle = ct.title;
     this.mapSubtitle = "Wilderness Encounter Battlemap — 5ft Scale";
     this.dirtyTerrain = true;
     this.pushHistory();

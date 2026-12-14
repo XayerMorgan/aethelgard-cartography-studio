@@ -1,9 +1,9 @@
-# Aethelgard Cartography Studio `v3.3.0`
+# Aethelgard Cartography Studio `v3.5.0`
 
-[![Version: 3.3.0](https://img.shields.io/badge/Version-3.3.0-c89d42.svg)](./js/version.js)
+[![Version: 3.5.0](https://img.shields.io/badge/Version-3.5.0-c89d42.svg)](./js/version.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af5f.svg)](./LICENSE)
 
-A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring **24 Distinct Cartographic Palettes**, **60 Structural Layouts (20 World Archetypes · 20 City Plans · 20 Dungeon Plans)**, **100% Editable City Curtain Walls, Main Roads & Fortified Harbor Breakwaters**, **Object Density Slider & 1-Click Auto-Declutter Engine**, **Wall-Occluded 2D Dungeon Raycast Lighting**, **CoK-Style Live Environment & Shadow Sculptor**, **Smart Symbols (`Align-to-Edge`, `Mirror`, `Sprinkle Painter`)**, **Tapered Color-Graded Rivers**, **419+ unique objects across 18 categories**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer**.
+A **local-first, zero-dependency HTML5 Canvas fantasy mapmaking studio** featuring **24 Distinct Cartographic Palettes**, **120 Structural Archetypes (20 World · 20 City · 20 Village · 20 Dungeon · 20 Interior · 20 Camp)**, **100% Editable City Curtain Walls, Main Roads & Fortified Harbor Breakwaters**, **Wall/Road/Gate Collision Guard & 1-Click Auto-Cleanup**, **5°/45° Precision Rotation (`Q/E`, `Shift+Q/E`)**, **Accessible Collapsible Docked Panels & Keyboard-Navigable Stencils**, **Wall-Occluded 2D Dungeon Raycast Lighting**, **CoK-Style Live Environment & Shadow Sculptor**, **Smart Symbols (`Align-to-Edge`, `Mirror`, `Sprinkle Painter`)**, **Tapered Color-Graded Rivers**, **419+ unique objects across 18 categories**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer**.
 
 100% original IP — zero copyrighted names or third-party assets. Runs completely offline on your machine for full privacy.
 

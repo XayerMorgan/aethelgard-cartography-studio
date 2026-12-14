@@ -2194,13 +2194,19 @@ function initControls() {
   }
   if (el("btnModeVillage")) {
     el("btnModeVillage").onclick = () => {
-      engine.generateVillage({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true });
+      const vPlan = el("villagePlanSelect")?.value || "random";
+      engine.generateVillage({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, plan: vPlan });
       syncUiFromEngine();
       engine.fitToViewport();
       updateHud();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
       atelierAudio.playVoice("realm_ready");
+    };
+  }
+  if (el("villagePlanSelect")) {
+    el("villagePlanSelect").onchange = () => {
+      if (engine.studioMode === "village") el("btnModeVillage")?.click();
     };
   }
   if (el("btnModeDungeon")) {
@@ -2218,7 +2224,8 @@ function initControls() {
   }
   if (el("btnModeInterior")) {
     el("btnModeInterior").onclick = () => {
-      engine.generateInterior({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      const iPlan = el("interiorPlanSelect")?.value || "random";
+      engine.generateInterior({ seed: cryptoSeed(), culture: el("wgCulture").value, plan: iPlan });
       syncUiFromEngine();
       engine.fitToViewport();
       updateHud();
@@ -2226,14 +2233,25 @@ function initControls() {
       atelierAudio.playSfx("parchment", 250);
     };
   }
+  if (el("interiorPlanSelect")) {
+    el("interiorPlanSelect").onchange = () => {
+      if (engine.studioMode === "interior") el("btnModeInterior")?.click();
+    };
+  }
   if (el("btnModeCamp")) {
     el("btnModeCamp").onclick = () => {
-      engine.generateWildernessCamp({ seed: cryptoSeed(), culture: el("wgCulture").value });
+      const cPlan = el("campPlanSelect")?.value || "random";
+      engine.generateWildernessCamp({ seed: cryptoSeed(), culture: el("wgCulture").value, plan: cPlan });
       syncUiFromEngine();
       engine.fitToViewport();
       updateHud();
       syncModeButtons();
       atelierAudio.playSfx("parchment", 250);
+    };
+  }
+  if (el("campPlanSelect")) {
+    el("campPlanSelect").onchange = () => {
+      if (engine.studioMode === "camp") el("btnModeCamp")?.click();
     };
   }
   if (el("rngRiverDensity")) {
