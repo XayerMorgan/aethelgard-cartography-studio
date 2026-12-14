@@ -2211,9 +2211,19 @@ function initControls() {
   }
   if (el("btnModeDungeon")) {
     el("btnModeDungeon").onclick = () => {
-      const wStyle = el("dungeonWallStyleSelect")?.value || engine.dungeonWallStyle || "dark_vtt";
+      const wStyle = el("dungeonWallStyleSelect")?.value || "auto";
       const dPlan = el("dungeonPlanSelect")?.value || "random";
-      engine.generateDungeon({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, wallStyle: wStyle, plan: dPlan });
+      const roomCount = parseInt(el("rngDungeonRooms")?.value || "12", 10);
+      const publicSpaces = parseInt(el("rngDungeonPublic")?.value || "2", 10);
+      engine.generateDungeon({
+        seed: cryptoSeed(),
+        culture: el("wgCulture").value,
+        autoPopulate: el("wgAutoPop")?.checked ?? true,
+        wallStyle: wStyle,
+        plan: dPlan,
+        roomCount,
+        publicSpaces,
+      });
       syncUiFromEngine();
       engine.fitToViewport();
       updateHud();
@@ -2271,8 +2281,28 @@ function initControls() {
   }
   if (el("dungeonWallStyleSelect")) {
     el("dungeonWallStyleSelect").onchange = (e) => {
+      if (e.target.value === "auto") {
+        if (engine.studioMode === "dungeon") el("btnModeDungeon")?.click();
+        return;
+      }
       engine.setDungeonWallStyle(e.target.value);
       refreshAuditPanel();
+    };
+  }
+  if (el("rngDungeonRooms")) {
+    el("rngDungeonRooms").oninput = (e) => {
+      if (el("valDungeonRooms")) el("valDungeonRooms").textContent = e.target.value;
+    };
+    el("rngDungeonRooms").onchange = () => {
+      if (engine.studioMode === "dungeon") el("btnModeDungeon")?.click();
+    };
+  }
+  if (el("rngDungeonPublic")) {
+    el("rngDungeonPublic").oninput = (e) => {
+      if (el("valDungeonPublic")) el("valDungeonPublic").textContent = e.target.value;
+    };
+    el("rngDungeonPublic").onchange = () => {
+      if (engine.studioMode === "dungeon") el("btnModeDungeon")?.click();
     };
   }
 
@@ -3383,7 +3413,7 @@ function syncUiFromEngine() {
   el("wgSeed").value = String(engine.seed);
   el("wgSeaLevel").value = String(engine.seaLevel);
   el("valSeaLevel").textContent = engine.seaLevel.toFixed(2);
-  if (el("dungeonWallStyleSelect")) el("dungeonWallStyleSelect").value = engine.dungeonWallStyle || "dark_vtt";
+  if (el("dungeonWallStyleSelect") && el("dungeonWallStyleSelect").value !== "auto") el("dungeonWallStyleSelect").value = engine.dungeonWallStyle || "dark_vtt";
   if (el("lyrLegend")) el("lyrLegend").checked = Boolean(engine.settings.showLegend);
   if (el("lyrRhumb")) el("lyrRhumb").checked = Boolean(engine.settings.showRhumbLines);
   if (el("gridSelect")) el("gridSelect").value = engine.settings.showGrid || "none";

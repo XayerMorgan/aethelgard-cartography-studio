@@ -2830,13 +2830,14 @@ export class CartographyEngine {
   // Supports Rect, Octagonal, Circular & Organic Cavern Chambers + 3 Wall Styles +
   // Guaranteed >=2 Loops, >=2 Entrances, DM/Player Mode, & Miniature 5ft Prop Scaling!
   // ==========================================================================
-  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true, wallStyle = null, plan = "random" } = {}) {
+  generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true, wallStyle = null, plan = "random", roomCount = null, publicSpaces = null } = {}) {
     this.studioMode = "dungeon";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "gothic";
-    if (wallStyle) this.dungeonWallStyle = wallStyle;
-    const style = this.dungeonWallStyle || "dark_vtt";
-    this.settings.showGrid = style === "dyson_crosshatch" ? "none" : "square";
+    const targetRooms = Math.max(5, Math.min(36, Number(roomCount ?? this.dungeonRoomCount ?? 12) || 12));
+    const targetPublic = Math.max(0, Math.min(6, Number(publicSpaces ?? this.dungeonPublicSpaces ?? 2) || 0));
+    this.dungeonRoomCount = targetRooms;
+    this.dungeonPublicSpaces = targetPublic;
 
     const rng = new SeededRNG(this.seed);
     const forge = new GazetteerForge(cryptoSeed(), this.culture);
@@ -2862,15 +2863,65 @@ export class CartographyEngine {
       "clockwork_orrery",
       "ice_glacier_rift",
       "fortress_undercroft",
+      // v3.6.0: Nine Infernal Circles (100% original IP)
+      "infernal_circle_1_ashen_gate",
+      "infernal_circle_2_iron_citadel",
+      "infernal_circle_3_mire_pit",
+      "infernal_circle_4_magma_furnace",
+      "infernal_circle_5_frozen_wastes",
+      "infernal_circle_6_flesh_labyrinth",
+      "infernal_circle_7_ruined_necropolis",
+      "infernal_circle_8_glacial_palace",
+      "infernal_circle_9_crimson_sanctum",
+      // v3.6.0: Ethereal, Astral, Fey & Shadow Planes
+      "ethereal_mist_isles",
+      "astral_citadel",
+      "fey_twilight_court",
+      "shadow_necropolis",
+      // v3.6.0: Deep Cavern & Elemental Interiors
+      "crystal_geode_cavern",
+      "subterranean_sea_grotto",
+      "elemental_crucible",
     ];
     const activePlan = plan && plan !== "random" && DGN_PLANS.includes(plan)
       ? plan
       : rng.pick(DGN_PLANS);
     this.dungeonPlan = activePlan;
 
+    // Auto-match planar atmosphere style when wallStyle is 'auto' or omitted on planar archetypes
+    const PLAN_DEFAULT_STYLE = {
+      infernal_circle_1_ashen_gate: "infernal_brimstone",
+      infernal_circle_2_iron_citadel: "infernal_iron",
+      infernal_circle_3_mire_pit: "cavern_underdark",
+      infernal_circle_4_magma_furnace: "infernal_brimstone",
+      infernal_circle_5_frozen_wastes: "infernal_frozen",
+      infernal_circle_6_flesh_labyrinth: "infernal_brimstone",
+      infernal_circle_7_ruined_necropolis: "infernal_iron",
+      infernal_circle_8_glacial_palace: "infernal_frozen",
+      infernal_circle_9_crimson_sanctum: "infernal_brimstone",
+      ethereal_mist_isles: "ethereal_astral",
+      astral_citadel: "ethereal_astral",
+      fey_twilight_court: "fey_twilight",
+      shadow_necropolis: "fey_twilight",
+      crystal_geode_cavern: "cavern_underdark",
+      subterranean_sea_grotto: "cavern_underdark",
+      elemental_crucible: "ethereal_astral",
+      volcanic_caldera_lair: "infernal_brimstone",
+      ice_glacier_rift: "infernal_frozen",
+    };
+    if (wallStyle && wallStyle !== "auto") {
+      this.dungeonWallStyle = wallStyle;
+    } else if (PLAN_DEFAULT_STYLE[activePlan]) {
+      this.dungeonWallStyle = PLAN_DEFAULT_STYLE[activePlan];
+    } else if (!this.dungeonWallStyle) {
+      this.dungeonWallStyle = "dark_vtt";
+    }
+    const style = this.dungeonWallStyle || "dark_vtt";
+    this.settings.showGrid = style === "dyson_crosshatch" ? "none" : "square";
+
     const dungBatch = customDungeonBatch && customDungeonBatch.mode === "dungeon"
       ? customDungeonBatch
-      : forge.generateDungeonBatch(10);
+      : forge.generateDungeonBatch(Math.max(10, targetRooms));
 
     this.heightmap.fill(0.55);
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
@@ -3094,16 +3145,190 @@ export class CartographyEngine {
       addRoom(1152, 656, 192, 160, "octagon", "se_bastion");
       addRoom(672, 144, 256, 128, "rect", "north_sally");
       addRoom(672, 704, 256, 128, "rect", "south_sally");
+    } else if (activePlan === "infernal_circle_1_ashen_gate") {
+      // Circle I: Ashen Bastion & War-Plains — fortified bronze gatehouse + flanking war trenches
+      addRoom(160, 384, 224, 224, "octagon", "ashen_gate");
+      addRoom(544, 352, 352, 288, "rect", "war_muster_hall");
+      addRoom(1056, 384, 256, 224, "octagon", "command_citadel");
+      addRoom(576, 128, 288, 128, "rect", "north_trench");
+      addRoom(576, 736, 288, 128, "rect", "south_trench");
+    } else if (activePlan === "infernal_circle_2_iron_citadel") {
+      // Circle II: Iron Foundry & Chain Citadel — concentric iron furnace rings
+      addRoom(640, 352, 320, 288, "octagon", "great_smelter");
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const rx = 800 + Math.cos(a) * 390 - 88;
+        const ry = 496 + Math.sin(a) * 280 - 64;
+        if (!overlaps(rx, ry, 176, 128, 24)) addRoom(rx, ry, 176, 128, i % 2 === 0 ? "rect" : "octagon", "chain_foundry");
+      }
+    } else if (activePlan === "infernal_circle_3_mire_pit") {
+      // Circle III: Pestilent Bog & Sunken Ziggurat — boggy organic islands around sunken ziggurat
+      addRoom(640, 352, 320, 256, "octagon", "sunken_ziggurat");
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        const rx = 800 + Math.cos(a) * rng.range(320, 440) - 96;
+        const ry = 496 + Math.sin(a) * rng.range(220, 300) - 64;
+        if (!overlaps(rx, ry, 192, 128, 24)) addRoom(rx, ry, 192, 128, "cavern", "plague_mire");
+      }
+    } else if (activePlan === "infernal_circle_4_magma_furnace") {
+      // Circle IV: Obsidian Magma Furnace — volcanic basalt islands linked by narrow lava-bridges
+      addRoom(576, 320, 448, 320, "cavern", "soul_furnace");
+      addRoom(160, 192, 224, 160, "cavern", "slag_pit");
+      addRoom(1216, 192, 224, 160, "cavern", "obsidian_anvil");
+      addRoom(160, 624, 224, 160, "cavern", "brimstone_vent");
+      addRoom(1216, 624, 224, 160, "cavern", "cinder_vault");
+    } else if (activePlan === "infernal_circle_5_frozen_wastes") {
+      // Circle V: Stygian Frozen Trench — jagged glacial fissures & ice-locked oubliettes
+      addRoom(640, 384, 320, 224, "cavern", "frozen_lake_hall");
+      for (let i = 0; i < 6; i++) {
+        const gx = 192 + (i % 3) * 448 + rng.int(-1, 1) * 32;
+        const gy = i < 3 ? 144 : 688;
+        if (!overlaps(gx, gy, 192, 144, 24)) addRoom(gx, gy, 192, 144, i % 2 === 0 ? "cavern" : "octagon", "ice_tomb");
+      }
+    } else if (activePlan === "infernal_circle_6_flesh_labyrinth") {
+      // Circle VI: Twisted Bone & Sinew Labyrinth — organic sinuous abyssal chambers
+      addRoom(640, 352, 320, 256, "cavern", "ossified_heart");
+      for (let tries = 0; tries < 240 && rooms.length < Math.min(12, targetRooms); tries++) {
+        const rw = rng.int(4, 7) * 32;
+        const rh = rng.int(3, 6) * 32;
+        const rx = rng.int(3, Math.floor((this.mapW - rw) / 32) - 3) * 32;
+        const ry = rng.int(4, Math.floor((this.mapH - rh) / 32) - 3) * 32;
+        if (!overlaps(rx, ry, rw, rh, 28)) addRoom(rx, ry, rw, rh, "cavern", "abyssal_cell");
+      }
+    } else if (activePlan === "infernal_circle_7_ruined_necropolis") {
+      // Circle VII: Shattered Ash-Ruins Necropolis — ruined cathedral nave & ash-choked cloisters
+      addRoom(480, 352, 640, 256, "rect", "shattered_nave");
+      addRoom(160, 384, 224, 192, "rect", "collapsed_narthex");
+      addRoom(1216, 384, 224, 192, "octagon", "ash_apse");
+      addRoom(480, 128, 256, 144, "rect", "ruined_cloister");
+      addRoom(864, 128, 256, 144, "rect", "charred_scriptorium");
+      addRoom(480, 688, 256, 144, "rect", "bone_crypt");
+      addRoom(864, 688, 256, 144, "rect", "reliquary_ruin");
+    } else if (activePlan === "infernal_circle_8_glacial_palace") {
+      // Circle VIII: Crystalline Ice-Spire Palace — symmetrical frost-glass galleries
+      addRoom(640, 352, 320, 288, "octagon", "frost_throne_hall");
+      addRoom(256, 384, 256, 224, "circle", "mirror_rotunda");
+      addRoom(1088, 384, 256, 224, "circle", "prism_gallery");
+      addRoom(672, 128, 256, 144, "octagon", "north_spire");
+      addRoom(672, 704, 256, 144, "octagon", "south_spire");
+    } else if (activePlan === "infernal_circle_9_crimson_sanctum") {
+      // Circle IX: Arch-Fiend's Crimson Throne Sanctum — monumental 9-chamber infernal basilica
+      addRoom(608, 320, 384, 320, "octagon", "crimson_throne_basilica");
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rx = 800 + Math.cos(a) * 440 - 80;
+        const ry = 480 + Math.sin(a) * 300 - 64;
+        if (!overlaps(rx, ry, 160, 128, 22)) addRoom(rx, ry, 160, 128, i % 2 === 0 ? "circle" : "octagon", "circle_shrine");
+      }
+    } else if (activePlan === "ethereal_mist_isles") {
+      // Ethereal Mist Islands & Silver Bridges — floating circular/octagonal mist platforms
+      addRoom(640, 352, 320, 256, "circle", "aether_nexus");
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.25;
+        const dist = rng.range(300, 440);
+        const rx = 800 + Math.cos(a) * dist - 88;
+        const ry = 480 + Math.sin(a) * dist * 0.72 - 72;
+        if (!overlaps(rx, ry, 176, 144, 28)) addRoom(rx, ry, 176, 144, i % 2 === 0 ? "circle" : "octagon", "mist_isle");
+      }
+    } else if (activePlan === "astral_citadel") {
+      // Astral Void Citadel & Star-Gates — geometric star-aligned bastions
+      addRoom(656, 368, 288, 256, "octagon", "star_gate_core");
+      const starPts = [[800, 144], [1248, 352], [1120, 736], [480, 736], [352, 352]];
+      for (const [sx, sy] of starPts) {
+        if (!overlaps(sx - 96, sy - 72, 192, 144, 24)) addRoom(sx - 96, sy - 72, 192, 144, "octagon", "astral_bastion");
+      }
+    } else if (activePlan === "fey_twilight_court") {
+      // Feywild Twilight Court & Ringed Glades — organic moon-ringed sylvan pavilions
+      addRoom(608, 336, 384, 288, "circle", "twilight_throne_glade");
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const rx = 800 + Math.cos(a) * 410 - 96;
+        const ry = 480 + Math.sin(a) * 285 - 72;
+        if (!overlaps(rx, ry, 192, 144, 24)) addRoom(rx, ry, 192, 144, i % 2 === 0 ? "cavern" : "circle", "fae_pavilion");
+      }
+    } else if (activePlan === "shadow_necropolis") {
+      // Shadowmire Plane Mirror-Citadel — twin-mirrored gloom halls
+      addRoom(672, 352, 256, 288, "octagon", "mirror_threshold");
+      addRoom(256, 224, 288, 224, "rect", "west_echo_hall");
+      addRoom(1056, 224, 288, 224, "rect", "east_echo_hall");
+      addRoom(256, 544, 288, 224, "rect", "west_gloom_vault");
+      addRoom(1056, 544, 288, 224, "rect", "east_gloom_vault");
+    } else if (activePlan === "crystal_geode_cavern") {
+      // Bioluminescent Crystal Geode Caverns — interlocking giant cavern chambers
+      addRoom(576, 320, 448, 320, "cavern", "grand_geode_heart");
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + rng.range(-0.15, 0.15);
+        const rx = 800 + Math.cos(a) * rng.range(330, 460) - 96;
+        const ry = 480 + Math.sin(a) * rng.range(230, 320) - 72;
+        if (!overlaps(rx, ry, 192, 144, 24)) addRoom(rx, ry, 192, 144, "cavern", "crystal_grotto");
+      }
+    } else if (activePlan === "subterranean_sea_grotto") {
+      // Underground Sea & Stalactite Grotto — vast flooded sea caves & pier ledges
+      addRoom(448, 288, 704, 384, "cavern", "underground_sea_basin");
+      addRoom(160, 224, 224, 192, "cavern", "west_landing_cove");
+      addRoom(1216, 224, 224, 192, "cavern", "east_smuggler_ledge");
+      addRoom(160, 576, 224, 192, "cavern", "stalactite_shrine");
+      addRoom(1216, 576, 224, 192, "cavern", "abyssal_wharf");
+    } else if (activePlan === "elemental_crucible") {
+      // Four-Element Planar Crucible — Fire, Ice, Storm, Stone cardinal halls around central nexus
+      addRoom(656, 368, 288, 256, "circle", "planar_nexus");
+      addRoom(640, 112, 320, 160, "octagon", "fire_crucible");
+      addRoom(640, 720, 320, 160, "octagon", "frost_crucible");
+      addRoom(192, 368, 320, 256, "cavern", "earth_crucible");
+      addRoom(1088, 368, 320, 256, "circle", "storm_crucible");
     } else {
-      // xandered_crypt: 9-11 varied-size asymmetric crypt chambers + circular ossuary rotunda
-      const target = rng.int(9, 11);
+      // xandered_crypt: asymmetric crypt chambers + circular ossuary rotunda
+      const target = Math.min(12, targetRooms);
       for (let tries = 0; tries < 260 && rooms.length < target; tries++) {
         const rw = rng.int(4, 8) * 32;
         const rh = rng.int(4, 6) * 32;
         const rx = rng.int(3, Math.floor((this.mapW - rw) / 32) - 3) * 32;
         const ry = rng.int(4, Math.floor((this.mapH - rh) / 32) - 3) * 32;
         const shp = rooms.length === 3 ? "circle" : rooms.length === 6 ? "octagon" : "rect";
-        if (!overlaps(rx, ry, rw, rh, 46)) addRoom(rx, ry, rw, rh, shp, "crypt");
+        if (!overlaps(rx, ry, rw, rh, 40)) addRoom(rx, ry, rw, rh, shp, "crypt");
+      }
+    }
+
+    // 1B. v3.6.0 Programmable Mega-Dungeon Room & Grand Public Space Sculptor!
+    const isCavernPlan = ["cavern_delve", "cavern_sanctum", "spider_warren", "volcanic_caldera_lair", "abandoned_mine", "ice_glacier_rift", "infernal_circle_3_mire_pit", "infernal_circle_4_magma_furnace", "infernal_circle_5_frozen_wastes", "infernal_circle_6_flesh_labyrinth", "crystal_geode_cavern", "subterranean_sea_grotto"].includes(activePlan);
+    const isOrbitalPlan = ["arcane_sanctum", "wizards_spire", "clockwork_orrery", "ethereal_mist_isles", "astral_citadel", "fey_twilight_court", "infernal_circle_8_glacial_palace", "infernal_circle_9_crimson_sanctum", "elemental_crucible"].includes(activePlan);
+
+    // Trim down if user requested a compact delve smaller than the base template
+    if (rooms.length > targetRooms) {
+      rooms.length = targetRooms;
+    }
+
+    // Guarantee requested number of Grand Public Spaces (large halls/plazas/grottos >= 224px wide)
+    const countPublic = () => rooms.filter((r) => r.w * r.h >= 224 * 160).length;
+    let pubTries = 0;
+    while (countPublic() < targetPublic && rooms.length < targetRooms && pubTries < 220) {
+      pubTries++;
+      const rw = rng.pick([224, 256, 288]);
+      const rh = rng.pick([160, 192, 224]);
+      const rx = rng.int(3, Math.floor((this.mapW - rw) / 32) - 3) * 32;
+      const ry = rng.int(4, Math.floor((this.mapH - rh) / 32) - 3) * 32;
+      const shp = isCavernPlan ? "cavern" : isOrbitalPlan ? rng.pick(["circle", "octagon"]) : rng.pick(["rect", "octagon"]);
+      if (!overlaps(rx, ry, rw, rh, targetRooms > 18 ? 20 : 32)) {
+        addRoom(rx, ry, rw, rh, shp, "grand_public_hall");
+      }
+    }
+
+    // Expand up to targetRooms (supports up to 36-room Mega-Dungeons with adaptive compact packing!)
+    const pad = targetRooms > 24 ? 14 : targetRooms > 16 ? 20 : 30;
+    const maxWCells = targetRooms > 24 ? 4 : targetRooms > 16 ? 5 : 6;
+    const maxHCells = targetRooms > 24 ? 4 : targetRooms > 16 ? 4 : 5;
+    for (let tries = 0; tries < 950 && rooms.length < targetRooms; tries++) {
+      const rw = rng.int(3, maxWCells) * 32;
+      const rh = rng.int(3, maxHCells) * 32;
+      const rx = rng.int(2, Math.floor((this.mapW - rw) / 32) - 2) * 32;
+      const ry = rng.int(3, Math.floor((this.mapH - rh) / 32) - 2) * 32;
+      const shp = isCavernPlan
+        ? "cavern"
+        : isOrbitalPlan
+          ? rng.pick(["circle", "octagon", "rect"])
+          : rng.pick(["rect", "rect", "octagon", "circle"]);
+      if (!overlaps(rx, ry, rw, rh, pad)) {
+        addRoom(rx, ry, rw, rh, shp, "chamber");
       }
     }
 
@@ -3143,10 +3368,10 @@ export class CartographyEngine {
       }
       candidates.sort((a, b) => a.d - b.d);
       let loopsAdded = 0;
-      const targetLoops = rng.int(3, 4);
+      const targetLoops = Math.max(3, Math.min(12, Math.round(rooms.length * 0.35)));
       for (const cand of candidates) {
         if (loopsAdded >= targetLoops) break;
-        addEdge(cand.u, cand.v, loopsAdded === 1);
+        addEdge(cand.u, cand.v, loopsAdded === 1 || loopsAdded === 5);
         loopsAdded++;
       }
     }
@@ -3289,6 +3514,87 @@ export class CartographyEngine {
         center: ["dgn_well_dungeon", "dgn_vault_safe", "dgn_weapon_rack", "dgn_table_feast"],
         corner: ["dgn_armor_stand", "dgn_barrels_cluster", "light_wall_torch", "dgn_banner_war"],
       },
+      // v3.6.0: Nine Infernal Circles + Planar Realms + Deep Caverns
+      infernal_circle_1_ashen_gate: {
+        subtitle: "Circle I — Ashen Bastion & Infernal War-Plains",
+        center: ["dgn_altar_blood", "dgn_lava_pool", "dgn_banner_war", "dgn_cage_iron", "light_signal_bonfire"],
+        corner: ["light_temple_brazier", "dgn_weapon_rack", "dgn_chains_shackles", "dgn_bone_pile"],
+      },
+      infernal_circle_2_iron_citadel: {
+        subtitle: "Circle II — Stygian Iron Foundry & Chain Citadel",
+        center: ["dgn_forge_furnace", "dgn_iron_maiden", "dgn_cage_iron", "dgn_anvil_hammer", "dgn_lava_pool"],
+        corner: ["dgn_chains_shackles", "dgn_brazier_iron", "dgn_winch_chain", "light_temple_brazier"],
+      },
+      infernal_circle_3_mire_pit: {
+        subtitle: "Circle III — Pestilent Bog & Sunken Ziggurat",
+        center: ["dgn_acid_pool", "dgn_tentacle_pit", "dgn_altar_blood", "dgn_idol_demon"],
+        corner: ["dgn_mushroom_red", "dgn_moss_vines", "dgn_bone_pile", "light_fey_lantern"],
+      },
+      infernal_circle_4_magma_furnace: {
+        subtitle: "Circle IV — Obsidian Magma Furnace & Soul-Forges",
+        center: ["dgn_lava_pool", "dgn_forge_furnace", "dgn_idol_demon", "dgn_rune_pentagram"],
+        corner: ["dgn_crystal_crimson", "light_temple_brazier", "dgn_rubble_pile", "light_signal_bonfire"],
+      },
+      infernal_circle_5_frozen_wastes: {
+        subtitle: "Circle V — Stygian Frozen Trench & Ice Oubliettes",
+        center: ["dgn_crystal_blue", "dgn_sarcophagus_king", "dgn_cage_iron", "dgn_pit_chasm"],
+        corner: ["dgn_crystal_blue", "dgn_chains_shackles", "dgn_bone_pile", "light_fey_lantern"],
+      },
+      infernal_circle_6_flesh_labyrinth: {
+        subtitle: "Circle VI — Twisted Bone & Abyssal Labyrinth",
+        center: ["dgn_skeleton_throne", "dgn_altar_blood", "dgn_tentacle_pit", "dgn_egg_clutch"],
+        corner: ["dgn_bone_pile", "dgn_crystal_crimson", "dgn_cobweb_giant", "light_temple_brazier"],
+      },
+      infernal_circle_7_ruined_necropolis: {
+        subtitle: "Circle VII — Shattered Ash-Ruins & Fire-Scarred Cloisters",
+        center: ["dgn_sarcophagus_king", "dgn_statue_gargoyle", "dgn_reliquary_case", "dgn_lava_pool"],
+        corner: ["dgn_pillar_broken", "dgn_rubble_pile", "dgn_candelabra_gold", "light_temple_brazier"],
+      },
+      infernal_circle_8_glacial_palace: {
+        subtitle: "Circle VIII — Crystalline Ice-Spire Palace & Prism Vaults",
+        center: ["dgn_throne_iron", "dgn_crystal_blue", "dgn_fountain_stone", "dgn_magic_mirror"],
+        corner: ["dgn_crystal_blue", "dgn_candelabra_gold", "light_arcane_lamp", "dgn_statue_knight"],
+      },
+      infernal_circle_9_crimson_sanctum: {
+        subtitle: "Circle IX — Arch-Fiend's Crimson Throne Basilica",
+        center: ["dgn_throne_iron", "dgn_rune_pentagram", "dgn_idol_demon", "dgn_lava_pool", "dgn_hoard_coins"],
+        corner: ["light_temple_brazier", "dgn_crystal_crimson", "dgn_banner_war", "dgn_statue_dragon"],
+      },
+      ethereal_mist_isles: {
+        subtitle: "Border Ethereal — Floating Mist Isles & Silver Bridges",
+        center: ["dgn_portal_arcane", "dgn_orrery_brass", "dgn_magic_mirror", "dgn_crystal_ball"],
+        corner: ["light_arcane_lamp", "dgn_crystal_blue", "dgn_obelisk_runic", "light_fey_lantern"],
+      },
+      astral_citadel: {
+        subtitle: "Astral Void Citadel & Star-Gate Bastions",
+        center: ["dgn_portal_arcane", "dgn_orrery_brass", "dgn_mosaic_floor", "dgn_pedestal_crown"],
+        corner: ["light_arcane_lamp", "dgn_obelisk_runic", "dgn_bookshelf_arcane", "dgn_crystal_blue"],
+      },
+      fey_twilight_court: {
+        subtitle: "Feywild Twilight Court & Moon-Ringed Glades",
+        center: ["dgn_fountain_stone", "dgn_mushroom_glow", "dgn_portal_arcane", "dgn_table_feast"],
+        corner: ["light_fey_lantern", "dgn_moss_vines", "dgn_mushroom_glow", "dgn_candelabra_gold"],
+      },
+      shadow_necropolis: {
+        subtitle: "Shadowmire Plane — Mirror-Citadel & Echo Vaults",
+        center: ["dgn_magic_mirror", "dgn_sarcophagus_king", "dgn_skeleton_throne", "dgn_obelisk_runic"],
+        corner: ["light_fey_lantern", "dgn_urn_canopic", "dgn_pillar_broken", "dgn_cobweb_giant"],
+      },
+      crystal_geode_cavern: {
+        subtitle: "Deep Underdark — Bioluminescent Crystal Geode Caverns",
+        center: ["dgn_crystal_blue", "dgn_crystal_crimson", "dgn_stalagmite_rock", "dgn_fountain_stone"],
+        corner: ["dgn_mushroom_glow", "dgn_crystal_blue", "dgn_rubble_pile", "light_fey_lantern"],
+      },
+      subterranean_sea_grotto: {
+        subtitle: "Underground Sea & Stalactite Smuggler Grotto",
+        center: ["dgn_bridge_plank", "dgn_tentacle_pit", "dgn_stalagmite_rock", "dgn_crates_supply"],
+        corner: ["dgn_mushroom_glow", "dgn_barrels_cluster", "light_campfire_ring", "dgn_moss_vines"],
+      },
+      elemental_crucible: {
+        subtitle: "Planar Confluence — Four-Element Crucible Nexus",
+        center: ["dgn_portal_arcane", "dgn_lava_pool", "dgn_crystal_blue", "dgn_orrery_brass"],
+        corner: ["light_temple_brazier", "light_arcane_lamp", "dgn_crystal_crimson", "dgn_obelisk_runic"],
+      },
     };
     const themePool = PLAN_THEMES[activePlan] || PLAN_THEMES.xandered_crypt;
     const pickFrom = (arr) => {
@@ -3393,6 +3699,83 @@ export class CartographyEngine {
     } else if (style === "solid_poche") {
       octx.fillStyle = "#111111";
       octx.fillRect(0, 0, this.mapW, this.mapH);
+    } else if (style === "infernal_brimstone") {
+      // Charred volcanic basalt with glowing magma fissures
+      octx.fillStyle = "#1A0B0A";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      const lavaRng = new SeededRNG(this.seed + 666);
+      for (let i = 0; i < 42; i++) {
+        octx.strokeStyle = i % 3 === 0 ? "rgba(255, 118, 28, 0.34)" : "rgba(196, 38, 18, 0.28)";
+        octx.lineWidth = lavaRng.range(1.2, 3.8);
+        octx.beginPath();
+        let lx = lavaRng.range(0, this.mapW), ly = lavaRng.range(0, this.mapH);
+        octx.moveTo(lx, ly);
+        for (let s = 0; s < 5; s++) {
+          lx += lavaRng.range(-70, 70); ly += lavaRng.range(-60, 60);
+          octx.lineTo(lx, ly);
+        }
+        octx.stroke();
+      }
+    } else if (style === "infernal_iron") {
+      // Forged Stygian iron armor-plating with crimson forge seams
+      octx.fillStyle = "#161214";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      octx.strokeStyle = "rgba(164, 42, 36, 0.14)";
+      octx.lineWidth = 1.2;
+      for (let x = 0; x < this.mapW; x += 64) { octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, this.mapH); octx.stroke(); }
+      for (let y = 0; y < this.mapH; y += 64) { octx.beginPath(); octx.moveTo(0, y); octx.lineTo(this.mapW, y); octx.stroke(); }
+    } else if (style === "infernal_frozen") {
+      // Ninth-Circle abyssal black ice & glacial fracture veins
+      octx.fillStyle = "#0B1622";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      const iceRng = new SeededRNG(this.seed + 909);
+      for (let i = 0; i < 55; i++) {
+        octx.strokeStyle = "rgba(130, 214, 248, 0.18)";
+        octx.lineWidth = iceRng.range(0.8, 2.2);
+        octx.beginPath();
+        const ix = iceRng.range(0, this.mapW), iy = iceRng.range(0, this.mapH);
+        octx.moveTo(ix, iy);
+        octx.lineTo(ix + iceRng.range(-90, 90), iy + iceRng.range(-90, 90));
+        octx.stroke();
+      }
+    } else if (style === "cavern_underdark") {
+      // Deep subterranean bedrock with mineral & fungal shimmer flecks
+      octx.fillStyle = "#14121C";
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      const uRng = new SeededRNG(this.seed + 419);
+      for (let i = 0; i < 260; i++) {
+        octx.fillStyle = i % 3 === 0 ? "rgba(74, 218, 212, 0.08)" : i % 3 === 1 ? "rgba(156, 98, 224, 0.08)" : "rgba(42, 38, 52, 0.24)";
+        octx.beginPath();
+        octx.arc(uRng.range(0, this.mapW), uRng.range(0, this.mapH), uRng.range(12, 54), 0, Math.PI * 2);
+        octx.fill();
+      }
+    } else if (style === "ethereal_astral") {
+      // Deep Astral Void & Border Ethereal starfield + silver-violet nebula mist
+      const neb = octx.createRadialGradient(this.mapW * 0.5, this.mapH * 0.5, 40, this.mapW * 0.5, this.mapH * 0.5, this.mapW * 0.65);
+      neb.addColorStop(0, "#1D1A3A");
+      neb.addColorStop(0.55, "#11122A");
+      neb.addColorStop(1, "#070814");
+      octx.fillStyle = neb;
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      const sRng = new SeededRNG(this.seed + 777);
+      for (let i = 0; i < 380; i++) {
+        const sr = sRng.range(0.6, 2.2);
+        octx.fillStyle = i % 5 === 0 ? "rgba(182, 226, 255, 0.72)" : i % 7 === 0 ? "rgba(222, 184, 255, 0.64)" : "rgba(255, 255, 255, 0.45)";
+        octx.beginPath(); octx.arc(sRng.range(0, this.mapW), sRng.range(0, this.mapH), sr, 0, Math.PI * 2); octx.fill();
+      }
+    } else if (style === "fey_twilight") {
+      // Feywild & Shadowmire twilight emerald/indigo mist
+      const fey = octx.createRadialGradient(this.mapW * 0.5, this.mapH * 0.5, 50, this.mapW * 0.5, this.mapH * 0.5, this.mapW * 0.65);
+      fey.addColorStop(0, "#17262A");
+      fey.addColorStop(0.6, "#121828");
+      fey.addColorStop(1, "#090D16");
+      octx.fillStyle = fey;
+      octx.fillRect(0, 0, this.mapW, this.mapH);
+      const fRng = new SeededRNG(this.seed + 808);
+      for (let i = 0; i < 160; i++) {
+        octx.fillStyle = i % 2 === 0 ? "rgba(92, 218, 168, 0.08)" : "rgba(218, 178, 92, 0.07)";
+        octx.beginPath(); octx.arc(fRng.range(0, this.mapW), fRng.range(0, this.mapH), fRng.range(18, 72), 0, Math.PI * 2); octx.fill();
+      }
     } else {
       octx.fillStyle = "#14171C";
       octx.fillRect(0, 0, this.mapW, this.mapH);
@@ -3510,6 +3893,67 @@ export class CartographyEngine {
     } else if (style === "solid_poche") {
       octx.fillStyle = "#000000";
       for (const rc of shapes) { traceShape(rc, 8); octx.fill(); }
+    } else if (style === "infernal_brimstone") {
+      octx.save();
+      octx.shadowColor = "rgba(255, 76, 20, 0.72)";
+      octx.shadowBlur = 16;
+      octx.fillStyle = "#2A0C08";
+      for (const rc of shapes) { traceShape(rc, 9); octx.fill(); }
+      octx.shadowColor = "transparent";
+      octx.strokeStyle = "#FF6A2B";
+      octx.lineWidth = 2.4;
+      for (const rc of shapes) { traceShape(rc, 4); octx.stroke(); }
+      octx.restore();
+    } else if (style === "infernal_iron") {
+      octx.fillStyle = "#0D0A0C";
+      for (const rc of shapes) { traceShape(rc, 10); octx.fill(); }
+      octx.strokeStyle = "#B84234";
+      octx.lineWidth = 2.6;
+      for (const rc of shapes) { traceShape(rc, 4); octx.stroke(); }
+    } else if (style === "infernal_frozen") {
+      octx.save();
+      octx.shadowColor = "rgba(96, 206, 255, 0.55)";
+      octx.shadowBlur = 14;
+      octx.fillStyle = "#0E2236";
+      for (const rc of shapes) { traceShape(rc, 9); octx.fill(); }
+      octx.shadowColor = "transparent";
+      octx.strokeStyle = "#8BE0FF";
+      octx.lineWidth = 2.2;
+      for (const rc of shapes) { traceShape(rc, 4); octx.stroke(); }
+      octx.restore();
+    } else if (style === "cavern_underdark") {
+      octx.save();
+      octx.shadowColor = "rgba(96, 224, 210, 0.45)";
+      octx.shadowBlur = 12;
+      octx.fillStyle = "#1E1A2A";
+      for (const rc of shapes) { traceShape(rc, 10); octx.fill(); }
+      octx.shadowColor = "transparent";
+      octx.strokeStyle = "#7CE2D6";
+      octx.lineWidth = 2.0;
+      for (const rc of shapes) { traceShape(rc, 4); octx.stroke(); }
+      octx.restore();
+    } else if (style === "ethereal_astral") {
+      octx.save();
+      octx.shadowColor = "rgba(174, 152, 255, 0.72)";
+      octx.shadowBlur = 18;
+      octx.fillStyle = "#24224A";
+      for (const rc of shapes) { traceShape(rc, 8); octx.fill(); }
+      octx.shadowColor = "transparent";
+      octx.strokeStyle = "#D6CEFF";
+      octx.lineWidth = 2.2;
+      for (const rc of shapes) { traceShape(rc, 3); octx.stroke(); }
+      octx.restore();
+    } else if (style === "fey_twilight") {
+      octx.save();
+      octx.shadowColor = "rgba(92, 224, 168, 0.52)";
+      octx.shadowBlur = 14;
+      octx.fillStyle = "#1A2E2C";
+      for (const rc of shapes) { traceShape(rc, 9); octx.fill(); }
+      octx.shadowColor = "transparent";
+      octx.strokeStyle = "#8EE8BE";
+      octx.lineWidth = 2.2;
+      for (const rc of shapes) { traceShape(rc, 4); octx.stroke(); }
+      octx.restore();
     } else {
       octx.fillStyle = "#0E1013";
       for (const rc of shapes) { traceShape(rc, 10); octx.fill(); }
@@ -3533,6 +3977,18 @@ export class CartographyEngine {
         octx.fillStyle = rc.isSecret ? "#B0B3B8" : "#C9CBCF";
       } else if (style === "solid_poche") {
         octx.fillStyle = rc.isSecret ? "#DFD2B8" : "#F3E9D2";
+      } else if (style === "infernal_brimstone") {
+        octx.fillStyle = rc.isSecret ? "#4A2218" : "#3A1F1C";
+      } else if (style === "infernal_iron") {
+        octx.fillStyle = rc.isSecret ? "#3C2E32" : "#322A2E";
+      } else if (style === "infernal_frozen") {
+        octx.fillStyle = rc.isSecret ? "#284A62" : "#223D54";
+      } else if (style === "cavern_underdark") {
+        octx.fillStyle = rc.isSecret ? "#3A344B" : "#302B40";
+      } else if (style === "ethereal_astral") {
+        octx.fillStyle = rc.isSecret ? "#3D3A6A" : "#32305C";
+      } else if (style === "fey_twilight") {
+        octx.fillStyle = rc.isSecret ? "#2E4A44" : "#283E3C";
       } else {
         octx.fillStyle = rc.isSecret ? "#4B443E" : (rc.shape === "cavern" || this.dungeonPlan === "cavern_delve" ? "#453E38" : "#3A404B");
       }
@@ -3549,7 +4005,19 @@ export class CartographyEngine {
               ? "rgba(42, 44, 48, 0.34)"
               : style === "solid_poche"
                 ? "rgba(43, 33, 24, 0.24)"
-                : "rgba(216, 207, 188, 0.18)";
+                : style === "infernal_brimstone"
+                  ? "rgba(255, 118, 48, 0.22)"
+                  : style === "infernal_iron"
+                    ? "rgba(196, 82, 68, 0.22)"
+                    : style === "infernal_frozen"
+                      ? "rgba(148, 224, 255, 0.24)"
+                      : style === "ethereal_astral"
+                        ? "rgba(208, 198, 255, 0.26)"
+                        : style === "fey_twilight"
+                          ? "rgba(136, 232, 188, 0.22)"
+                          : style === "cavern_underdark"
+                            ? "rgba(128, 226, 214, 0.20)"
+                            : "rgba(216, 207, 188, 0.18)";
       octx.lineWidth = 0.9;
       for (let tx = Math.floor(rc.x / 32) * 32; tx < rc.x + rc.w; tx += 32) {
         octx.beginPath(); octx.moveTo(tx, rc.y); octx.lineTo(tx, rc.y + rc.h); octx.stroke();
@@ -3558,9 +4026,21 @@ export class CartographyEngine {
         octx.beginPath(); octx.moveTo(rc.x, ty); octx.lineTo(rc.x + rc.w, ty); octx.stroke();
       }
 
-      // Optional Flooded Blue Water Pool in lower chambers (CC3+ Infinite Dungeon!)
-      if (rc.isRoom && (this.dungeonPlan === "sewer_cistern" || style === "parchment_ink" && si % 3 === 1 || (si % 4 === 2 && style !== "crimson_blueprint"))) {
-        octx.fillStyle = (style === "dyson_crosshatch" || style === "parchment_ink") ? "rgba(128, 178, 214, 0.36)" : "rgba(74, 134, 176, 0.34)";
+      // Optional Flooded Pool (Water, Molten Magma, Bioluminescent Fungal Pool, Astral Shimmer, or Fey Pool!)
+      if (rc.isRoom && (this.dungeonPlan === "sewer_cistern" || this.dungeonPlan === "subterranean_sea_grotto" || style === "infernal_brimstone" && si % 2 === 0 || style === "parchment_ink" && si % 3 === 1 || (si % 4 === 2 && style !== "crimson_blueprint"))) {
+        octx.fillStyle = style === "infernal_brimstone"
+          ? "rgba(255, 86, 20, 0.48)"
+          : style === "cavern_underdark"
+            ? "rgba(78, 224, 212, 0.34)"
+            : style === "ethereal_astral"
+              ? "rgba(178, 146, 255, 0.32)"
+              : style === "fey_twilight"
+                ? "rgba(96, 226, 168, 0.32)"
+                : style === "infernal_frozen"
+                  ? "rgba(138, 224, 255, 0.34)"
+                  : (style === "dyson_crosshatch" || style === "parchment_ink")
+                    ? "rgba(128, 178, 214, 0.36)"
+                    : "rgba(74, 134, 176, 0.34)";
         octx.beginPath();
         octx.ellipse(rc.x + rc.w * 0.62, rc.y + rc.h * 0.65, rc.w * 0.44, rc.h * 0.36, 0.2, 0, Math.PI * 2);
         octx.fill();
@@ -3599,14 +4079,27 @@ export class CartographyEngine {
       }
     }
 
-    // Pass 3: Warm Torchlight Radial Glow for Dark VTT
-    if (style === "dark_vtt") {
+    // Pass 3: Atmospheric Radial Glow for Dark VTT & Planar Styles
+    if (["dark_vtt", "infernal_brimstone", "infernal_iron", "infernal_frozen", "cavern_underdark", "ethereal_astral", "fey_twilight"].includes(style)) {
+      const glowColor = style === "infernal_brimstone"
+        ? "rgba(255, 92, 28, 0.34)"
+        : style === "infernal_iron"
+          ? "rgba(220, 72, 46, 0.26)"
+          : style === "infernal_frozen"
+            ? "rgba(118, 214, 255, 0.26)"
+            : style === "cavern_underdark"
+              ? "rgba(88, 232, 218, 0.24)"
+              : style === "ethereal_astral"
+                ? "rgba(186, 162, 255, 0.30)"
+                : style === "fey_twilight"
+                  ? "rgba(116, 236, 178, 0.26)"
+                  : "rgba(255, 198, 108, 0.26)";
       for (const r of rooms) {
         octx.save();
         traceShape(r, 0);
         octx.clip();
         const glow = octx.createRadialGradient(r.cx, r.cy, 10, r.cx, r.cy, Math.max(r.w, r.h) * 0.65);
-        glow.addColorStop(0, "rgba(255, 198, 108, 0.26)");
+        glow.addColorStop(0, glowColor);
         glow.addColorStop(1, "rgba(0, 0, 0, 0.16)");
         octx.fillStyle = glow;
         octx.fillRect(r.x, r.y, r.w, r.h);

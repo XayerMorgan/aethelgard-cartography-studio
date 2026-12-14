@@ -484,41 +484,84 @@
             </select>
           </div>
           <div class="field" data-modes="dungeon" style="margin-top:6px;">
-            <label for="dungeonPlanSelect">Dungeon Architectural Plan</label>
+            <label for="dungeonPlanSelect">Dungeon &amp; Planar Realm Plan (36 Archetypes)</label>
             <select id="dungeonPlanSelect">
-              <option value="random">🎲 Random Plan Every Roll (20 Plans)</option>
-              <option value="xandered_crypt">⚰ Jaquays Catacombs &amp; Ossuary</option>
-              <option value="grand_stronghold">🏰 Symmetrical Vault &amp; Barracks Keep</option>
-              <option value="cavern_delve">🕳 Organic Underdark Caverns &amp; Mines</option>
-              <option value="cavern_sanctum">🔥 Natural Cave &amp; Cut-Stone Temple Hybrid</option>
-              <option value="arcane_sanctum">✨ Wizard Observatory &amp; Labyrinth</option>
-              <option value="sewer_cistern">💧 Sunken Aqueducts &amp; Flooded Cisterns</option>
-              <option value="dwarven_forge">⚒ Deepforge Halls &amp; Clockwork Vaults</option>
-              <option value="sunken_temple">🏛 Flooded Ziggurat &amp; Twin Colonnades</option>
-              <option value="spider_warren">🕸 Silk-Hung Arachnid Brood Warren</option>
-              <option value="prison_panopticon">⛓ Circular Panopticon Prison &amp; Cells</option>
-              <option value="catacomb_grid">💀 Ossuary Alcove Grid &amp; Reliquary</option>
-              <option value="volcanic_caldera_lair">🌋 Magma-Ringed Caldera Dragon Lair</option>
-              <option value="abandoned_mine">⛏ Branching Haulage Shafts &amp; Ore Stopes</option>
-              <option value="wizards_spire">🗼 Four-Tier Circular Wizard's Spire</option>
-              <option value="thieves_guild_cellars">🗝 Smugglers' Cellars &amp; Canal Vaults</option>
-              <option value="gladiator_arena">⚔ Subterranean Fighting Pit &amp; Beast Pens</option>
-              <option value="necropolis_mausoleum">🕯 Processional Nave &amp; Noble Chapels</option>
-              <option value="clockwork_orrery">⚙ Concentric Brass Gear Orrery</option>
-              <option value="ice_glacier_rift">❄ Crystalline Frost Glacier Rift</option>
-              <option value="fortress_undercroft">🛡 Bastion Star-Undercroft &amp; Sally-Ports</option>
+              <option value="random">🎲 Random Plan Every Roll (36 Plans)</option>
+              <optgroup label="🔥 The Nine Infernal Circles (9 Planes)">
+                <option value="infernal_circle_1_ashen_gate">🔥 Circle I: Ashen Bastion &amp; War-Plains</option>
+                <option value="infernal_circle_2_iron_citadel">⛓ Circle II: Stygian Iron Foundry Citadel</option>
+                <option value="infernal_circle_3_mire_pit">☠ Circle III: Pestilent Bog &amp; Sunken Ziggurat</option>
+                <option value="infernal_circle_4_magma_furnace">🌋 Circle IV: Obsidian Magma Furnace</option>
+                <option value="infernal_circle_5_frozen_wastes">❄ Circle V: Stygian Frozen Trench</option>
+                <option value="infernal_circle_6_flesh_labyrinth">💀 Circle VI: Twisted Bone &amp; Abyssal Labyrinth</option>
+                <option value="infernal_circle_7_ruined_necropolis">🕯 Circle VII: Shattered Ash-Ruins Necropolis</option>
+                <option value="infernal_circle_8_glacial_palace">💎 Circle VIII: Crystalline Ice-Spire Palace</option>
+                <option value="infernal_circle_9_crimson_sanctum">👑 Circle IX: Arch-Fiend's Crimson Throne Sanctum</option>
+              </optgroup>
+              <optgroup label="🌌 Ethereal, Astral, Fey &amp; Shadow Planes (4)">
+                <option value="ethereal_mist_isles">🌌 Ethereal Mist Islands &amp; Silver Bridges</option>
+                <option value="astral_citadel">✨ Astral Void Citadel &amp; Star-Gates</option>
+                <option value="fey_twilight_court">🌿 Feywild Twilight Court &amp; Moon Glades</option>
+                <option value="shadow_necropolis">🌑 Shadowmire Plane Mirror-Citadel</option>
+              </optgroup>
+              <optgroup label="🕳 Deep Caverns &amp; Elemental Interiors (3)">
+                <option value="crystal_geode_cavern">💎 Bioluminescent Crystal Geode Caverns</option>
+                <option value="subterranean_sea_grotto">🌊 Underground Sea &amp; Stalactite Grotto</option>
+                <option value="elemental_crucible">⚡ Four-Element Planar Crucible Nexus</option>
+              </optgroup>
+              <optgroup label="🏰 Classic Dungeons, Crypts &amp; Vaults (20)">
+                <option value="xandered_crypt">⚰ Jaquays Catacombs &amp; Ossuary</option>
+                <option value="grand_stronghold">🏰 Symmetrical Vault &amp; Barracks Keep</option>
+                <option value="cavern_delve">🕳 Organic Underdark Caverns &amp; Mines</option>
+                <option value="cavern_sanctum">🔥 Natural Cave &amp; Cut-Stone Temple Hybrid</option>
+                <option value="arcane_sanctum">✨ Wizard Observatory &amp; Labyrinth</option>
+                <option value="sewer_cistern">💧 Sunken Aqueducts &amp; Flooded Cisterns</option>
+                <option value="dwarven_forge">⚒ Deepforge Halls &amp; Clockwork Vaults</option>
+                <option value="sunken_temple">🏛 Flooded Ziggurat &amp; Twin Colonnades</option>
+                <option value="spider_warren">🕸 Silk-Hung Arachnid Brood Warren</option>
+                <option value="prison_panopticon">⛓ Circular Panopticon Prison &amp; Cells</option>
+                <option value="catacomb_grid">💀 Ossuary Alcove Grid &amp; Reliquary</option>
+                <option value="volcanic_caldera_lair">🌋 Magma-Ringed Caldera Dragon Lair</option>
+                <option value="abandoned_mine">⛏ Branching Haulage Shafts &amp; Ore Stopes</option>
+                <option value="wizards_spire">🗼 Four-Tier Circular Wizard's Spire</option>
+                <option value="thieves_guild_cellars">🗝 Smugglers' Cellars &amp; Canal Vaults</option>
+                <option value="gladiator_arena">⚔ Subterranean Fighting Pit &amp; Beast Pens</option>
+                <option value="necropolis_mausoleum">🕯 Processional Nave &amp; Noble Chapels</option>
+                <option value="clockwork_orrery">⚙ Concentric Brass Gear Orrery</option>
+                <option value="ice_glacier_rift">❄ Crystalline Frost Glacier Rift</option>
+                <option value="fortress_undercroft">🛡 Bastion Star-Undercroft &amp; Sally-Ports</option>
+              </optgroup>
             </select>
           </div>
           <div class="field" data-modes="dungeon" style="margin-top:6px;">
-            <label for="dungeonWallStyleSelect">Dungeon Wall Style (Blueprint p. 24)</label>
+            <label for="dungeonWallStyleSelect">Dungeon &amp; Planar Atmosphere Style (12 Styles)</label>
             <select id="dungeonWallStyleSelect">
-              <option value="dark_vtt">Dark VTT Edge + Raycast Torchlight</option>
-              <option value="parchment_ink">Hand-Drawn Parchment &amp; Flooded Pools</option>
-              <option value="ashlar_stone">Textured Ashlar Flagstone &amp; Beveled Walls</option>
-              <option value="crimson_blueprint">Architectural Crimson Blueprint (White)</option>
-              <option value="dyson_crosshatch">Dyson Ink Crosshatch + Blue 5ft Grid</option>
-              <option value="solid_poche">Classic Solid Black Poché</option>
+              <option value="auto">✨ Auto-Match Planar / Cavern Atmosphere</option>
+              <optgroup label="Planar, Infernal &amp; Cavern Atmospheres">
+                <option value="infernal_brimstone">🔥 Infernal Brimstone &amp; Magma Fissures</option>
+                <option value="infernal_iron">⛓ Stygian Iron &amp; Blood-Bronze Forge</option>
+                <option value="infernal_frozen">❄ Ninth-Circle Black Ice &amp; Glacial Frost</option>
+                <option value="cavern_underdark">🕳 Deep Cavern &amp; Bioluminescent Grotto</option>
+                <option value="ethereal_astral">🌌 Ethereal Mist &amp; Astral Starfield Void</option>
+                <option value="fey_twilight">🌿 Feywild Twilight &amp; Shadowmire Mist</option>
+              </optgroup>
+              <optgroup label="Classic Cartography &amp; VTT Styles">
+                <option value="dark_vtt">Dark VTT Edge + Raycast Torchlight</option>
+                <option value="parchment_ink">Hand-Drawn Parchment &amp; Flooded Pools</option>
+                <option value="ashlar_stone">Textured Ashlar Flagstone &amp; Beveled Walls</option>
+                <option value="crimson_blueprint">Architectural Crimson Blueprint (White)</option>
+                <option value="dyson_crosshatch">Dyson Ink Crosshatch + Blue 5ft Grid</option>
+                <option value="solid_poche">Classic Solid Black Poché</option>
+              </optgroup>
             </select>
+          </div>
+          <div class="field" data-modes="dungeon" style="margin-top:6px;">
+            <label for="rngDungeonRooms">Dungeon Size — Total Rooms <span id="valDungeonRooms">12</span></label>
+            <input type="range" id="rngDungeonRooms" min="5" max="36" step="1" value="12" title="Program total chambers from 5-room delve up to 36-room Mega-Dungeon" />
+          </div>
+          <div class="field" data-modes="dungeon" style="margin-top:4px;">
+            <label for="rngDungeonPublic">Grand Public Spaces / Halls <span id="valDungeonPublic">2</span></label>
+            <input type="range" id="rngDungeonPublic" min="0" max="6" step="1" value="2" title="Number of oversized grand halls, basilicas, amphitheaters, or cavern plazas" />
           </div>
           <p class="helper-copy" style="font-size:12px;">Switch between <strong>World</strong>, <strong>City</strong>, <strong>Village</strong>, or <strong>Xandered Dungeon</strong> (with guaranteed ≥2 loops, dual entrances &amp; DM/Player layers).</p>
         </div>
