@@ -394,9 +394,9 @@
             <button class="preset-pill" id="btnModeCamp" title="Generate Woodland Clearing & Encampment Battlemap">⛺ Camp</button>
           </div>
           <div class="field" data-modes="city" style="margin-top:6px;">
-            <label for="cityPlanSelect">Medieval Town / City Plan</label>
+            <label for="cityPlanSelect">Medieval Town / City Plan (25 Archetypes)</label>
             <select id="cityPlanSelect">
-              <option value="random">🎲 Random Plan Every Roll (20 Plans)</option>
+              <option value="random">🎲 Random Plan Every Roll (25 Plans)</option>
               <option value="harbor_crescent">⚓ Crescent Harbor Port (Editable Breakwaters)</option>
               <option value="river_bifurcation">🌉 Twin-Bank Bridged River City</option>
               <option value="radial_citadel">🏰 Concentric Citadel &amp; Outer Suburbs</option>
@@ -417,6 +417,11 @@
               <option value="forest_glade_haven">🌿 Sylvan Glade &amp; Starlight Enclave</option>
               <option value="mining_pit_town">⛏ Terraced Quarry-Rim Mining Burg</option>
               <option value="cathedral_precinct">⛪ Cruciform Abbey &amp; Cathedral Precinct</option>
+              <option value="nordic_fjord_port">⛵ Nordic Fjord Longship Port &amp; Timber Burgh</option>
+              <option value="dwarven_mountain_gate">⛰ Dwarven Mountain-Gate Citadel &amp; Forecourt</option>
+              <option value="tiered_ziggurat_city">🏛 Stepped Ziggurat Temple-City &amp; Solar Plaza</option>
+              <option value="cliff_monastery_town">🕯 High-Cliff Monastery &amp; Pilgrim Terrace Town</option>
+              <option value="sunken_canal_citadel">🌊 Twin-Moat Ringed Canal Citadel</option>
             </select>
           </div>
           <div class="field" data-modes="village" style="margin-top:6px;">
@@ -1425,12 +1430,24 @@
               <span>Generate domain-warped coastlines, mountain spines, rivers, forests, and Painted LEGO citadels.</span>
             </button>
             <button class="origin-card" data-origin="city">
-              <strong>🏰 City Builder (Walled Town)</strong>
-              <span>Generate fortified stone curtain walls, bastion towers, cobbled avenues, harbor docks &amp; Painted LEGO city blocks.</span>
+              <strong>🏰 City Builder (25 Archetypes)</strong>
+              <span>Fortified stone walls, bastion towers, cobbled avenues, harbor docks, canals &amp; Painted LEGO city blocks.</span>
+            </button>
+            <button class="origin-card" data-origin="village">
+              <strong>🏡 Village &amp; Hamlet (20 Archetypes)</strong>
+              <span>Creek fords, fishing coves, marsh stilts, vineyards, fjords, palisades &amp; rural farmsteads.</span>
             </button>
             <button class="origin-card" data-origin="dungeon">
-              <strong>🗝 Dungeon Builder (5ft Battlemap)</strong>
-              <span>Generate carved flagstone chambers, corridors, flickering torchlight, 5ft tactical grid &amp; Painted Arcane Altar.</span>
+              <strong>🗝 Dungeon &amp; Planar Realms (36 Plans)</strong>
+              <span>Classic crypts, Nine Infernal Circles, Ethereal/Astral/Fey planes, Deep Caverns &amp; 5–36 room Mega-Dungeons.</span>
+            </button>
+            <button class="origin-card" data-origin="interior">
+              <strong>🏛 Interior Floorplan (20 Blueprints)</strong>
+              <span>Grand taverns, noble manors, arcane academies, 3-deck galleons, Roman thermae &amp; guild halls.</span>
+            </button>
+            <button class="origin-card" data-origin="camp">
+              <strong>⛺ Wilderness Camp (20 Battlemaps)</strong>
+              <span>Forest clearings, ambush roads, siege war-camps, desert oases, fey rings &amp; volcanic outcrops.</span>
             </button>
             <button class="origin-card" data-origin="sample">
               <strong>🗺 Sample Showcase Atlas</strong>
@@ -1484,46 +1501,67 @@
           <div id="wizStep3City" class="hidden">
             <div class="field-row">
               <div class="field" style="flex:1;">
-                <label for="wizCityStyle">City Rendering Palette</label>
-                <select id="wizCityStyle">
-                  <option value="sovereign_atlas">Painted Sovereign Charter (Warm Cobblestone &amp; Harbor)</option>
-                  <option value="autumn_shrine">Autumn Shrine Charter (Crimson Maple &amp; Ochre)</option>
-                  <option value="sunset_harbor">Sunset Harbor Charter (Coral Dusk &amp; Indigo)</option>
-                  <option value="chronicler_vellum">Antique Vellum Town Plan</option>
-                  <option value="draftsman_ink">Architectural Draftsman Blueprint</option>
-                  <option value="obsidian_folio">Night Watch / Lantern-Lit City</option>
-                </select>
+                <label for="wizCityStyle">City Rendering Palette (24 Palettes)</label>
+                <select id="wizCityStyle"></select>
               </div>
               <div class="field" style="flex:1;">
-                <label for="wizCityLayout">City Layout Archetype</label>
-                <select id="wizCityLayout">
-                  <option value="harbor_capital">Walled Harbor Capital &amp; Citadel</option>
-                  <option value="river_citadel">River Crossing Fortress Town</option>
-                  <option value="merchant_port">Merchant Free-Port &amp; Market Wards</option>
-                </select>
+                <label for="wizCityLayout">City Layout Archetype (25 Archetypes)</label>
+                <select id="wizCityLayout"></select>
               </div>
             </div>
           </div>
 
-          <!-- Context C: Dungeon Builder Battlemap Atmosphere -->
+          <!-- Context B2: Village & Hamlet Plan -->
+          <div id="wizStep3Village" class="hidden">
+            <div class="field-row">
+              <div class="field" style="flex:1;">
+                <label for="wizVillageStyle">Village Rendering Palette (24 Palettes)</label>
+                <select id="wizVillageStyle"></select>
+              </div>
+              <div class="field" style="flex:1;">
+                <label for="wizVillageLayout">Village &amp; Hamlet Archetype (20 Archetypes)</label>
+                <select id="wizVillageLayout"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Context C: Dungeon & Planar Realm Battlemap Atmosphere -->
           <div id="wizStep3Dungeon" class="hidden">
             <div class="field-row">
               <div class="field" style="flex:1;">
-                <label for="wizDungeonStyle">Dungeon Lighting &amp; Atmosphere</label>
-                <select id="wizDungeonStyle">
-                  <option value="obsidian_folio">Torchlit Subterranean Crypt (Amber Glow)</option>
-                  <option value="iron_crown">Iron Crown Deep Vault (High Contrast)</option>
-                  <option value="draftsman_ink">Classic Architectural Battlemap</option>
-                </select>
+                <label for="wizDungeonStyle">Dungeon &amp; Planar Atmosphere (12 Styles)</label>
+                <select id="wizDungeonStyle"></select>
               </div>
               <div class="field" style="flex:1;">
-                <label for="wizDungeonLayout">Dungeon Delve Layout (5ft Grid)</label>
-                <select id="wizDungeonLayout">
-                  <option value="crypt_delve">Interconnected Crypt &amp; Arcane Sanctum</option>
-                  <option value="pillared_hall">Grand Pillared Halls &amp; Cisterns</option>
-                  <option value="vault_labyrinth">Labyrinthine Treasury Vault</option>
-                </select>
+                <label for="wizDungeonLayout">Dungeon &amp; Planar Realm Plan (36 Archetypes)</label>
+                <select id="wizDungeonLayout"></select>
               </div>
+            </div>
+            <div class="field-row" style="margin-top:8px;">
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="wizDungeonRooms">Total Rooms</label><strong id="valWizDungeonRooms" class="val-readout">12</strong></div>
+                <input type="range" id="wizDungeonRooms" min="5" max="36" step="1" value="12" />
+              </div>
+              <div class="field" style="flex:1;">
+                <div class="field-row"><label for="wizDungeonPublic">Grand Public Halls</label><strong id="valWizDungeonPublic" class="val-readout">2</strong></div>
+                <input type="range" id="wizDungeonPublic" min="0" max="6" step="1" value="2" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Context D: Architectural Interior Floorplan -->
+          <div id="wizStep3Interior" class="hidden">
+            <div class="field">
+              <label for="wizInteriorLayout">Architectural Interior Blueprint (20 Archetypes)</label>
+              <select id="wizInteriorLayout"></select>
+            </div>
+          </div>
+
+          <!-- Context E: Wilderness Camp / Battlemap -->
+          <div id="wizStep3Camp" class="hidden">
+            <div class="field">
+              <label for="wizCampLayout">Wilderness Camp / Battlemap (20 Archetypes)</label>
+              <select id="wizCampLayout"></select>
             </div>
           </div>
 

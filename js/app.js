@@ -1773,28 +1773,74 @@ function showWizCharlieTip(step = uiState.wizStep) {
 function syncWizStep3Context() {
   const origin = uiState.wizOrigin;
   const isCity = origin === "city";
+  const isVillage = origin === "village";
   const isDungeon = origin === "dungeon";
-  const isWorld = !isCity && !isDungeon;
+  const isInterior = origin === "interior";
+  const isCamp = origin === "camp";
+  const isWorld = !isCity && !isVillage && !isDungeon && !isInterior && !isCamp;
 
   if (el("wizStep3World")) el("wizStep3World").classList.toggle("hidden", !isWorld);
   if (el("wizStep3City")) el("wizStep3City").classList.toggle("hidden", !isCity);
+  if (el("wizStep3Village")) el("wizStep3Village").classList.toggle("hidden", !isVillage);
   if (el("wizStep3Dungeon")) el("wizStep3Dungeon").classList.toggle("hidden", !isDungeon);
+  if (el("wizStep3Interior")) el("wizStep3Interior").classList.toggle("hidden", !isInterior);
+  if (el("wizStep3Camp")) el("wizStep3Camp").classList.toggle("hidden", !isCamp);
 
   const railBtn3 = document.querySelector('.lcars-step-btn[data-step="3"] span:first-child');
   if (isCity) {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • CITY ARCHITECTURE & PLAN";
-    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Configure your walled medieval city's rendering palette, architectural layout, and cultural naming era.";
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • CITY ARCHITECTURE & PLAN (25 ARCHETYPES)";
+    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 24 illuminated palettes and 25 historical & fantasy city layouts (harbors, canals, star-fortresses, ziggurats, fjords & more).";
     if (railBtn3) railBtn3.textContent = "03 • STYLE & CITY";
+  } else if (isVillage) {
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • VILLAGE & HAMLET PLAN (20 ARCHETYPES)";
+    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 24 palettes and 20 rural settlement layouts (creek fords, fishing coves, marsh stilts, vineyards, fjords & palisades).";
+    if (railBtn3) railBtn3.textContent = "03 • STYLE & VILLAGE";
   } else if (isDungeon) {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • DUNGEON DELVE & BATTLEMAP";
-    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Configure your 5ft tactical dungeon's torchlight atmosphere, chamber layout, and cultural naming era.";
-    if (railBtn3) railBtn3.textContent = "03 • STYLE & DUNGEON";
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • DUNGEON & PLANAR REALMS (36 PLANS)";
+    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 36 Dungeon, Nine Infernal Circles, Ethereal/Astral/Fey/Shadow Planes & Deep Cavern layouts, plus Mega-Dungeon room counts (5–36).";
+    if (railBtn3) railBtn3.textContent = "03 • PLANAR & DUNGEON";
+  } else if (isInterior) {
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • ARCHITECTURAL INTERIOR (20 BLUEPRINTS)";
+    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 20 detailed 5ft interior floorplans (taverns, noble manors, arcane academies, 3-deck galleons, Roman thermae & more).";
+    if (railBtn3) railBtn3.textContent = "03 • INTERIOR PLAN";
+  } else if (isCamp) {
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • WILDERNESS CAMP BATTLEMAP (20 PLANS)";
+    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 20 tactical 5ft wilderness encounter battlemaps (clearings, ambush roads, siege camps, oases, fey rings & ash outcrops).";
+    if (railBtn3) railBtn3.textContent = "03 • CAMP BATTLEMAP";
   } else {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • WORLD CARTOGRAPHIC STYLE & TOPOGRAPHY";
-    if (el("wizStep3Desc")) el("wizStep3Desc").innerHTML = "Select your illuminated rendering palette (including <em>World of Wonder</em> painted atlas and <em>Iron Crown</em> high-contrast dark sea) and tectonic landmass archetype.";
+    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • WORLD CARTOGRAPHIC STYLE & TOPOGRAPHY (20 LAYOUTS)";
+    if (el("wizStep3Desc")) el("wizStep3Desc").innerHTML = "Select from 24 illuminated rendering palettes and 20 tectonic landmass archetypes.";
     if (railBtn3) railBtn3.textContent = "03 • STYLE & WORLD";
   }
 }
+
+// v3.8.0: Single-Source-of-Truth Sync — clone all 24 palettes & all 141 archetypes from Studio Worldgen into Startup Wizard!
+(function syncWizardArchetypeDropdowns() {
+  const cloneOptions = (srcId, dstId, defaultVal = null) => {
+    const src = el(srcId), dst = el(dstId);
+    if (!src || !dst) return;
+    dst.innerHTML = src.innerHTML;
+    if (defaultVal !== null && Array.from(dst.options).some((o) => o.value === defaultVal)) {
+      dst.value = defaultVal;
+    }
+  };
+  cloneOptions("themeSelect", "wizTheme", "sovereign_atlas");
+  cloneOptions("themeSelect", "wizCityStyle", "sovereign_atlas");
+  cloneOptions("themeSelect", "wizVillageStyle", "sovereign_atlas");
+  cloneOptions("wgArchetype", "wizArch", "crown_spine");
+  cloneOptions("cityPlanSelect", "wizCityLayout", "random");
+  cloneOptions("villagePlanSelect", "wizVillageLayout", "random");
+  cloneOptions("dungeonPlanSelect", "wizDungeonLayout", "random");
+  cloneOptions("dungeonWallStyleSelect", "wizDungeonStyle", "auto");
+  cloneOptions("interiorPlanSelect", "wizInteriorLayout", "random");
+  cloneOptions("campPlanSelect", "wizCampLayout", "random");
+  if (el("wizDungeonRooms")) {
+    el("wizDungeonRooms").oninput = (e) => { if (el("valWizDungeonRooms")) el("valWizDungeonRooms").textContent = e.target.value; };
+  }
+  if (el("wizDungeonPublic")) {
+    el("wizDungeonPublic").oninput = (e) => { if (el("valWizDungeonPublic")) el("valWizDungeonPublic").textContent = e.target.value; };
+  }
+})();
 
 function setWizStep(step) {
   uiState.wizStep = Math.max(1, Math.min(5, step));
@@ -1974,16 +2020,46 @@ function initStartupWizard() {
         engine.createBlankSlate({ mode: "land", title: (rawTitle || "UNCHARTED REALM").toUpperCase(), subtitle: rawSub });
         setTool("stamp");
       } else if (uiState.wizOrigin === "city") {
-        engine.setTheme(el("wizCityStyle")?.value || "sovereign_atlas");
+        const cTheme = el("wizCityStyle")?.value || "sovereign_atlas";
+        const cPlan = el("wizCityLayout")?.value || "random";
+        engine.setTheme(cTheme);
+        if (el("cityPlanSelect")) el("cityPlanSelect").value = cPlan;
         const cBatch = uiState.wizGazetteer?.mode === "city" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
-        engine.generateCity({ seed: cryptoSeed(), culture, customCityBatch: cBatch });
+        engine.generateCity({ seed: cryptoSeed(), culture, customCityBatch: cBatch, plan: cPlan });
         setActiveCategory("topdown");
         setTool("select");
+      } else if (uiState.wizOrigin === "village") {
+        const vTheme = el("wizVillageStyle")?.value || "sovereign_atlas";
+        const vPlan = el("wizVillageLayout")?.value || "random";
+        engine.setTheme(vTheme);
+        if (el("villagePlanSelect")) el("villagePlanSelect").value = vPlan;
+        engine.generateVillage({ seed: cryptoSeed(), culture, plan: vPlan });
+        setActiveCategory("rural");
+        setTool("select");
       } else if (uiState.wizOrigin === "dungeon") {
-        engine.setTheme(el("wizDungeonStyle")?.value || "obsidian_folio");
+        const dStyle = el("wizDungeonStyle")?.value || "auto";
+        const dPlan = el("wizDungeonLayout")?.value || "random";
+        const dRooms = parseInt(el("wizDungeonRooms")?.value || "12", 10);
+        const dPublic = parseInt(el("wizDungeonPublic")?.value || "2", 10);
+        if (el("dungeonPlanSelect")) el("dungeonPlanSelect").value = dPlan;
+        if (el("dungeonWallStyleSelect")) el("dungeonWallStyleSelect").value = dStyle;
+        if (el("rngDungeonRooms")) { el("rngDungeonRooms").value = String(dRooms); if (el("valDungeonRooms")) el("valDungeonRooms").textContent = String(dRooms); }
+        if (el("rngDungeonPublic")) { el("rngDungeonPublic").value = String(dPublic); if (el("valDungeonPublic")) el("valDungeonPublic").textContent = String(dPublic); }
         const dBatch = uiState.wizGazetteer?.mode === "dungeon" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
-        engine.generateDungeon({ seed: cryptoSeed(), culture, customDungeonBatch: dBatch });
+        engine.generateDungeon({ seed: cryptoSeed(), culture, customDungeonBatch: dBatch, wallStyle: dStyle, plan: dPlan, roomCount: dRooms, publicSpaces: dPublic });
         setActiveCategory("dungeon");
+        setTool("select");
+      } else if (uiState.wizOrigin === "interior") {
+        const iPlan = el("wizInteriorLayout")?.value || "random";
+        if (el("interiorPlanSelect")) el("interiorPlanSelect").value = iPlan;
+        engine.generateInterior({ seed: cryptoSeed(), culture, plan: iPlan });
+        setActiveCategory("tavern");
+        setTool("select");
+      } else if (uiState.wizOrigin === "camp") {
+        const cmpPlan = el("wizCampLayout")?.value || "random";
+        if (el("campPlanSelect")) el("campPlanSelect").value = cmpPlan;
+        engine.generateWildernessCamp({ seed: cryptoSeed(), culture, plan: cmpPlan });
+        setActiveCategory("forests");
         setTool("select");
       } else if (uiState.wizOrigin === "sample") {
         const gaz = uiState.wizGazetteer || new GazetteerForge(cryptoSeed(), culture).generatePreviewBatch(7);

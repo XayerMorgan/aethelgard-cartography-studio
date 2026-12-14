@@ -1831,6 +1831,11 @@ export class CartographyEngine {
       "forest_glade_haven",
       "mining_pit_town",
       "cathedral_precinct",
+      "nordic_fjord_port",
+      "dwarven_mountain_gate",
+      "tiered_ziggurat_city",
+      "cliff_monastery_town",
+      "sunken_canal_citadel",
     ];
     const activePlan = plan && plan !== "random" && ALL_PLANS.includes(plan)
       ? plan
@@ -1964,8 +1969,23 @@ export class CartographyEngine {
           // Flooded deep quarry pit at center encircled by terraced mine town
           const r = Math.hypot((xn - 0.50) * 1.45, (yn - 0.50) * 1.15);
           h = r < 0.14 ? 0.29 : 0.64;
+        } else if (activePlan === "nordic_fjord_port") {
+          // Deep U-shaped glacial fjord inlet cutting from the south into a timber-walled port
+          const fjordX = 0.50 + Math.sin(yn * 4.5 + riverPhase) * 0.05;
+          h = (yn > 0.42 && Math.abs(xn - fjordX) < 0.13) || yn > 0.84 ? 0.26 : 0.64;
+        } else if (activePlan === "dwarven_mountain_gate") {
+          // Great mountain gorge chasm on the north + fortified stone terrace forecourt
+          const gorge = yn < 0.24 && Math.abs(xn - 0.50) > 0.16;
+          h = gorge ? 0.86 : 0.63;
+        } else if (activePlan === "sunken_canal_citadel") {
+          // Concentric twin water-moat rings with 4 cardinal causeways
+          const r = Math.hypot((xn - 0.50) * 1.5, (yn - 0.50) * 1.15);
+          const causeway = Math.abs(xn - 0.50) < 0.045 || Math.abs(yn - 0.50) < 0.045;
+          const moat1 = r > 0.18 && r < 0.23;
+          const moat2 = r > 0.36 && r < 0.42;
+          h = (!causeway && (moat1 || moat2)) ? 0.27 : 0.63;
         } else {
-          // radial_citadel, crossroads_burg, roman_castrum, forest_glade_haven, cathedral_precinct
+          // radial_citadel, crossroads_burg, roman_castrum, forest_glade_haven, cathedral_precinct, tiered_ziggurat_city, cliff_monastery_town
           h = 0.62;
         }
         this.heightmap[gy * gw + gx] = h;
@@ -2788,6 +2808,11 @@ export class CartographyEngine {
       forest_glade_haven: "Sylvan Glade & Starlight Enclave",
       mining_pit_town: "Terraced Quarry-Rim Mining Burg",
       cathedral_precinct: "Cruciform Abbey & Cathedral Precinct",
+      nordic_fjord_port: "Nordic Fjord Longship Port & Timber Burgh",
+      dwarven_mountain_gate: "Mountain-Gate Citadel & Great Stone Forecourt",
+      tiered_ziggurat_city: "Stepped Ziggurat Temple-City & Solar Plaza",
+      cliff_monastery_town: "High-Cliff Monastery & Pilgrim Terrace Town",
+      sunken_canal_citadel: "Twin-Moat Ringed Canal Citadel",
     };
 
     this.mapTitle = cityBatch.title;
