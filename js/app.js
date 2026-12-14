@@ -2109,17 +2109,24 @@ function initControls() {
     el("startupModal").classList.remove("hidden");
   };
 
-  // Instant 1-Click Clear & Start Over (Undoable with Ctrl+Z!)
+  // Protected Clear & Start Over (respects Protected Save Guard vs Instant Mode; Undoable with Ctrl+Z!)
   el("btnQuickClear").onclick = () => {
-    engine.createBlankSlate({
-      mode: "sea",
-      title: "UNCHARTED REALM",
-      subtitle: "Blank Cartographer's Folio",
-    });
-    syncUiFromEngine();
-    engine.fitToViewport();
-    updateHud();
-    setTool("land_raise");
+    const doClear = () => {
+      engine.createBlankSlate({
+        mode: "sea",
+        title: "UNCHARTED REALM",
+        subtitle: "Blank Cartographer's Folio",
+      });
+      syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
+      setTool("land_raise");
+    };
+    if (typeof window.__guardMapSwitch === "function") {
+      window.__guardMapSwitch("a Blank Slate", doClear);
+    } else {
+      doClear();
+    }
   };
 
   el("themeSelect").addEventListener("change", (e) => {
@@ -2250,21 +2257,29 @@ function initControls() {
   };
   if (el("btnModeWorld")) {
     el("btnModeWorld").onclick = () => {
-      el("btnGenerateWorld").click();
-      syncModeButtons();
-      atelierAudio.playSfx("parchment", 250);
+      const run = () => {
+        el("btnGenerateWorld").click();
+        syncModeButtons();
+        atelierAudio.playSfx("parchment", 250);
+      };
+      if (typeof window.__guardMapSwitch === "function") window.__guardMapSwitch("a World Atlas", run);
+      else run();
     };
   }
   if (el("btnModeCity")) {
     el("btnModeCity").onclick = () => {
-      const plan = el("cityPlanSelect")?.value || "random";
-      engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, plan });
-      syncUiFromEngine();
-      engine.fitToViewport();
-      updateHud();
-      syncModeButtons();
-      atelierAudio.playSfx("parchment", 250);
-      atelierAudio.playVoice("realm_ready");
+      const run = () => {
+        const plan = el("cityPlanSelect")?.value || "random";
+        engine.generateCity({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, plan });
+        syncUiFromEngine();
+        engine.fitToViewport();
+        updateHud();
+        syncModeButtons();
+        atelierAudio.playSfx("parchment", 250);
+        atelierAudio.playVoice("realm_ready");
+      };
+      if (typeof window.__guardMapSwitch === "function") window.__guardMapSwitch("a City Map", run);
+      else run();
     };
   }
   if (el("cityPlanSelect")) {
@@ -2274,14 +2289,18 @@ function initControls() {
   }
   if (el("btnModeVillage")) {
     el("btnModeVillage").onclick = () => {
-      const vPlan = el("villagePlanSelect")?.value || "random";
-      engine.generateVillage({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, plan: vPlan });
-      syncUiFromEngine();
-      engine.fitToViewport();
-      updateHud();
-      syncModeButtons();
-      atelierAudio.playSfx("parchment", 250);
-      atelierAudio.playVoice("realm_ready");
+      const run = () => {
+        const vPlan = el("villagePlanSelect")?.value || "random";
+        engine.generateVillage({ seed: cryptoSeed(), culture: el("wgCulture").value, autoPopulate: el("wgAutoPop")?.checked ?? true, plan: vPlan });
+        syncUiFromEngine();
+        engine.fitToViewport();
+        updateHud();
+        syncModeButtons();
+        atelierAudio.playSfx("parchment", 250);
+        atelierAudio.playVoice("realm_ready");
+      };
+      if (typeof window.__guardMapSwitch === "function") window.__guardMapSwitch("a Village Map", run);
+      else run();
     };
   }
   if (el("villagePlanSelect")) {
@@ -2291,36 +2310,44 @@ function initControls() {
   }
   if (el("btnModeDungeon")) {
     el("btnModeDungeon").onclick = () => {
-      const wStyle = el("dungeonWallStyleSelect")?.value || "auto";
-      const dPlan = el("dungeonPlanSelect")?.value || "random";
-      const roomCount = parseInt(el("rngDungeonRooms")?.value || "12", 10);
-      const publicSpaces = parseInt(el("rngDungeonPublic")?.value || "2", 10);
-      engine.generateDungeon({
-        seed: cryptoSeed(),
-        culture: el("wgCulture").value,
-        autoPopulate: el("wgAutoPop")?.checked ?? true,
-        wallStyle: wStyle,
-        plan: dPlan,
-        roomCount,
-        publicSpaces,
-      });
-      syncUiFromEngine();
-      engine.fitToViewport();
-      updateHud();
-      syncModeButtons();
-      atelierAudio.playSfx("parchment", 250);
-      atelierAudio.playVoice("realm_ready");
+      const run = () => {
+        const wStyle = el("dungeonWallStyleSelect")?.value || "auto";
+        const dPlan = el("dungeonPlanSelect")?.value || "random";
+        const roomCount = parseInt(el("rngDungeonRooms")?.value || "12", 10);
+        const publicSpaces = parseInt(el("rngDungeonPublic")?.value || "2", 10);
+        engine.generateDungeon({
+          seed: cryptoSeed(),
+          culture: el("wgCulture").value,
+          autoPopulate: el("wgAutoPop")?.checked ?? true,
+          wallStyle: wStyle,
+          plan: dPlan,
+          roomCount,
+          publicSpaces,
+        });
+        syncUiFromEngine();
+        engine.fitToViewport();
+        updateHud();
+        syncModeButtons();
+        atelierAudio.playSfx("parchment", 250);
+        atelierAudio.playVoice("realm_ready");
+      };
+      if (typeof window.__guardMapSwitch === "function") window.__guardMapSwitch("a Dungeon / Planar Map", run);
+      else run();
     };
   }
   if (el("btnModeInterior")) {
     el("btnModeInterior").onclick = () => {
-      const iPlan = el("interiorPlanSelect")?.value || "random";
-      engine.generateInterior({ seed: cryptoSeed(), culture: el("wgCulture").value, plan: iPlan });
-      syncUiFromEngine();
-      engine.fitToViewport();
-      updateHud();
-      syncModeButtons();
-      atelierAudio.playSfx("parchment", 250);
+      const run = () => {
+        const iPlan = el("interiorPlanSelect")?.value || "random";
+        engine.generateInterior({ seed: cryptoSeed(), culture: el("wgCulture").value, plan: iPlan });
+        syncUiFromEngine();
+        engine.fitToViewport();
+        updateHud();
+        syncModeButtons();
+        atelierAudio.playSfx("parchment", 250);
+      };
+      if (typeof window.__guardMapSwitch === "function") window.__guardMapSwitch("an Interior Floorplan", run);
+      else run();
     };
   }
   if (el("interiorPlanSelect")) {
@@ -2330,13 +2357,17 @@ function initControls() {
   }
   if (el("btnModeCamp")) {
     el("btnModeCamp").onclick = () => {
-      const cPlan = el("campPlanSelect")?.value || "random";
-      engine.generateWildernessCamp({ seed: cryptoSeed(), culture: el("wgCulture").value, plan: cPlan });
-      syncUiFromEngine();
-      engine.fitToViewport();
-      updateHud();
-      syncModeButtons();
-      atelierAudio.playSfx("parchment", 250);
+      const run = () => {
+        const cPlan = el("campPlanSelect")?.value || "random";
+        engine.generateWildernessCamp({ seed: cryptoSeed(), culture: el("wgCulture").value, plan: cPlan });
+        syncUiFromEngine();
+        engine.fitToViewport();
+        updateHud();
+        syncModeButtons();
+        atelierAudio.playSfx("parchment", 250);
+      };
+      if (typeof window.__guardMapSwitch === "function") window.__guardMapSwitch("a Wilderness Camp", run);
+      else run();
     };
   }
   if (el("campPlanSelect")) {
@@ -3512,6 +3543,7 @@ function syncUiFromEngine() {
   refreshInspector();
   window.__refreshAuditPanel?.();
   if (typeof window.__renderGroupList === "function") window.__renderGroupList();
+  if (typeof window.__syncActiveFolioTab === "function") window.__syncActiveFolioTab();
 }
 
 function applyStudioModeContext(mode) {
@@ -3774,6 +3806,223 @@ function showHudToast(msg) {
   if (el("t3dExpHeightmap")) el("t3dExpHeightmap").onclick = () => { exportHeightmapPNG(engine); atelierAudio.playSfx("chime", 240); };
   if (el("t3dExpBlender")) el("t3dExpBlender").onclick = () => { exportBlenderScript(engine); atelierAudio.playSfx("chime", 240); };
   if (el("t3dExpUnity")) el("t3dExpUnity").onclick = () => { exportUnityTerrainScript(engine, { elevationScale: viewer?.elevationScale || 1.35 }); atelierAudio.playSfx("chime", 240); };
+})();
+
+// v3.10.0: Multi-Map Folio Tab Manager & Protected Save Guard (Protected vs Instant Mode)
+(function initFolioTabsAndGuard() {
+  const tabListEl = el("folioTabList");
+  const addTabBtn = el("btnNewFolioTab");
+  const guardBarBtn = el("btnBarGuardMode");
+  const guardStudioBtn = el("btnStudioGuardMode");
+  const guardModal = el("switchGuardModal");
+  if (!tabListEl || !guardModal) return;
+
+  const MODE_ICONS = {
+    world: "🌍",
+    city: "🏰",
+    village: "🏡",
+    dungeon: "🗝",
+    interior: "🏛",
+    camp: "⛺",
+  };
+
+  let guardMode = "protected";
+  try {
+    const saved = localStorage.getItem("aethelgard_switch_guard");
+    if (saved === "instant" || saved === "protected") guardMode = saved;
+  } catch { /* ignore */ }
+
+  let tabs = [{ id: "tab_1", title: engine.mapTitle || "UNCHARTED REALM", mode: engine.studioMode || "world", json: null }];
+  let activeTabId = "tab_1";
+  let pendingAction = null;
+
+  const syncGuardPills = () => {
+    const isProt = guardMode === "protected";
+    [guardBarBtn, guardStudioBtn].forEach((b) => {
+      if (!b) return;
+      b.classList.toggle("protected", isProt);
+      b.classList.toggle("instant", !isProt);
+      b.textContent = isProt
+        ? (b === guardStudioBtn ? "🛡 Protected Save" : "🛡 Protected")
+        : (b === guardStudioBtn ? "⚡ Instant Mode" : "⚡ Instant");
+    });
+  };
+  const setGuardMode = (m) => {
+    guardMode = m === "instant" ? "instant" : "protected";
+    try { localStorage.setItem("aethelgard_switch_guard", guardMode); } catch { /* ignore */ }
+    syncGuardPills();
+    showHudToast(guardMode === "protected" ? "Protected Save ON — prompts before replacing a map." : "Instant Mode ON — switching Studio modes replaces immediately.");
+  };
+  [guardBarBtn, guardStudioBtn].forEach((b) => {
+    if (b) b.onclick = () => setGuardMode(guardMode === "protected" ? "instant" : "protected");
+  });
+
+  const snapshotActiveTab = () => {
+    const cur = tabs.find((t) => t.id === activeTabId);
+    if (!cur) return;
+    cur.title = engine.mapTitle || "UNTITLED FOLIO";
+    cur.mode = engine.studioMode || "world";
+    try { cur.json = engine.toProjectJSON(); } catch { /* ignore */ }
+  };
+
+  const renderTabs = () => {
+    tabListEl.innerHTML = "";
+    tabs.forEach((t) => {
+      const btn = document.createElement("div");
+      btn.className = `folio-tab${t.id === activeTabId ? " active" : ""}`;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", t.id === activeTabId ? "true" : "false");
+      btn.tabIndex = t.id === activeTabId ? 0 : -1;
+      const icon = MODE_ICONS[t.mode] || "🗺";
+      btn.innerHTML = `<span class="folio-tab-title">${icon} ${t.title}</span>${tabs.length > 1 ? `<button class="folio-tab-close" type="button" title="Close tab" aria-label="Close ${t.title}">×</button>` : ""}`;
+      btn.onclick = (e) => {
+        if (e.target.closest(".folio-tab-close")) return;
+        switchToTab(t.id);
+      };
+      const closeX = btn.querySelector(".folio-tab-close");
+      if (closeX) {
+        closeX.onclick = (e) => {
+          e.stopPropagation();
+          closeTab(t.id);
+        };
+      }
+      tabListEl.appendChild(btn);
+    });
+  };
+
+  const switchToTab = (id) => {
+    if (id === activeTabId) return;
+    snapshotActiveTab();
+    const target = tabs.find((t) => t.id === id);
+    if (!target) return;
+    activeTabId = id;
+    if (target.json) {
+      engine.loadProjectJSON(target.json);
+      syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
+    }
+    renderTabs();
+  };
+
+  const createNewTabAndSwitch = (initialTitle = "NEW FOLIO") => {
+    snapshotActiveTab();
+    const newId = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    tabs.push({ id: newId, title: initialTitle, mode: "world", json: null });
+    activeTabId = newId;
+    renderTabs();
+    return newId;
+  };
+
+  const closeTab = (id) => {
+    if (tabs.length <= 1) return;
+    const idx = tabs.findIndex((t) => t.id === id);
+    if (idx < 0) return;
+    const wasActive = id === activeTabId;
+    tabs.splice(idx, 1);
+    if (wasActive) {
+      const nextTab = tabs[Math.max(0, idx - 1)];
+      activeTabId = nextTab.id;
+      if (nextTab.json) {
+        engine.loadProjectJSON(nextTab.json);
+        syncUiFromEngine();
+        engine.fitToViewport();
+        updateHud();
+      }
+    }
+    renderTabs();
+  };
+
+  if (addTabBtn) {
+    addTabBtn.onclick = () => {
+      createNewTabAndSwitch("UNCHARTED REALM");
+      engine.createBlankSlate({ mode: "sea", title: "UNCHARTED REALM", subtitle: "Blank Cartographer's Folio" });
+      syncUiFromEngine();
+      engine.fitToViewport();
+      updateHud();
+      renderTabs();
+      showHudToast("Opened a fresh map tab — your previous map is safely preserved.");
+    };
+  }
+
+  const hasMeaningfulWork = () =>
+    (engine.stamps && engine.stamps.length > 0) ||
+    (engine.splines && engine.splines.length > 0) ||
+    (engine.labels && engine.labels.length > 1) ||
+    engine.studioMode === "dungeon" ||
+    engine.studioMode === "interior";
+
+  const closeGuardModal = () => {
+    guardModal.classList.add("hidden");
+    pendingAction = null;
+    if (el("chkGuardInstant")) el("chkGuardInstant").checked = false;
+  };
+
+  const applyInstantCheckboxIfChecked = () => {
+    if (el("chkGuardInstant")?.checked) setGuardMode("instant");
+  };
+
+  window.__guardMapSwitch = (targetLabel, actionFn) => {
+    if (guardMode === "instant" || !hasMeaningfulWork()) {
+      actionFn();
+      snapshotActiveTab();
+      renderTabs();
+      return;
+    }
+    pendingAction = actionFn;
+    if (el("guardModalDesc")) {
+      el("guardModalDesc").textContent = `You are about to build ${targetLabel}. Your current map "${engine.mapTitle || "Untitled Folio"}" has unsaved work.`;
+    }
+    guardModal.classList.remove("hidden");
+  };
+
+  window.__syncActiveFolioTab = () => {
+    const cur = tabs.find((t) => t.id === activeTabId);
+    if (cur) {
+      cur.title = engine.mapTitle || "UNTITLED FOLIO";
+      cur.mode = engine.studioMode || "world";
+      renderTabs();
+    }
+  };
+
+  if (el("btnGuardNewTab")) {
+    el("btnGuardNewTab").onclick = () => {
+      const fn = pendingAction;
+      applyInstantCheckboxIfChecked();
+      closeGuardModal();
+      createNewTabAndSwitch("NEW FOLIO");
+      if (fn) fn();
+      snapshotActiveTab();
+      renderTabs();
+    };
+  }
+  if (el("btnGuardSaveReplace")) {
+    el("btnGuardSaveReplace").onclick = () => {
+      const fn = pendingAction;
+      applyInstantCheckboxIfChecked();
+      closeGuardModal();
+      el("btnSaveJson")?.click();
+      if (fn) fn();
+      snapshotActiveTab();
+      renderTabs();
+    };
+  }
+  if (el("btnGuardReplace")) {
+    el("btnGuardReplace").onclick = () => {
+      const fn = pendingAction;
+      applyInstantCheckboxIfChecked();
+      closeGuardModal();
+      if (fn) fn();
+      snapshotActiveTab();
+      renderTabs();
+    };
+  }
+  if (el("btnGuardCancel")) el("btnGuardCancel").onclick = closeGuardModal;
+  if (el("btnGuardCloseX")) el("btnGuardCloseX").onclick = closeGuardModal;
+  guardModal.addEventListener("click", (e) => { if (e.target === guardModal) closeGuardModal(); });
+
+  syncGuardPills();
+  renderTabs();
 })();
 
 engine.createBlankSlate({

@@ -2335,3 +2335,137 @@ kbd {
     overflow-y: auto;
   }
 }
+
+/* v3.10.0: Multi-Map Folio Tab Bar & Protected Save Guard Pill */
+.folio-tabs-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--bg-1) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.folio-tab-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.folio-tab-list::-webkit-scrollbar {
+  display: none;
+}
+
+.folio-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 210px;
+  height: 26px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.folio-tab:hover {
+  background: var(--bg-3);
+  color: var(--text);
+}
+
+.folio-tab.active {
+  background: var(--brass-wash);
+  color: var(--brass-300);
+  border-color: var(--brass-dim);
+  box-shadow: var(--hl);
+}
+
+.folio-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folio-tab-close {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.folio-tab-close:hover {
+  opacity: 1;
+  background: rgba(217, 91, 76, 0.25);
+  color: #ffb0a6;
+}
+
+.folio-tab-add {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--r-2);
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.folio-tab-add:hover {
+  background: var(--bg-3);
+  color: var(--brass-300);
+  border-color: var(--brass-dim);
+}
+
+.guard-mode-pill {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-3);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.guard-mode-pill.protected {
+  background: rgba(88, 166, 101, 0.16);
+  border-color: var(--emerald);
+  color: #9ee8b2;
+}
+
+.guard-mode-pill.instant {
+  background: rgba(228, 190, 106, 0.14);
+  border-color: var(--brass-dim);
+  color: var(--brass-300);
+}

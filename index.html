@@ -388,7 +388,10 @@
       <!-- TAB: WORLDGEN / BUILDERS -->
       <div class="panel-body hidden" id="left-worldgen" role="tabpanel" aria-labelledby="tabLeftWorldgen">
         <div class="section-card">
-          <div class="section-title"><span>Studio Mode Builders</span></div>
+          <div class="section-title">
+            <span>Studio Mode Builders</span>
+            <button class="guard-mode-pill protected" id="btnStudioGuardMode" type="button" title="Protected Save prompts before replacing your map (or lets you open in a New Tab). Click to switch between Protected and Instant.">🛡 Protected Save</button>
+          </div>
           <div class="preset-pills" id="studioModeBtns" style="flex-wrap:wrap;gap:5px;">
             <button class="preset-pill active" id="btnModeWorld" title="Generate Continental World Atlas">🌍 World</button>
             <button class="preset-pill" id="btnModeCity" title="Generate Walled Medieval City & Harbor">🏰 City</button>
@@ -686,6 +689,12 @@
 
     <!-- 3. CENTER VIEWPORT -->
     <section class="viewport">
+      <!-- v3.10.0: Multi-Map Folio Tab Bar + Protected Save Toggle -->
+      <div class="folio-tabs-bar" id="folioTabsBar" role="tablist" aria-label="Open map folios">
+        <div class="folio-tab-list" id="folioTabList"></div>
+        <button class="folio-tab-add" id="btnNewFolioTab" type="button" title="Open a new blank map tab without losing your current map">+ New Tab</button>
+        <button class="guard-mode-pill protected" id="btnBarGuardMode" type="button" title="Toggle Protected Save prompt vs Instant replace when switching Studio modes">🛡 Protected</button>
+      </div>
       <button class="dock-toggle" id="btnDockLeft" aria-label="Hide stencil panel" aria-expanded="true">«</button>
       <button class="dock-toggle" id="btnDockRight" aria-label="Hide inspector panel" aria-expanded="true">»</button>
       <canvas id="mapCanvas"></canvas>
@@ -1771,6 +1780,40 @@
             </div>
           </div>
         </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3.10.0: Protected Save Guard Modal (prevents accidental loss when switching Studio modes or clearing) -->
+  <div class="modal-backdrop hidden" id="switchGuardModal" role="dialog" aria-modal="true" aria-labelledby="guardModalTitle">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <div>
+          <h2 id="guardModalTitle">Protect Your Current Map?</h2>
+          <p class="modal-sub" id="guardModalDesc">Your current map has unsaved work. How would you like to proceed?</p>
+        </div>
+        <button class="btn btn-sm" id="btnGuardCloseX" type="button" aria-label="Cancel">✕</button>
+      </div>
+      <div style="padding:16px 20px;display:grid;gap:10px;">
+        <button class="btn gbtn-gold" id="btnGuardNewTab" type="button" style="padding:11px 14px;text-align:left;">
+          <strong>➕ Open in a New Tab &amp; Build</strong><br />
+          <span style="font-size:12px;opacity:0.86;">Keeps your current map intact in its own tab and builds the new map beside it.</span>
+        </button>
+        <button class="btn" id="btnGuardSaveReplace" type="button" style="padding:10px 14px;text-align:left;">
+          <strong>💾 Save Project (.fmap.json) First, Then Replace</strong><br />
+          <span style="font-size:12px;color:var(--muted);">Downloads a lossless backup of your current map before building the new one.</span>
+        </button>
+        <button class="btn" id="btnGuardReplace" type="button" style="padding:10px 14px;text-align:left;">
+          <strong>⚡ Replace Current Tab</strong><br />
+          <span style="font-size:12px;color:var(--muted);">Overwrites this tab immediately (still undoable with Ctrl+Z).</span>
+        </button>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:8px;border-top:1px solid var(--line);">
+          <label class="toggle-row" style="gap:8px;margin:0;font-size:12px;">
+            <input type="checkbox" id="chkGuardInstant" />
+            <span>Switch to <strong>Instant Mode</strong> (don't ask next time)</span>
+          </label>
+          <button class="btn btn-sm" id="btnGuardCancel" type="button">Cancel</button>
+        </div>
       </div>
     </div>
   </div>

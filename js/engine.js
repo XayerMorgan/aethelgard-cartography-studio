@@ -6632,18 +6632,28 @@ export class CartographyEngine {
 
   toProjectJSON() {
     return JSON.stringify({
-      version: 1,
+      version: 2,
       appVersion: APP_VERSION,
       app: "Aethelgard Cartography Studio",
+      studioMode: this.studioMode || "world",
       themeId: this.themeId,
       seed: this.seed,
+      culture: this.culture || "mixed",
       archetype: this.archetype,
+      cityPlan: this.cityPlan || "random",
+      villagePlan: this.villagePlan || "random",
+      dungeonPlan: this.dungeonPlan || "random",
+      dungeonWallStyle: this.dungeonWallStyle || "dark_vtt",
+      dungeonMeta: this.dungeonMeta || null,
+      interiorPlan: this.interiorPlan || "random",
+      campPlan: this.campPlan || "random",
       seaLevel: this.seaLevel,
       mapTitle: this.mapTitle,
       mapSubtitle: this.mapSubtitle,
       settings: this.settings,
       heightmap: Array.from(this.heightmap),
       biomeDataUrl: this.biomeCanvas.toDataURL("image/png"),
+      modeOverlayDataUrl: this.studioMode !== "world" ? this.modeOverlayCanvas.toDataURL("image/png") : null,
       stamps: this.stamps,
       splines: this.splines,
       labels: this.labels,
@@ -6655,9 +6665,18 @@ export class CartographyEngine {
 
   loadProjectJSON(jsonStr) {
     const data = JSON.parse(jsonStr);
+    this.studioMode = data.studioMode || "world";
     this.themeId = data.themeId || "sovereign_atlas";
     this.seed = data.seed || 4207;
+    if (data.culture) this.culture = data.culture;
     this.archetype = data.archetype || "crown_spine";
+    if (data.cityPlan) this.cityPlan = data.cityPlan;
+    if (data.villagePlan) this.villagePlan = data.villagePlan;
+    if (data.dungeonPlan) this.dungeonPlan = data.dungeonPlan;
+    if (data.dungeonWallStyle) this.dungeonWallStyle = data.dungeonWallStyle;
+    this.dungeonMeta = data.dungeonMeta || null;
+    if (data.interiorPlan) this.interiorPlan = data.interiorPlan;
+    if (data.campPlan) this.campPlan = data.campPlan;
     this.seaLevel = data.seaLevel ?? 0.46;
     this.mapTitle = data.mapTitle || "UNTITLED REALM";
     this.mapSubtitle = data.mapSubtitle || "";
@@ -6670,10 +6689,23 @@ export class CartographyEngine {
     this.labels = data.labels || [];
     this.plots = data.plots || [];
     if (Array.isArray(data.groups) && data.groups.length) this.groups = data.groups;
-    if (Array.isArray(data.dungeonFeatures)) this.dungeonFeatures = data.dungeonFeatures;
+    this.dungeonFeatures = Array.isArray(data.dungeonFeatures) ? data.dungeonFeatures : [];
     clearStampCache();
     this.dirtyParchment = true;
     this.dirtyTerrain = true;
+
+    this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
+    if (this.studioMode === "dungeon" && this.dungeonMeta) {
+      this.renderDungeonArchitecture();
+    } else if (data.modeOverlayDataUrl) {
+      const ovImg = new Image();
+      ovImg.onload = () => {
+        this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
+        this.modeOverlayCtx.drawImage(ovImg, 0, 0);
+        this.render();
+      };
+      ovImg.src = data.modeOverlayDataUrl;
+    }
 
     if (data.biomeDataUrl) {
       const img = new Image();
