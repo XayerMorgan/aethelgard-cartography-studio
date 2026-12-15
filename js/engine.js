@@ -2131,39 +2131,8 @@ export class CartographyEngine {
       octx.fill();
     }
 
-    // Fine Hedgerow Farmland Line-Art outside city walls (CC3+ / Canvas of Kings style — zero flat boxes!)
-    octx.save();
-    octx.strokeStyle = this.theme.id === "obsidian_folio" ? "rgba(182,164,126,0.24)" : "rgba(128,108,74,0.34)";
-    for (let i = 0; i < 8; i++) {
-      const fx = rng.range(95, this.mapW - 140);
-      const fy = rng.range(115, this.mapH - 125);
-      if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
-      const fw = rng.range(85, 145);
-      const fh = rng.range(60, 105);
-      const ang = rng.range(-0.45, 0.45);
-      octx.save();
-      octx.translate(fx, fy);
-      octx.rotate(ang);
-      octx.lineWidth = 1.4;
-      octx.beginPath();
-      octx.moveTo(-fw * 0.48, -fh * 0.42);
-      octx.lineTo(fw * 0.46, -fh * 0.48);
-      octx.lineTo(fw * 0.50, fh * 0.44);
-      octx.lineTo(-fw * 0.44, fh * 0.48);
-      octx.closePath();
-      octx.stroke();
-      // Subtle plowed furrow hatching inside the hedgerow field
-      octx.lineWidth = 0.7;
-      octx.globalAlpha = 0.48;
-      for (let py = -fh * 0.36; py < fh * 0.38; py += 7) {
-        octx.beginPath();
-        octx.moveTo(-fw * 0.40, py);
-        octx.lineTo(fw * 0.42, py + rng.range(-1.5, 1.5));
-        octx.stroke();
-      }
-      octx.restore();
-    }
-    octx.restore();
+    // v3.11.0: Removed uneditable baked wireframe farm boxes for aesthetic purity —
+    // all farms/fields are placed as selectable, deletable painted stamps!
 
     // Draw warm cobblestone urban ground inside the curtain wall
     octx.fillStyle = this.theme.id === "obsidian_folio" ? "rgba(74, 68, 58, 0.88)" : "rgba(216, 200, 168, 0.88)";
@@ -4236,43 +4205,17 @@ export class CartographyEngine {
       octx.fill();
     }
 
-    // Fine Hedgerow Farmland Line-Art outside city walls (CC3+ / Canvas of Kings style — zero flat boxes!)
-    octx.save();
-    octx.strokeStyle = this.theme.id === "obsidian_folio" ? "rgba(182,164,126,0.24)" : "rgba(128,108,74,0.34)";
-    for (let i = 0; i < 8; i++) {
-      const fx = rng.range(95, this.mapW - 140);
-      const fy = rng.range(115, this.mapH - 125);
-      if (this.sampleHeight(fx, fy) <= this.seaLevel + 0.04) continue;
-      const fw = rng.range(85, 145);
-      const fh = rng.range(60, 105);
-      const ang = rng.range(-0.45, 0.45);
-      octx.save();
-      octx.translate(fx, fy);
-      octx.rotate(ang);
-      octx.lineWidth = 1.4;
-      octx.beginPath();
-      octx.moveTo(-fw * 0.48, -fh * 0.42);
-      octx.lineTo(fw * 0.46, -fh * 0.48);
-      octx.lineTo(fw * 0.50, fh * 0.44);
-      octx.lineTo(-fw * 0.44, fh * 0.48);
-      octx.closePath();
-      octx.stroke();
-      // Subtle plowed furrow hatching inside the hedgerow field
-      octx.lineWidth = 0.7;
-      octx.globalAlpha = 0.48;
-      for (let py = -fh * 0.36; py < fh * 0.38; py += 7) {
-        octx.beginPath();
-        octx.moveTo(-fw * 0.40, py);
-        octx.lineTo(fw * 0.42, py + rng.range(-1.5, 1.5));
-        octx.stroke();
-      }
-      octx.restore();
-    }
-    octx.restore();
+    // v3.11.0: Removed uneditable baked wireframe farm boxes for aesthetic purity —
+    // all farms/fields are placed as selectable, deletable painted stamps!
 
-    // Plan-specific anchor center, creek/roads & bridges
+    // Plan-specific anchor center, creek/roads & editable bridges
     let gx = this.mapW * rng.range(0.38, 0.62);
     let gy = this.mapH * rng.range(0.40, 0.58);
+    const hasCarvedRiver = ["river_ferry", "bridge_toll_hamlet", "lumber_mill"].includes(activePlan);
+    if (hasCarvedRiver) {
+      // Keep village center cleanly on the dry east or west bank (never straddling the water!)
+      gx = rng.next() > 0.5 ? this.mapW * rng.range(0.64, 0.72) : this.mapW * rng.range(0.28, 0.36);
+    }
     if (isCoastal) {
       if (coveEdge === "south") { gx = this.mapW * rng.range(0.42, 0.58); gy = this.mapH * 0.44; }
       else if (coveEdge === "west") { gx = this.mapW * 0.58; gy = this.mapH * rng.range(0.40, 0.58); }
@@ -4290,30 +4233,31 @@ export class CartographyEngine {
 
     const roadPts = [];
     if (activePlan === "creek_ford" || activePlan === "river_ferry" || activePlan === "bridge_toll_hamlet" || activePlan === "lumber_mill" || activePlan === "marsh_stilt" || activePlan === "island_causeway") {
-      // Winding creek on randomized side (East or West of village green)
-      const creekOnEast = rng.next() > 0.5;
-      const creekX = creekOnEast ? gx + rng.range(160, 240) : gx - rng.range(160, 240);
-      const creekPts = [];
-      for (let y = 20; y <= this.mapH - 20; y += 65) {
-        creekPts.push({ x: creekX + Math.sin(y * 0.008 + this.seed) * rng.range(45, 75), y });
+      // Only add a spline creek if the terrain heightmap didn't already carve a full river
+      let brX = this.mapW * (0.50 + Math.sin((gy / this.mapH) * 5.5 + covePhase) * 0.06);
+      if (!hasCarvedRiver) {
+        const creekOnEast = rng.next() > 0.5;
+        const creekX = creekOnEast ? gx + rng.range(160, 240) : gx - rng.range(160, 240);
+        const creekPts = [];
+        for (let y = 20; y <= this.mapH - 20; y += 65) {
+          creekPts.push({ x: creekX + Math.sin(y * 0.008 + this.seed) * rng.range(45, 75), y });
+        }
+        this.splines.push({ id: "vil_creek", type: "river", points: creekPts, width: 7.4 });
+        brX = creekX + Math.sin(gy * 0.008 + this.seed) * 55;
       }
-      this.splines.push({ id: "vil_creek", type: "river", points: creekPts, width: 6.8 });
 
-      // Crossroads green + dirt lanes + timber bridge
-      octx.fillStyle = "rgba(182, 162, 122, 0.72)";
-      octx.beginPath(); octx.ellipse(gx, gy, rng.range(52, 72), rng.range(38, 52), rng.range(-0.3, 0.3), 0, Math.PI * 2); octx.fill();
-      octx.strokeStyle = "rgba(86, 68, 44, 0.42)"; octx.lineWidth = 1.8; octx.stroke();
-
-      const brX = creekX + Math.sin(gy * 0.008 + this.seed) * 55;
-      octx.fillStyle = "#8C633E"; octx.strokeStyle = "#2A1E12"; octx.lineWidth = 1.8;
-      octx.fillRect(brX - 24, gy - 10, 48, 22); octx.strokeRect(brX - 24, gy - 10, 48, 22);
+      // Place a real, selectable, deletable painted bridge stamp centered on the river crossing (zero baked ovals or boxes!)
+      const bridgeDef = STAMP_BY_ID["rur_stone_bridge"] || STAMP_BY_ID["dgn_bridge_plank"];
+      if (bridgeDef) {
+        this.stamps.push({ id: `vil_bridge_${this.seed}`, stampId: bridgeDef.id, x: brX, y: gy, scale: 0.42, rotation: 0, flipX: false, opacity: 1 });
+      }
 
       [
-        [{ x: 60, y: gy + rng.range(-90, 90) }, { x: gx - 160, y: gy + rng.range(-25, 25) }, { x: gx, y: gy }],
-        [{ x: gx, y: gy }, { x: brX, y: gy }, { x: this.mapW - 60, y: gy + rng.range(-90, 90) }],
-        [{ x: gx + rng.range(-80, 80), y: 60 }, { x: gx + rng.range(-25, 25), y: gy - 140 }, { x: gx, y: gy }],
-        [{ x: gx, y: gy }, { x: gx + rng.range(-25, 25), y: gy + 150 }, { x: gx + rng.range(-90, 90), y: this.mapH - 60 }],
-      ].forEach((pts, i) => this.splines.push({ id: `vil_rd_${i}`, type: "road", points: pts, width: 3.0 }));
+        [{ x: 60, y: gy + rng.range(-70, 70) }, { x: brX, y: gy }, { x: gx, y: gy }],
+        [{ x: gx, y: gy }, { x: this.mapW - 60, y: gy + rng.range(-70, 70) }],
+        [{ x: gx + rng.range(-70, 70), y: 60 }, { x: gx + rng.range(-25, 25), y: gy - 140 }, { x: gx, y: gy }],
+        [{ x: gx, y: gy }, { x: gx + rng.range(-25, 25), y: gy + 150 }, { x: gx + rng.range(-70, 70), y: this.mapH - 60 }],
+      ].forEach((pts, i) => this.splines.push({ id: `vil_rd_${i}`, type: "road", points: pts, width: 5.5 }));
     } else if (activePlan === "linear_ribbon") {
       // Sweeping S-curved King's Road across the map — buildings hug both sides!
       const diag = rng.range(-220, 220);
@@ -4324,16 +4268,13 @@ export class CartographyEngine {
         const ry = this.mapH * 0.5 + (u - 0.5) * diag + Math.sin(u * Math.PI * 2 + covePhase) * amp;
         roadPts.push({ x: rx, y: ry });
       }
-      this.splines.push({ id: "vil_ribbon_rd", type: "road", points: roadPts, width: 3.8 });
+      this.splines.push({ id: "vil_ribbon_rd", type: "road", points: roadPts, width: 6.4 });
       // Side spur lane
       const mid = roadPts[5];
-      this.splines.push({ id: "vil_spur", type: "road", points: [mid, { x: mid.x + rng.range(-60, 60), y: mid.y > this.mapH * 0.5 ? 70 : this.mapH - 70 }], width: 2.6 });
+      this.splines.push({ id: "vil_spur", type: "road", points: [mid, { x: mid.x + rng.range(-60, 60), y: mid.y > this.mapH * 0.5 ? 70 : this.mapH - 70 }], width: 4.8 });
       gx = mid.x; gy = mid.y;
     } else if (activePlan === "hilltop_green" || activePlan === "abbey_grange" || activePlan === "vineyard_terrace" || activePlan === "orchard_crossroads" || activePlan === "border_palisade" || activePlan === "desert_oasis_hamlet" || activePlan === "alpine_chalet" || activePlan === "peat_moor_croft" || activePlan === "charcoal_glade" || activePlan === "quarry_hamlet") {
-      // Classic circular village green with 5 radial country lanes
-      octx.fillStyle = "rgba(182, 162, 122, 0.75)";
-      octx.beginPath(); octx.arc(gx, gy, rng.range(64, 86), 0, Math.PI * 2); octx.fill();
-      octx.strokeStyle = "rgba(86, 68, 44, 0.45)"; octx.lineWidth = 2; octx.stroke();
+      // Radial country lanes converging cleanly on the village crossroads (zero baked beige circles!)
       const numLanes = rng.int(4, 6);
       for (let i = 0; i < numLanes; i++) {
         const ang = (i / numLanes) * Math.PI * 2 + rng.range(-0.18, 0.18);
@@ -4341,13 +4282,13 @@ export class CartographyEngine {
         const my = gy + Math.sin(ang) * 180 + rng.range(-30, 30);
         const ex = Math.max(55, Math.min(this.mapW - 55, gx + Math.cos(ang) * 680));
         const ey = Math.max(55, Math.min(this.mapH - 55, gy + Math.sin(ang) * 460));
-        this.splines.push({ id: `vil_rad_${i}`, type: "road", points: [{ x: gx, y: gy }, { x: mx, y: my }, { x: ex, y: ey }], width: 2.8 });
+        this.splines.push({ id: `vil_rad_${i}`, type: "road", points: [{ x: gx, y: gy }, { x: mx, y: my }, { x: ex, y: ey }], width: 5.2 });
       }
     } else {
       // coastal_fishing: dirt road curving into cove + wooden fishing piers
       const inlandX = coveEdge === "west" ? this.mapW - 70 : coveEdge === "east" ? 70 : gx + rng.range(-120, 120);
       const inlandY = coveEdge === "south" ? 70 : gy + rng.range(-90, 90);
-      this.splines.push({ id: "vil_cove_rd", type: "road", points: [{ x: inlandX, y: inlandY }, { x: gx, y: gy }], width: 3.2 });
+      this.splines.push({ id: "vil_cove_rd", type: "road", points: [{ x: inlandX, y: inlandY }, { x: gx, y: gy }], width: 5.5 });
       octx.fillStyle = "#7D5B3B"; octx.strokeStyle = "#2A1E12"; octx.lineWidth = 1.4;
       for (let i = 0; i < 3; i++) {
         const off = (i - 1) * 95;
@@ -5732,20 +5673,37 @@ export class CartographyEngine {
         ctx.lineTo(last.x, last.y);
 
         if (sp.type === "road") {
-          ctx.strokeStyle = theme.roadColor;
-          ctx.lineWidth = sp.width || 2.2;
-          ctx.setLineDash([7, 5]);
+          // v3.11.0: Painterly 4-pass cartographic dirt/cobblestone road (NO crude dashes!)
+          const rw = Math.max(3.6, sp.width || 5.2);
+          ctx.setLineDash([]);
+          // Pass 1: Soft outer earthen verge shadow
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(0,0,0,0.42)" : "rgba(68,52,32,0.22)";
+          ctx.lineWidth = rw + 5.2;
+          ctx.stroke();
+          // Pass 2: Hand-inked roadside verge edges
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(214,181,110,0.44)" : "rgba(74,56,36,0.58)";
+          ctx.lineWidth = rw + 1.6;
+          ctx.stroke();
+          // Pass 3: Packed warm earth / cobblestone roadbed
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "#5A4D3E" : "#D6C29E";
+          ctx.lineWidth = rw;
+          ctx.stroke();
+          // Pass 4: Sunlit center wagon-track crown highlight
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(228,204,160,0.20)" : "rgba(250,242,222,0.48)";
+          ctx.lineWidth = Math.max(1.2, rw * 0.34);
+          ctx.stroke();
         } else if (sp.type === "border") {
           ctx.strokeStyle = theme.borderColor;
           ctx.lineWidth = sp.width || 3.2;
           ctx.setLineDash([14, 6, 3, 6]);
           ctx.globalAlpha = 0.78;
+          ctx.stroke();
         } else {
           ctx.strokeStyle = theme.inkMuted;
           ctx.lineWidth = 1.6;
           ctx.setLineDash([4, 7]);
+          ctx.stroke();
         }
-        ctx.stroke();
       }
 
       // Highlight selected spline + draw draggable brass control-point handles!
