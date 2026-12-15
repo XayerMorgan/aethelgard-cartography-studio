@@ -4188,6 +4188,25 @@ function showHudToast(msg) {
     hHandle.addEventListener("pointerup", endH);
     hHandle.addEventListener("pointercancel", endH);
   }
+
+  // v3.14.0: Wire Visual Painted Texture Cards for Wall & Architectural Path Style
+  const wallCards = document.querySelectorAll("#wallPathVisualCards .cok-tex-card");
+  const wallSel = el("wallPathTypeSelect");
+  if (wallCards.length && wallSel) {
+    wallCards.forEach((card) => {
+      card.onclick = () => {
+        const val = card.dataset.wallType;
+        if (!val) return;
+        wallSel.value = val;
+        wallSel.dispatchEvent(new Event("change", { bubbles: true }));
+        wallCards.forEach((c) => {
+          const isAct = c === card;
+          c.classList.toggle("active", isAct);
+          c.setAttribute("aria-checked", String(isAct));
+        });
+      };
+    });
+  }
 })();
 
 engine.createBlankSlate({

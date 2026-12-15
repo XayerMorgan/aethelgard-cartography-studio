@@ -847,7 +847,97 @@ export class CartographyEngine {
     this.hoverPos = null;
     this.brushPreview = { radius: 48, visible: false };
 
+    // v3.14.0: High-Res Nano-Banana Painted Seamless Path Textures (Rivers, Roads, Walls, Hedges)
+    this.pathTextures = {};
+    this._loadPathTextures();
+
     this.buildParchmentTexture();
+  }
+
+  _loadPathTextures() {
+    const manifest = {
+      road_dirt: "./assets/textures/tex_road_dirt.png",
+      road_cobble: "./assets/textures/tex_road_cobble.png",
+      river_water: "./assets/textures/tex_river_water.png",
+      wall_stone: "./assets/textures/tex_wall_stone.png",
+      wall_palisade: "./assets/textures/tex_wall_palisade.png",
+      wall_hedge: "./assets/textures/tex_wall_hedge.png",
+    };
+    for (const [key, src] of Object.entries(manifest)) {
+      const img = new Image();
+      img.onload = () => {
+        this.pathTextures[key] = img;
+        this.render();
+      };
+      img.src = src;
+    }
+  }
+
+  /**
+   * v3.14.0: High-Res Textured Path Ribbon Renderer (Canvas of Kings style!)
+   * Tiles a seamless painted PNG strip smoothly rotated along any curved or polygonal spline.
+   */
+  drawTexturedRibbon(ctx, pts, texImg, widthAtFn, { closed = false, shadow = false, alpha = 1.0, overlap = 1.6 } = {}) {
+    if (!texImg || !texImg.complete || !texImg.naturalWidth || !pts || pts.length < 2) return false;
+    const tw = texImg.naturalWidth;
+    const th = texImg.naturalHeight;
+    const poly = closed ? [...pts, pts[0]] : pts;
+
+    // Precompute total arc length for normalized t in [0, 1]
+    let totalLen = 0;
+    const segLens = [];
+    for (let i = 0; i < poly.length - 1; i++) {
+      const d = Math.hypot(poly[i + 1].x - poly[i].x, poly[i + 1].y - poly[i].y);
+      segLens.push(d);
+      totalLen += d;
+    }
+    if (totalLen < 2) return true;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (this.theme?.stampFilter) ctx.filter = this.theme.stampFilter;
+    if (shadow) {
+      ctx.shadowColor = "rgba(18, 12, 6, 0.45)";
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 5;
+    }
+
+    let distSoFar = 0;
+    for (let i = 0; i < poly.length - 1; i++) {
+      const p0 = poly[i];
+      const p1 = poly[i + 1];
+      const segLen = segLens[i];
+      if (segLen < 0.5) continue;
+      const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      // Slice segment into fine steps so curves bend seamlessly without kinks
+      const stepPx = Math.max(4, Math.min(10, segLen));
+      const nSteps = Math.max(1, Math.ceil(segLen / stepPx));
+      const ds = segLen / nSteps;
+
+      for (let s = 0; s < nSteps; s++) {
+        const frac = (s + 0.5) / nSteps;
+        const cx = p0.x + (p1.x - p0.x) * frac;
+        const cy = p0.y + (p1.y - p0.y) * frac;
+        const curDist = distSoFar + (s + 0.5) * ds;
+        const t = Math.min(1, curDist / totalLen);
+        const w = Math.max(4, typeof widthAtFn === "function" ? widthAtFn(t) : widthAtFn);
+        // Preserve natural aspect ratio of the texture strip along the path
+        const texPxPerMapPx = th / w;
+        const sw = Math.max(2, Math.min(tw * 0.45, (ds + overlap) * texPxPerMapPx));
+        let sx = (curDist * texPxPerMapPx) % tw;
+        if (sx + sw > tw) sx = Math.max(0, tw - sw);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        ctx.drawImage(texImg, sx, 0, sw, th, -(ds + overlap) * 0.5, -w * 0.5, ds + overlap, w);
+        ctx.restore();
+      }
+      distSoFar += segLen;
+    }
+    ctx.restore();
+    return true;
   }
 
   get theme() {
@@ -5442,7 +5532,12 @@ export class CartographyEngine {
         traceRibbon(leftShadow, rightShadow);
         ctx.fill();
 
-        // Pass 2: Carved undercut riverbank drop-shadow + Main watercolor riverbody
+        // v3.14.0: High-Res Nano-Banana Painted Watercolor River Strip!
+        const riverTex = this.pathTextures?.river_water;
+        if (riverTex && this.drawTexturedRibbon(ctx, rPts, riverTex, (t) => Math.max(8, widthAt(t) * 2.15), { shadow: false, alpha: 0.96 })) {
+          // Drawn with high-res Nano-Banana painted watercolor river texture!
+        } else {
+        // Fallback: Carved undercut riverbank drop-shadow + Main watercolor riverbody
         const pStart = rPts[0], pEnd = rPts[n - 1];
         const riverGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
         riverGrad.addColorStop(0, colorAt(0));
@@ -5508,6 +5603,7 @@ export class CartographyEngine {
           ctx.beginPath();
           ctx.arc(bPt.x, bPt.y, stR, 0, Math.PI * 2);
           ctx.fill();
+        }
         }
       } else if (sp.type === "harbor_mole") {
         // Painterly Fortified Stone Harbor Breakwater Mole:
@@ -5643,25 +5739,22 @@ export class CartographyEngine {
 
         if (sp.type === "wall_stone") {
           const w = sp.width || 11;
-          ctx.shadowColor = "rgba(18, 12, 6, 0.45)";
-          ctx.shadowBlur = 9;
-          ctx.shadowOffsetX = 4;
-          ctx.shadowOffsetY = 6;
-          ctx.strokeStyle = "#4A4137";
-          ctx.lineWidth = w;
-          traceWall();
-          ctx.stroke();
-          ctx.shadowColor = "transparent";
-          ctx.strokeStyle = "#A39682";
-          ctx.lineWidth = Math.max(4, w * 0.54);
-          traceWall();
-          ctx.stroke();
-          ctx.strokeStyle = "rgba(42, 34, 26, 0.55)";
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 6]);
-          traceWall();
-          ctx.stroke();
-          ctx.setLineDash([]);
+          const wallTex = this.pathTextures?.wall_stone;
+          if (!wallTex || !this.drawTexturedRibbon(ctx, pts, wallTex, Math.max(18, w * 1.9), { closed: isClosed, shadow: true })) {
+            ctx.shadowColor = "rgba(18, 12, 6, 0.45)";
+            ctx.shadowBlur = 9;
+            ctx.shadowOffsetX = 4;
+            ctx.shadowOffsetY = 6;
+            ctx.strokeStyle = "#4A4137";
+            ctx.lineWidth = w;
+            traceWall();
+            ctx.stroke();
+            ctx.shadowColor = "transparent";
+            ctx.strokeStyle = "#A39682";
+            ctx.lineWidth = Math.max(4, w * 0.54);
+            traceWall();
+            ctx.stroke();
+          }
 
           // Auto-spaced Bastion Towers at vertices + every 125px along long segments
           const towerPts = [];
@@ -5692,21 +5785,18 @@ export class CartographyEngine {
           }
         } else if (sp.type === "wall_palisade") {
           const w = sp.width || 8;
-          ctx.shadowColor = "rgba(18, 12, 6, 0.35)";
-          ctx.shadowBlur = 5;
-          ctx.shadowOffsetX = 3;
-          ctx.shadowOffsetY = 4;
-          ctx.strokeStyle = "#4B331E";
-          ctx.lineWidth = w;
-          traceWall();
-          ctx.stroke();
-          ctx.shadowColor = "transparent";
-          ctx.strokeStyle = "#8C633E";
-          ctx.lineWidth = Math.max(3, w * 0.52);
-          ctx.setLineDash([3, 3]);
-          traceWall();
-          ctx.stroke();
-          ctx.setLineDash([]);
+          const palTex = this.pathTextures?.wall_palisade;
+          if (!palTex || !this.drawTexturedRibbon(ctx, pts, palTex, Math.max(16, w * 2.0), { closed: isClosed, shadow: true })) {
+            ctx.shadowColor = "rgba(18, 12, 6, 0.35)";
+            ctx.shadowBlur = 5;
+            ctx.shadowOffsetX = 3;
+            ctx.shadowOffsetY = 4;
+            ctx.strokeStyle = "#4B331E";
+            ctx.lineWidth = w;
+            traceWall();
+            ctx.stroke();
+            ctx.shadowColor = "transparent";
+          }
           for (const tp of pts) {
             ctx.fillStyle = "#7D5634";
             ctx.strokeStyle = "#26180C";
@@ -5716,32 +5806,30 @@ export class CartographyEngine {
           }
         } else if (sp.type === "fence_hedge") {
           const w = sp.width || 6;
-          ctx.strokeStyle = "#3E5432";
-          ctx.lineWidth = w + 2;
-          traceWall();
-          ctx.stroke();
-          ctx.strokeStyle = "#6D8C54";
-          ctx.lineWidth = w;
-          ctx.setLineDash([7, 3]);
-          traceWall();
-          ctx.stroke();
-          ctx.setLineDash([]);
+          const hedgeTex = this.pathTextures?.wall_hedge;
+          if (!hedgeTex || !this.drawTexturedRibbon(ctx, pts, hedgeTex, Math.max(16, w * 2.4), { closed: isClosed, shadow: true })) {
+            ctx.strokeStyle = "#3E5432";
+            ctx.lineWidth = w + 2;
+            traceWall();
+            ctx.stroke();
+            ctx.strokeStyle = "#6D8C54";
+            ctx.lineWidth = w;
+            traceWall();
+            ctx.stroke();
+          }
         } else if (sp.type === "avenue_buildings") {
           const w = sp.width || 11;
-          ctx.strokeStyle = "#7D6D52";
-          ctx.lineWidth = w + 3;
-          traceWall();
-          ctx.stroke();
-          ctx.strokeStyle = theme.id === "obsidian_folio" ? "#685E4E" : "#D4C3A0";
-          ctx.lineWidth = w;
-          traceWall();
-          ctx.stroke();
-          ctx.strokeStyle = "rgba(80, 66, 46, 0.28)";
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([4, 6]);
-          traceWall();
-          ctx.stroke();
-          ctx.setLineDash([]);
+          const cobTex = this.pathTextures?.road_cobble;
+          if (!cobTex || !this.drawTexturedRibbon(ctx, pts, cobTex, Math.max(18, w * 1.85), { closed: isClosed, shadow: false })) {
+            ctx.strokeStyle = "#7D6D52";
+            ctx.lineWidth = w + 3;
+            traceWall();
+            ctx.stroke();
+            ctx.strokeStyle = theme.id === "obsidian_folio" ? "#685E4E" : "#D4C3A0";
+            ctx.lineWidth = w;
+            traceWall();
+            ctx.stroke();
+          }
         }
       } else {
         ctx.beginPath();
@@ -5774,6 +5862,10 @@ export class CartographyEngine {
           }
           const rw = Math.max(4.4, sp.width || 6.8);
           const isCityCobble = this.studioMode === "city" && rw >= 6.5;
+          const roadTex = isCityCobble ? this.pathTextures?.road_cobble : this.pathTextures?.road_dirt;
+          if (roadTex && this.drawTexturedRibbon(ctx, rdPts, roadTex, Math.max(12, rw * 2.25), { shadow: false, alpha: 0.96 })) {
+            // Rendered with high-res Nano-Banana painted cobblestone or dirt wagon-rut road texture!
+          } else {
           const rdSeed = (sp.id || "rd").split("").reduce((a, ch) => a + ch.charCodeAt(0), 0);
           const traceRd = (ptsArr) => {
             ctx.beginPath();
@@ -5865,6 +5957,7 @@ export class CartographyEngine {
           traceRd(rightVerge);
           ctx.stroke();
           ctx.setLineDash([]);
+          }
         } else if (sp.type === "border") {
           ctx.strokeStyle = theme.borderColor;
           ctx.lineWidth = sp.width || 3.2;

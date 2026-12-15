@@ -386,11 +386,29 @@
           <p class="helper-copy" style="font-size:11.5px;">Click and drag on the map to draw a wall or avenue. Hold <strong>Shift</strong> when releasing to auto-line buildings along the path!</p>
           <div class="field">
             <label for="wallPathTypeSelect">Path Architecture Style</label>
-            <select id="wallPathTypeSelect">
-              <option value="wall_stone">🏰 Stone Curtain Wall + Auto-Towers</option>
-              <option value="wall_palisade">🪵 Timber Palisade + Watchtowers</option>
-              <option value="fence_hedge">🌿 Stone Hedge / Estate Fence</option>
-              <option value="avenue_buildings">🛣 Cobblestone Avenue + Auto-Buildings</option>
+            <div class="cok-tex-cards" id="wallPathVisualCards" role="radiogroup" aria-label="Wall and Path Architecture Style">
+              <button type="button" class="cok-tex-card active" data-wall-type="wall_stone" role="radio" aria-checked="true">
+                <img src="./assets/textures/tex_wall_stone.png" alt="Stone Curtain Wall" />
+                <span>Stone Curtain Wall + Auto-Towers</span>
+              </button>
+              <button type="button" class="cok-tex-card" data-wall-type="wall_palisade" role="radio" aria-checked="false">
+                <img src="./assets/textures/tex_wall_palisade.png" alt="Timber Palisade" />
+                <span>Timber Palisade + Watchtowers</span>
+              </button>
+              <button type="button" class="cok-tex-card" data-wall-type="fence_hedge" role="radio" aria-checked="false">
+                <img src="./assets/textures/tex_wall_hedge.png" alt="Stone Hedge" />
+                <span>Stone Hedge &amp; Ivy Fence</span>
+              </button>
+              <button type="button" class="cok-tex-card" data-wall-type="avenue_buildings" role="radio" aria-checked="false">
+                <img src="./assets/textures/tex_road_cobble.png" alt="Cobblestone Avenue" />
+                <span>Cobblestone Avenue + Auto-Buildings</span>
+              </button>
+            </div>
+            <select id="wallPathTypeSelect" class="sr-only" tabindex="-1" aria-hidden="true">
+              <option value="wall_stone">Stone Curtain Wall + Auto-Towers</option>
+              <option value="wall_palisade">Timber Palisade + Watchtowers</option>
+              <option value="fence_hedge">Stone Hedge / Estate Fence</option>
+              <option value="avenue_buildings">Cobblestone Avenue + Auto-Buildings</option>
             </select>
           </div>
           <label class="toggle-row"><span>Closed Loop (Auto-Close Wall Ring)</span><input type="checkbox" id="chkWallClosed" /></label>

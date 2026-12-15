@@ -2771,3 +2771,51 @@ kbd {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* v3.14.0: High-Res Visual Painted Texture Preview Cards (Walls, Palisades, Hedges, Avenues) */
+.cok-tex-cards {
+  display: grid;
+  gap: 6px;
+}
+
+.cok-tex-card {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: radial-gradient(circle at 50% 40%, rgba(232, 212, 174, 0.14), rgba(22, 19, 16, 0.94));
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+}
+
+.cok-tex-card img {
+  width: 100%;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 5px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+}
+
+.cok-tex-card span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cok-tex-card:hover {
+  border-color: var(--brass-dim);
+  background: radial-gradient(circle at 50% 40%, rgba(244, 216, 142, 0.24), rgba(32, 27, 22, 0.96));
+}
+
+.cok-tex-card.active {
+  border-color: var(--brass);
+  background: var(--brass-wash);
+  box-shadow: 0 0 0 1px rgba(228, 190, 106, 0.35);
+}
+
+.cok-tex-card.active span {
+  color: var(--brass-300);
+}
