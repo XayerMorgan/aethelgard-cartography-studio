@@ -2469,3 +2469,256 @@ kbd {
   border-color: var(--brass-dim);
   color: var(--brass-300);
 }
+
+/* ============================================================================
+   v3.12.0 — CANVAS OF KINGS VISUAL-FIRST GRAPHICS STUDIO (LEFT SIDE OVERHAUL)
+   ============================================================================ */
+.rail-svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+.cok-gallery-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 8px;
+}
+
+.cok-quick-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-2);
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+}
+
+.cok-qbtn {
+  flex: 1 1 0;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--bg-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+
+.cok-qbtn:hover {
+  background: var(--bg-3);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.cok-qbtn.active {
+  background: var(--brass-wash);
+  color: var(--brass-300);
+  border-color: var(--brass-dim);
+}
+
+.cok-qval {
+  min-width: 42px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brass-300);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Painted-Thumbnail Visual Category Ribbon */
+.cok-cat-ribbon {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  max-height: 148px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--r-2);
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+}
+
+.cok-cat-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: var(--bg-2);
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 52px;
+  overflow: hidden;
+}
+
+.cok-cat-btn:hover {
+  background: var(--bg-3);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.cok-cat-btn.active {
+  background: var(--brass-wash);
+  color: var(--brass-300);
+  border-color: var(--brass);
+  box-shadow: 0 0 0 1px rgba(228, 190, 106, 0.25);
+}
+
+.cok-cat-btn canvas {
+  width: 34px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+}
+
+.cok-cat-btn .cok-cat-glyph {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.cok-cat-btn span {
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Canvas-of-Kings Dark-Stage Visual Artwork Cards (NO harsh bright cream boxes!) */
+.cok-stamp-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  padding: 4px 2px 8px !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.cok-stamp-grid .stamp-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px 22px !important;
+  min-height: 92px;
+  border-radius: 10px !important;
+  background: radial-gradient(circle at 50% 42%, rgba(232, 212, 174, 0.18) 0%, rgba(28, 25, 21, 0.94) 76%) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 243, 214, 0.06), 0 2px 6px rgba(0, 0, 0, 0.38) !important;
+  overflow: hidden;
+}
+
+.cok-stamp-grid .stamp-tile:hover {
+  border-color: var(--brass-dim) !important;
+  background: radial-gradient(circle at 50% 42%, rgba(244, 216, 142, 0.28) 0%, rgba(36, 31, 25, 0.96) 78%) !important;
+  transform: translateY(-1px);
+}
+
+.cok-stamp-grid .stamp-tile.active {
+  border-color: var(--brass) !important;
+  box-shadow: 0 0 0 2px rgba(228, 190, 106, 0.45), 0 4px 14px rgba(0, 0, 0, 0.52) !important;
+  background: radial-gradient(circle at 50% 42%, rgba(244, 216, 142, 0.34) 0%, rgba(44, 36, 24, 0.96) 78%) !important;
+}
+
+.cok-stamp-grid .stamp-tile canvas {
+  width: 78px !important;
+  height: 64px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.65));
+  transition: transform 150ms var(--ease-out);
+}
+
+.cok-stamp-grid .stamp-tile:hover canvas {
+  transform: scale(1.10);
+}
+
+.cok-stamp-grid .stamp-tile span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: rgba(14, 12, 10, 0.80);
+  color: var(--text) !important;
+  font-size: 10.5px !important;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Visual 2x3 Illustrated Studio Mode Cards */
+.cok-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.cok-mode-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px !important;
+  border-radius: 10px !important;
+  background: var(--bg-1) !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--muted) !important;
+  text-align: center;
+}
+
+.cok-mode-card strong {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.cok-mode-card span {
+  font-size: 10.5px;
+  color: var(--text-3);
+  line-height: 1.1;
+}
+
+.cok-mode-card.active {
+  background: var(--brass-wash) !important;
+  border-color: var(--brass) !important;
+  color: var(--brass-300) !important;
+}
+
+.cok-mode-card.active strong {
+  color: var(--brass-300);
+}
+
+.cok-mode-svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

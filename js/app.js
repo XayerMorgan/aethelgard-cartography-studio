@@ -202,11 +202,63 @@ function updateBrushSummary() {
   sumEl.textContent = bits.join(" · ");
 }
 
+function renderVisualCategoryRibbon() {
+  const ribbon = el("visualCatRibbon");
+  if (!ribbon) return;
+  ribbon.innerHTML = "";
+  const makeBtn = (id, label, sampleStampId, fallbackGlyph) => {
+    const isAct = uiState.activeCategory === id;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `cok-cat-btn${isAct ? " active" : ""}`;
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(isAct));
+    b.title = label;
+    if (sampleStampId) {
+      const c = document.createElement("canvas");
+      c.width = 48;
+      c.height = 40;
+      c.setAttribute("aria-hidden", "true");
+      const sp = getStampSprite(sampleStampId, engine.theme);
+      if (sp) c.getContext("2d").drawImage(sp, 0, 0, c.width, c.height);
+      b.appendChild(c);
+    } else {
+      const g = document.createElement("div");
+      g.className = "cok-cat-glyph";
+      g.setAttribute("aria-hidden", "true");
+      g.textContent = fallbackGlyph;
+      b.appendChild(g);
+    }
+    const spn = document.createElement("span");
+    spn.textContent = label;
+    b.appendChild(spn);
+    b.onclick = () => setActiveCategory(id);
+    ribbon.appendChild(b);
+  };
+
+  makeBtn("all", "All", null, "✦");
+  makeBtn("recent", "Recent", null, "⏱");
+  for (const cat of STAMP_CATEGORIES) {
+    const sample = STAMP_CATALOG.find((s) => s.category === cat.id);
+    const shortName = (cat.name.split(" ")[0] || cat.id).replace(/[^a-zA-Z0-9-]/g, "");
+    makeBtn(cat.id, shortName, sample?.id || null, cat.icon || "◆");
+  }
+}
+
 function setActiveCategory(id) {
   uiState.activeCategory = id;
   const sel = el("catSelect");
   if (sel && sel.value !== id) sel.value = id;
+  renderVisualCategoryRibbon();
   renderStampGrid();
+}
+
+function syncCokQuickStrip() {
+  if (el("cokScaleVal")) el("cokScaleVal").textContent = `${uiState.stampScale.toFixed(2)}×`;
+  if (el("cokMirrorBtn")) el("cokMirrorBtn").classList.toggle("active", Boolean(uiState.stampMirror));
+  if (el("cokAlignBtn")) el("cokAlignBtn").classList.toggle("active", Boolean(uiState.alignToEdge));
+  if (el("cokSprinkleBtn")) el("cokSprinkleBtn").classList.toggle("active", Boolean(uiState.sprinklePainter));
+  if (el("cokGuardBtn")) el("cokGuardBtn").classList.toggle("active", Boolean(uiState.collisionGuard));
 }
 
 function initStampBrowser() {
@@ -253,7 +305,43 @@ function initStampBrowser() {
   }
 
   updateBrushSummary();
+  renderVisualCategoryRibbon();
+  syncCokQuickStrip();
   renderStampGrid();
+
+  // Wire Canvas-of-Kings Quick Visual Stamp Strip (1-click Scale/Mirror/Align/Sprinkle/Guard)
+  if (el("cokScaleDown") && !el("cokScaleDown").dataset.bound) {
+    el("cokScaleDown").dataset.bound = "1";
+    const stepScale = (delta) => {
+      uiState.stampScale = Math.max(0.30, Math.min(1.80, Number((uiState.stampScale + delta).toFixed(2))));
+      if (el("stampScale")) el("stampScale").value = String(uiState.stampScale);
+      if (el("valStampScale")) el("valStampScale").textContent = `${uiState.stampScale.toFixed(2)}×`;
+      updateBrushSummary();
+      syncCokQuickStrip();
+    };
+    el("cokScaleDown").onclick = () => stepScale(-0.08);
+    if (el("cokScaleUp")) el("cokScaleUp").onclick = () => stepScale(0.08);
+    if (el("cokMirrorBtn")) el("cokMirrorBtn").onclick = () => {
+      uiState.stampMirror = !uiState.stampMirror;
+      if (el("chkStampMirror")) el("chkStampMirror").checked = uiState.stampMirror;
+      updateBrushSummary(); syncCokQuickStrip();
+    };
+    if (el("cokAlignBtn")) el("cokAlignBtn").onclick = () => {
+      uiState.alignToEdge = !uiState.alignToEdge;
+      if (el("chkAlignToEdge")) el("chkAlignToEdge").checked = uiState.alignToEdge;
+      updateBrushSummary(); syncCokQuickStrip();
+    };
+    if (el("cokSprinkleBtn")) el("cokSprinkleBtn").onclick = () => {
+      uiState.sprinklePainter = !uiState.sprinklePainter;
+      if (el("chkSprinklePainter")) el("chkSprinklePainter").checked = uiState.sprinklePainter;
+      updateBrushSummary(); syncCokQuickStrip();
+    };
+    if (el("cokGuardBtn")) el("cokGuardBtn").onclick = () => {
+      uiState.collisionGuard = !uiState.collisionGuard;
+      if (el("chkCollisionGuard")) el("chkCollisionGuard").checked = uiState.collisionGuard;
+      updateBrushSummary(); syncCokQuickStrip();
+    };
+  }
 }
 
 function renderStampGrid() {
@@ -3616,6 +3704,7 @@ if (el("lcarsVersionFooter")) {
 }
 
 onPaintedSpritesReady(() => {
+  renderVisualCategoryRibbon();
   renderStampGrid();
   engine.render();
 });
