@@ -1679,12 +1679,16 @@ export class CartographyEngine {
       if (bestB) {
         const pts = this.routeToblerRoad(a, bestB, roadReuseSet);
         if (pts && pts.length >= 2) {
-          this.splines.push({
-            id: `rd_${i}`,
-            type: "road",
-            points: pts,
-            width: 2.2,
-          });
+          // Verify road doesn't cut across deep open sea
+          const wetPts = pts.filter((p) => this.sampleHeight(p.x, p.y) < this.seaLevel - 0.03).length;
+          if (wetPts <= Math.max(1, Math.floor(pts.length * 0.12))) {
+            this.splines.push({
+              id: `rd_${i}`,
+              type: "road",
+              points: pts,
+              width: 3.8,
+            });
+          }
         }
       }
     }
@@ -4252,12 +4256,25 @@ export class CartographyEngine {
         this.stamps.push({ id: `vil_bridge_${this.seed}`, stampId: bridgeDef.id, x: brX, y: gy, scale: 0.42, rotation: 0, flipX: false, opacity: 1 });
       }
 
+      const meander = (p0, p1, segs = 4, sway = 34) => {
+        const out = [p0];
+        const dx = p1.x - p0.x, dy = p1.y - p0.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        for (let s = 1; s < segs; s++) {
+          const t = s / segs;
+          const off = Math.sin(t * Math.PI) * rng.range(-sway, sway);
+          out.push({ x: p0.x + dx * t + nx * off, y: p0.y + dy * t + ny * off });
+        }
+        out.push(p1);
+        return out;
+      };
       [
-        [{ x: 60, y: gy + rng.range(-70, 70) }, { x: brX, y: gy }, { x: gx, y: gy }],
-        [{ x: gx, y: gy }, { x: this.mapW - 60, y: gy + rng.range(-70, 70) }],
-        [{ x: gx + rng.range(-70, 70), y: 60 }, { x: gx + rng.range(-25, 25), y: gy - 140 }, { x: gx, y: gy }],
-        [{ x: gx, y: gy }, { x: gx + rng.range(-25, 25), y: gy + 150 }, { x: gx + rng.range(-70, 70), y: this.mapH - 60 }],
-      ].forEach((pts, i) => this.splines.push({ id: `vil_rd_${i}`, type: "road", points: pts, width: 5.5 }));
+        [...meander({ x: 55, y: gy + rng.range(-85, 85) }, { x: brX, y: gy }, 3, 28).slice(0, -1), ...meander({ x: brX, y: gy }, { x: gx, y: gy }, 2, 14)],
+        meander({ x: gx, y: gy }, { x: this.mapW - 55, y: gy + rng.range(-85, 85) }, 4, 32),
+        meander({ x: gx + rng.range(-80, 80), y: 55 }, { x: gx, y: gy }, 4, 30),
+        meander({ x: gx, y: gy }, { x: gx + rng.range(-80, 80), y: this.mapH - 55 }, 4, 30),
+      ].forEach((pts, i) => this.splines.push({ id: `vil_rd_${i}`, type: "road", points: pts, width: 7.4 }));
     } else if (activePlan === "linear_ribbon") {
       // Sweeping S-curved King's Road across the map — buildings hug both sides!
       const diag = rng.range(-220, 220);
@@ -5382,48 +5399,115 @@ export class CartographyEngine {
           return base + estuary;
         };
 
-        // Pass 1: Soft floodplain valley shadow grounding the river into parchment
-        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(0,0,0,0.30)" : "rgba(48,36,22,0.16)";
-        for (let i = 0; i < n - 1; i++) {
-          const t = (i + 0.5) / (n - 1);
-          ctx.lineWidth = widthAt(t) + 3.8;
-          ctx.beginPath();
-          ctx.moveTo(rPts[i].x, rPts[i].y);
-          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
-          ctx.stroke();
+        // v3.13.0: Hand-Painted 6-Pass Watercolor & Engraved River Ribbon (ZERO vertex sausage-beads!)
+        // Build continuous left & right bank polylines with organic width undulation
+        const leftBank = [];
+        const rightBank = [];
+        const leftShadow = [];
+        const rightShadow = [];
+        const leftDeep = [];
+        const rightDeep = [];
+        const riverSeed = (sp.id || "rv").split("").reduce((a, ch) => a + ch.charCodeAt(0), 0);
+
+        for (let i = 0; i < n; i++) {
+          const p = rPts[i];
+          const prev = rPts[Math.max(0, i - 1)];
+          const next = rPts[Math.min(n - 1, i + 1)];
+          const dx = next.x - prev.x;
+          const dy = next.y - prev.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const t = i / Math.max(1, n - 1);
+          const wobble = 1 + 0.14 * Math.sin(i * 0.65 + riverSeed) + 0.08 * Math.cos(i * 1.35 - riverSeed);
+          const hw = Math.max(0.75, widthAt(t) * 0.52 * wobble);
+          leftBank.push({ x: p.x + nx * hw, y: p.y + ny * hw });
+          rightBank.push({ x: p.x - nx * hw, y: p.y - ny * hw });
+          leftShadow.push({ x: p.x + nx * (hw + 4.5), y: p.y + ny * (hw + 4.5) });
+          rightShadow.push({ x: p.x - nx * (hw + 4.5), y: p.y - ny * (hw + 4.5) });
+          leftDeep.push({ x: p.x + nx * (hw * 0.48), y: p.y + ny * (hw * 0.48) });
+          rightDeep.push({ x: p.x - nx * (hw * 0.48), y: p.y - ny * (hw * 0.48) });
         }
 
-        // Pass 2: Delicate sepia riverbank contour (never a thick black snake border!)
-        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(214,181,110,0.35)" : "rgba(38,28,18,0.40)";
-        for (let i = 0; i < n - 1; i++) {
-          const t = (i + 0.5) / (n - 1);
-          ctx.lineWidth = widthAt(t) + 0.9;
+        const traceRibbon = (lArr, rArr) => {
           ctx.beginPath();
-          ctx.moveTo(rPts[i].x, rPts[i].y);
-          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
+          ctx.moveTo(lArr[0].x, lArr[0].y);
+          for (let i = 1; i < lArr.length; i++) ctx.lineTo(lArr[i].x, lArr[i].y);
+          for (let i = rArr.length - 1; i >= 0; i--) ctx.lineTo(rArr[i].x, rArr[i].y);
+          ctx.closePath();
+        };
+
+        // Pass 1: Lush riparian floodplain & wet shore wash (grounds river into parchment!)
+        ctx.fillStyle = theme.id === "obsidian_folio" ? "rgba(0,0,0,0.34)" : "rgba(74,92,62,0.16)";
+        traceRibbon(leftShadow, rightShadow);
+        ctx.fill();
+
+        // Pass 2: Carved undercut riverbank drop-shadow + Main watercolor riverbody
+        const pStart = rPts[0], pEnd = rPts[n - 1];
+        const riverGrad = ctx.createLinearGradient(pStart.x, pStart.y, pEnd.x, pEnd.y);
+        riverGrad.addColorStop(0, colorAt(0));
+        riverGrad.addColorStop(0.55, colorAt(0.55));
+        riverGrad.addColorStop(1, colorAt(1));
+        ctx.save();
+        ctx.shadowColor = theme.id === "obsidian_folio" ? "rgba(0,0,0,0.65)" : "rgba(32,26,18,0.36)";
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetX = 1.4;
+        ctx.shadowOffsetY = 1.8;
+        ctx.fillStyle = riverGrad;
+        traceRibbon(leftBank, rightBank);
+        ctx.fill();
+        ctx.restore();
+
+        // Pass 3: Deeper central thalweg channel (adds real watercolor depth!)
+        ctx.fillStyle = theme.id === "obsidian_folio" ? "rgba(18,36,54,0.45)" : "rgba(26,64,84,0.26)";
+        traceRibbon(leftDeep, rightDeep);
+        ctx.fill();
+
+        // Pass 4: Sunlit flowing current ripples & white-water riffle filaments!
+        ctx.save();
+        traceRibbon(leftBank, rightBank);
+        ctx.clip();
+        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(198,228,244,0.28)" : "rgba(244,252,255,0.48)";
+        ctx.lineCap = "round";
+        for (let i = 2; i < n - 3; i += 4) {
+          const t = i / Math.max(1, n - 1);
+          const wLocal = widthAt(t);
+          if (wLocal < 2.2) continue;
+          const p0 = rPts[i], p1 = rPts[Math.min(n - 1, i + 2)];
+          const sideOff = Math.sin(i * 1.7 + riverSeed) * wLocal * 0.20;
+          const dx = p1.x - p0.x, dy = p1.y - p0.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len, ny = dx / len;
+          ctx.lineWidth = Math.max(0.7, wLocal * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(p0.x + nx * sideOff, p0.y + ny * sideOff);
+          ctx.lineTo(p1.x + nx * sideOff, p1.y + ny * sideOff);
           ctx.stroke();
         }
+        ctx.restore();
 
-        // Pass 3: Tapered & Color-Graded river water (Headwaters -> Estuary!)
-        for (let i = 0; i < n - 1; i++) {
-          const t = (i + 0.5) / (n - 1);
-          ctx.strokeStyle = colorAt(t);
-          ctx.lineWidth = widthAt(t);
-          ctx.beginPath();
-          ctx.moveTo(rPts[i].x, rPts[i].y);
-          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
-          ctx.stroke();
-        }
+        // Pass 5: Hand-inked fine sepia bank contours along both edges
+        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(214,181,110,0.42)" : "rgba(44,32,20,0.56)";
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(leftBank[0].x, leftBank[0].y);
+        for (let i = 1; i < leftBank.length; i++) ctx.lineTo(leftBank[i].x, leftBank[i].y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(rightBank[0].x, rightBank[0].y);
+        for (let i = 1; i < rightBank.length; i++) ctx.lineTo(rightBank[i].x, rightBank[i].y);
+        ctx.stroke();
 
-        // Pass 4: Delicate sunlit watercolor center shimmer along wider lower reaches
-        ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(180,215,235,0.22)" : "rgba(235,248,252,0.36)";
-        for (let i = Math.floor(n * 0.25); i < n - 1; i++) {
-          const t = (i + 0.5) / (n - 1);
-          ctx.lineWidth = Math.max(0.5, widthAt(t) * 0.28);
+        // Pass 6: Tiny scattered riverbank stones & shore reed dots along wider stretches
+        ctx.fillStyle = theme.id === "obsidian_folio" ? "rgba(180,164,132,0.45)" : "rgba(74,62,44,0.44)";
+        for (let i = 3; i < n - 3; i += 5) {
+          const t = i / Math.max(1, n - 1);
+          if (widthAt(t) < 3.4) continue;
+          const bPt = (i % 2 === 0 ? leftBank : rightBank)[i];
+          const stR = 1.1 + ((i * 7 + riverSeed) % 3) * 0.45;
           ctx.beginPath();
-          ctx.moveTo(rPts[i].x, rPts[i].y);
-          ctx.lineTo(rPts[i + 1].x, rPts[i + 1].y);
-          ctx.stroke();
+          ctx.arc(bPt.x, bPt.y, stR, 0, Math.PI * 2);
+          ctx.fill();
         }
       } else if (sp.type === "harbor_mole") {
         // Painterly Fortified Stone Harbor Breakwater Mole:
@@ -5673,25 +5757,114 @@ export class CartographyEngine {
         ctx.lineTo(last.x, last.y);
 
         if (sp.type === "road") {
-          // v3.11.0: Painterly 4-pass cartographic dirt/cobblestone road (NO crude dashes!)
-          const rw = Math.max(3.6, sp.width || 5.2);
+          // v3.13.0: Hand-Painted 6-Pass Wagon-Rut Country Road & City Cobblestone Avenue!
+          // Smooth with 2-pass Chaikin so roads curve organically
+          let rdPts = sp.points;
+          if (rdPts.length >= 3) {
+            for (let pass = 0; pass < 2; pass++) {
+              const next = [rdPts[0]];
+              for (let i = 0; i < rdPts.length - 1; i++) {
+                const p0 = rdPts[i], p1 = rdPts[i + 1];
+                next.push({ x: p0.x * 0.75 + p1.x * 0.25, y: p0.y * 0.75 + p1.y * 0.25 });
+                next.push({ x: p0.x * 0.25 + p1.x * 0.75, y: p0.y * 0.25 + p1.y * 0.75 });
+              }
+              next.push(rdPts[rdPts.length - 1]);
+              rdPts = next;
+            }
+          }
+          const rw = Math.max(4.4, sp.width || 6.8);
+          const isCityCobble = this.studioMode === "city" && rw >= 6.5;
+          const rdSeed = (sp.id || "rd").split("").reduce((a, ch) => a + ch.charCodeAt(0), 0);
+          const traceRd = (ptsArr) => {
+            ctx.beginPath();
+            ctx.moveTo(ptsArr[0].x, ptsArr[0].y);
+            for (let i = 1; i < ptsArr.length; i++) ctx.lineTo(ptsArr[i].x, ptsArr[i].y);
+          };
+
+          // Build offset parallel polylines for dual wagon-wheel ruts & broken ink verges
+          const leftVerge = [], rightVerge = [], leftRut = [], rightRut = [];
+          for (let i = 0; i < rdPts.length; i++) {
+            const p = rdPts[i];
+            const prev = rdPts[Math.max(0, i - 1)];
+            const next = rdPts[Math.min(rdPts.length - 1, i + 1)];
+            const dx = next.x - prev.x, dy = next.y - prev.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            const edgeWob = 1 + 0.10 * Math.sin(i * 0.9 + rdSeed);
+            leftVerge.push({ x: p.x + nx * (rw * 0.54 * edgeWob), y: p.y + ny * (rw * 0.54 * edgeWob) });
+            rightVerge.push({ x: p.x - nx * (rw * 0.54 * edgeWob), y: p.y - ny * (rw * 0.54 * edgeWob) });
+            leftRut.push({ x: p.x + nx * (rw * 0.24), y: p.y + ny * (rw * 0.24) });
+            rightRut.push({ x: p.x - nx * (rw * 0.24), y: p.y - ny * (rw * 0.24) });
+          }
+
           ctx.setLineDash([]);
-          // Pass 1: Soft outer earthen verge shadow
-          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(0,0,0,0.42)" : "rgba(68,52,32,0.22)";
-          ctx.lineWidth = rw + 5.2;
+          // Pass 1: Soft earthen verge / grass-shoulder blend into parchment
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(0,0,0,0.40)" : "rgba(86,68,42,0.18)";
+          ctx.lineWidth = rw + 7.5;
+          traceRd(rdPts);
           ctx.stroke();
-          // Pass 2: Hand-inked roadside verge edges
-          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(214,181,110,0.44)" : "rgba(74,56,36,0.58)";
-          ctx.lineWidth = rw + 1.6;
-          ctx.stroke();
-          // Pass 3: Packed warm earth / cobblestone roadbed
-          ctx.strokeStyle = theme.id === "obsidian_folio" ? "#5A4D3E" : "#D6C29E";
+
+          // Pass 2: Packed warm earth or stone-grey cobblestone roadbed
+          ctx.strokeStyle = theme.id === "obsidian_folio"
+            ? (isCityCobble ? "#58534C" : "#5A4C3C")
+            : (isCityCobble ? "#C8BEA8" : "#D4BF96");
           ctx.lineWidth = rw;
+          traceRd(rdPts);
           ctx.stroke();
-          // Pass 4: Sunlit center wagon-track crown highlight
-          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(228,204,160,0.20)" : "rgba(250,242,222,0.48)";
-          ctx.lineWidth = Math.max(1.2, rw * 0.34);
+
+          // Pass 3: Cobblestone Pavers (City) OR Textured Gravel & Earth Stippling (Country/World)
+          if (isCityCobble) {
+            ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(24,20,16,0.48)" : "rgba(72,62,48,0.34)";
+            ctx.lineWidth = 0.85;
+            for (let i = 1; i < rdPts.length - 1; i++) {
+              const p = rdPts[i], prev = rdPts[i - 1], next = rdPts[i + 1];
+              const segLen = Math.hypot(next.x - prev.x, next.y - prev.y);
+              if (segLen < 1) continue;
+              const nx = -(next.y - prev.y) / segLen, ny = (next.x - prev.x) / segLen;
+              ctx.beginPath();
+              ctx.moveTo(p.x - nx * rw * 0.44, p.y - ny * rw * 0.44);
+              ctx.lineTo(p.x + nx * rw * 0.44, p.y + ny * rw * 0.44);
+              ctx.stroke();
+            }
+          } else {
+            // Subtle gravel pebbles & earth texture stipples along the packed-earth road
+            ctx.fillStyle = theme.id === "obsidian_folio" ? "rgba(220,196,154,0.22)" : "rgba(92,70,44,0.26)";
+            for (let i = 1; i < rdPts.length - 1; i += 2) {
+              const p = rdPts[i];
+              const ox = Math.sin(i * 2.3 + rdSeed) * rw * 0.34;
+              const oy = Math.cos(i * 1.9 - rdSeed) * rw * 0.34;
+              ctx.beginPath();
+              ctx.arc(p.x + ox, p.y + oy, 0.95, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Pass 4: Dual parallel wagon-wheel ruts (Canvas of Kings realism!)
+          if (rw >= 4.2) {
+            ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(22,18,14,0.42)" : "rgba(104,78,46,0.34)";
+            ctx.lineWidth = Math.max(0.85, rw * 0.13);
+            traceRd(leftRut);
+            ctx.stroke();
+            traceRd(rightRut);
+            ctx.stroke();
+          }
+
+          // Pass 5: Sunlit center grass/earth crown highlight
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(228,204,160,0.16)" : "rgba(250,242,222,0.42)";
+          ctx.lineWidth = Math.max(1.0, rw * 0.24);
+          traceRd(rdPts);
           ctx.stroke();
+
+          // Pass 6: Hand-inked slightly broken verge borders (organic dip-pen finish!)
+          ctx.strokeStyle = theme.id === "obsidian_folio" ? "rgba(214,181,110,0.36)" : "rgba(62,46,28,0.46)";
+          ctx.lineWidth = 1.05;
+          ctx.setLineDash([14, 3, 8, 2]);
+          traceRd(leftVerge);
+          ctx.stroke();
+          ctx.setLineDash([10, 2, 16, 3]);
+          traceRd(rightVerge);
+          ctx.stroke();
+          ctx.setLineDash([]);
         } else if (sp.type === "border") {
           ctx.strokeStyle = theme.borderColor;
           ctx.lineWidth = sp.width || 3.2;
