@@ -4114,6 +4114,82 @@ function showHudToast(msg) {
   renderTabs();
 })();
 
+// v3.12.1: Draggable Category Ribbon Vertical Resizer + Left Panel Horizontal Width Resizer
+(function initLeftStudioResizers() {
+  // 1. Vertical split handle between Visual Category Ribbon & Object Vault Grid
+  const vHandle = el("cokCatResizer");
+  const ribbon = el("visualCatRibbon");
+  if (vHandle && ribbon) {
+    let dragging = false, startY = 0, startH = 168;
+    try {
+      const savedH = parseInt(localStorage.getItem("aethelgard_cat_ribbon_h") || "", 10);
+      if (savedH >= 68 && savedH <= 360) ribbon.style.height = `${savedH}px`;
+    } catch { /* ignore */ }
+    vHandle.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      startY = e.clientY;
+      startH = ribbon.getBoundingClientRect().height;
+      vHandle.classList.add("dragging");
+      vHandle.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    });
+    vHandle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const nh = Math.max(68, Math.min(360, Math.round(startH + (e.clientY - startY))));
+      ribbon.style.height = `${nh}px`;
+    });
+    const endV = () => {
+      if (!dragging) return;
+      dragging = false;
+      vHandle.classList.remove("dragging");
+      try { localStorage.setItem("aethelgard_cat_ribbon_h", String(Math.round(ribbon.getBoundingClientRect().height))); } catch { /* ignore */ }
+    };
+    vHandle.addEventListener("pointerup", endV);
+    vHandle.addEventListener("pointercancel", endV);
+    vHandle.addEventListener("dblclick", () => {
+      const cur = ribbon.getBoundingClientRect().height;
+      const next = cur > 240 ? 132 : 310;
+      ribbon.style.height = `${next}px`;
+      try { localStorage.setItem("aethelgard_cat_ribbon_h", String(next)); } catch { /* ignore */ }
+    });
+  }
+
+  // 2. Horizontal width handle on the right edge of .panel-left (drag from 280px to 540px!)
+  const hHandle = el("leftPanelResizer");
+  const ws = document.querySelector(".workspace");
+  const panelL = el("panelLeft");
+  if (hHandle && ws && panelL) {
+    let dragging = false, startX = 0, startW = 326;
+    const applyLeftW = (w) => {
+      const clamped = Math.max(270, Math.min(540, Math.round(w)));
+      ws.style.setProperty("--left-w", `${clamped}px`);
+      const cols = clamped >= 440 ? 4 : 3;
+      const grid = el("stampGrid");
+      if (grid) grid.style.setProperty("grid-template-columns", `repeat(${cols}, minmax(0, 1fr))`, "important");
+      if (ribbon) ribbon.style.gridTemplateColumns = `repeat(${clamped >= 410 ? 5 : 4}, minmax(0, 1fr))`;
+    };
+    hHandle.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      startX = e.clientX;
+      startW = panelL.getBoundingClientRect().width;
+      hHandle.classList.add("dragging");
+      hHandle.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    });
+    hHandle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      applyLeftW(startW + (e.clientX - startX));
+    });
+    const endH = () => {
+      if (!dragging) return;
+      dragging = false;
+      hHandle.classList.remove("dragging");
+    };
+    hHandle.addEventListener("pointerup", endH);
+    hHandle.addEventListener("pointercancel", endH);
+  }
+})();
+
 engine.createBlankSlate({
   mode: "sea",
   title: "UNCHARTED REALM",

@@ -204,7 +204,8 @@
     </nav>
 
     <!-- 2. HIGH-CONTRAST ACCESSIBLE STENCIL VAULT & BRUSH DRAWER -->
-    <aside class="panel panel-left" aria-label="Stencils and tool options">
+    <aside class="panel panel-left" id="panelLeft" aria-label="Stencils and tool options">
+      <div class="panel-hresizer" id="leftPanelResizer" role="separator" aria-orientation="vertical" title="Drag left/right to resize the Object Vault panel"></div>
       <div class="panel-tabs" role="tablist" aria-label="Left panel views">
         <button class="panel-tab active" id="tabLeftStamps" role="tab" aria-selected="true" aria-controls="left-stamps" tabindex="0" data-left-tab="stamps">Stencils</button>
         <button class="panel-tab" id="tabLeftTerrain" role="tab" aria-selected="false" aria-controls="left-terrain" tabindex="-1" data-left-tab="terrain">Brushes</button>
@@ -271,8 +272,11 @@
             <button class="cok-qbtn active" id="cokGuardBtn" type="button" title="Collision Guard (Protect Walls/Roads)">🛡</button>
           </div>
           <input type="text" id="stampSearch" placeholder="Search stencils…" aria-label="Search Stencils" />
-          <!-- v3.12.0: Canvas-of-Kings Visual Painted-Thumbnail Category Ribbon -->
+          <!-- v3.12.1: Canvas-of-Kings Visual Painted-Thumbnail Category Ribbon (flex-shrink:0 + draggable resizer!) -->
           <div class="cok-cat-ribbon" id="visualCatRibbon" role="tablist" aria-label="Visual object categories"></div>
+          <div class="cok-vsplit-handle" id="cokCatResizer" role="separator" aria-orientation="horizontal" title="Drag up/down to resize Category Ribbon vs Object Vault (double-click to toggle full size)">
+            <span class="cok-vsplit-grip"></span>
+          </div>
           <label class="sr-only" for="catSelect">Stencil category</label>
           <select id="catSelect" class="sr-only" tabindex="-1" aria-hidden="true"></select>
           <div class="stamp-grid cok-stamp-grid" id="stampGrid"></div>

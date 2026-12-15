@@ -2538,17 +2538,66 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-/* Painted-Thumbnail Visual Category Ribbon */
+/* Painted-Thumbnail Visual Category Ribbon (v3.12.1: flex-shrink:0 + 4 spacious columns + draggable resizer!) */
 .cok-cat-ribbon {
+  flex: 0 0 auto !important;
+  height: 168px;
+  min-height: 68px;
+  max-height: 360px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-  max-height: 148px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
   overflow-y: auto;
-  padding: 4px;
+  padding: 5px;
   border-radius: var(--r-2);
   background: var(--bg-1);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
+  align-content: start;
+}
+
+.cok-vsplit-handle {
+  flex: 0 0 auto;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  user-select: none;
+  margin: -2px 0;
+}
+
+.cok-vsplit-grip {
+  width: 48px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 140ms var(--ease-out), width 140ms var(--ease-out);
+}
+
+.cok-vsplit-handle:hover .cok-vsplit-grip,
+.cok-vsplit-handle.dragging .cok-vsplit-grip {
+  background: var(--brass);
+  width: 72px;
+}
+
+.panel-left {
+  position: relative;
+}
+
+.panel-hresizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 25;
+  background: transparent;
+}
+
+.panel-hresizer:hover,
+.panel-hresizer.dragging {
+  background: rgba(228, 190, 106, 0.35);
 }
 
 .cok-cat-btn {
@@ -2556,45 +2605,45 @@ kbd {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 2px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: var(--bg-2);
+  gap: 3px;
+  padding: 5px 3px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 38%, rgba(232, 212, 174, 0.14), rgba(26, 23, 19, 0.94));
   color: var(--muted);
   cursor: pointer;
-  min-height: 52px;
+  min-height: 58px;
   overflow: hidden;
 }
 
 .cok-cat-btn:hover {
-  background: var(--bg-3);
+  background: radial-gradient(circle at 50% 38%, rgba(244, 216, 142, 0.24), rgba(38, 33, 27, 0.96));
   color: var(--text);
-  border-color: var(--line-strong);
+  border-color: var(--brass-dim);
 }
 
 .cok-cat-btn.active {
   background: var(--brass-wash);
   color: var(--brass-300);
   border-color: var(--brass);
-  box-shadow: 0 0 0 1px rgba(228, 190, 106, 0.25);
+  box-shadow: 0 0 0 1px rgba(228, 190, 106, 0.32);
 }
 
 .cok-cat-btn canvas {
-  width: 34px;
-  height: 28px;
+  width: 40px;
+  height: 32px;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.72));
 }
 
 .cok-cat-btn .cok-cat-glyph {
-  font-size: 18px;
-  line-height: 26px;
+  font-size: 20px;
+  line-height: 30px;
 }
 
 .cok-cat-btn span {
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-weight: 700;
   letter-spacing: 0.01em;
   max-width: 100%;
