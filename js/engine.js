@@ -5756,32 +5756,52 @@ export class CartographyEngine {
             ctx.stroke();
           }
 
-          // Auto-spaced Bastion Towers at vertices + every 125px along long segments
-          const towerPts = [];
-          const segCount = isClosed ? pts.length : pts.length - 1;
-          for (let i = 0; i < segCount; i++) {
-            const a = pts[i];
-            const b = pts[(i + 1) % pts.length];
-            towerPts.push(a);
-            const dist = Math.hypot(b.x - a.x, b.y - a.y);
-            const steps = Math.floor(dist / 125);
-            for (let s = 1; s < steps; s++) {
-              const t = s / steps;
-              towerPts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+          // v3.14.1: Distance-based Bastion Tower placement (NEVER per freehand drag vertex!)
+          const sampleTowers = (spacing = 135) => {
+            const out = [pts[0]];
+            let accum = 0;
+            const segCount = isClosed ? pts.length : pts.length - 1;
+            for (let i = 0; i < segCount; i++) {
+              const a = pts[i], b = pts[(i + 1) % pts.length];
+              const d = Math.hypot(b.x - a.x, b.y - a.y);
+              if (d < 0.5) continue;
+              let pos = spacing - accum;
+              while (pos <= d) {
+                const t = pos / d;
+                const cand = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+                if (out.every((o) => Math.hypot(o.x - cand.x, o.y - cand.y) > spacing * 0.65)) out.push(cand);
+                pos += spacing;
+              }
+              accum = (accum + d) % spacing;
             }
-          }
-          if (!isClosed) towerPts.push(pts[pts.length - 1]);
+            if (!isClosed) {
+              const endPt = pts[pts.length - 1];
+              if (out.every((o) => Math.hypot(o.x - endPt.x, o.y - endPt.y) > 48)) out.push(endPt);
+            }
+            return out;
+          };
+          const towerPts = sampleTowers(135);
           for (const tp of towerPts) {
-            ctx.fillStyle = "#6B6052";
+            const tr = Math.max(9, w * 0.92);
+            ctx.save();
+            ctx.shadowColor = "rgba(18, 12, 6, 0.50)";
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = 2.5;
+            ctx.shadowOffsetY = 3.5;
+            ctx.fillStyle = "#5F5548";
             ctx.strokeStyle = "#261B12";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(tp.x, tp.y, w * 1.02, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-            ctx.fillStyle = "#B3A58F";
-            ctx.beginPath();
-            ctx.arc(tp.x - 1.5, tp.y - 1.5, w * 0.54, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(tp.x, tp.y, tr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.shadowColor = "transparent";
+            // Crenellated stone merlons + roof cap
+            ctx.fillStyle = "#C2B49A";
+            ctx.beginPath(); ctx.arc(tp.x - 1, tp.y - 1, tr * 0.68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#463D33";
+            for (let m = 0; m < 8; m++) {
+              const ma = (m / 8) * Math.PI * 2;
+              ctx.beginPath(); ctx.arc(tp.x + Math.cos(ma) * tr * 0.78, tp.y + Math.sin(ma) * tr * 0.78, 1.8, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
           }
         } else if (sp.type === "wall_palisade") {
           const w = sp.width || 8;
@@ -5797,7 +5817,28 @@ export class CartographyEngine {
             ctx.stroke();
             ctx.shadowColor = "transparent";
           }
-          for (const tp of pts) {
+          // Distance-based timber watchtowers (every 150px, NEVER per freehand mouse vertex!)
+          const palTowers = [pts[0]];
+          let pAcc = 0;
+          const pSegs = isClosed ? pts.length : pts.length - 1;
+          for (let i = 0; i < pSegs; i++) {
+            const a = pts[i], b = pts[(i + 1) % pts.length];
+            const d = Math.hypot(b.x - a.x, b.y - a.y);
+            if (d < 0.5) continue;
+            let pos = 150 - pAcc;
+            while (pos <= d) {
+              const t = pos / d;
+              const cand = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+              if (palTowers.every((o) => Math.hypot(o.x - cand.x, o.y - cand.y) > 95)) palTowers.push(cand);
+              pos += 150;
+            }
+            pAcc = (pAcc + d) % 150;
+          }
+          if (!isClosed) {
+            const endPt = pts[pts.length - 1];
+            if (palTowers.every((o) => Math.hypot(o.x - endPt.x, o.y - endPt.y) > 52)) palTowers.push(endPt);
+          }
+          for (const tp of palTowers) {
             ctx.fillStyle = "#7D5634";
             ctx.strokeStyle = "#26180C";
             ctx.lineWidth = 1.6;
