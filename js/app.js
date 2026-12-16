@@ -2333,6 +2333,12 @@ function initControls() {
       syncDockButtons();
     };
   }
+  if (el("drawerScrim")) {
+    el("drawerScrim").onclick = () => {
+      document.body.classList.remove("left-open", "right-open");
+      syncDockButtons();
+    };
+  }
   syncDockButtons();
 
   // v3.15.0: Responsive Header Overflow ("More") Popover (<= 1500px)

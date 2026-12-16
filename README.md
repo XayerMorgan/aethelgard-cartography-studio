@@ -1,6 +1,6 @@
-# Aethelgard Cartography Studio `v3.15.0`
+# Aethelgard Cartography Studio `v3.15.1`
 
-[![Version: 3.15.0](https://img.shields.io/badge/Version-3.15.0-c89d42.svg)](./js/version.js)
+[![Version: 3.15.1](https://img.shields.io/badge/Version-3.15.1-c89d42.svg)](./js/version.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d4af5f.svg)](./LICENSE)
 
 A **local-first, zero-dependency HTML5 Canvas & WebGL fantasy mapmaking studio** featuring an **Interactive 3D Topographical Terrain Extruder (Outdoor World/City/Village/Camp → NWN2 Relief, Draped 2D Map & Contour Modes + 1-Click Wavefront `.OBJ`, NWN2/Unity Heightmap `.PNG`, Blender `.PY` & Unity C# `.CS` Exporters)**, **24 Distinct Cartographic Palettes**, **141 Structural Archetypes synced across both the LCARS Startup Wizard and Studio Worldgen (20 World · 25 City · 20 Village · 36 Dungeon & Planar Realms · 20 Interior · 20 Camp)**, **Programmable Mega-Dungeon Size (5–36 Rooms & 0–6 Grand Public Spaces)**, **12 Dungeon & Planar Atmosphere Styles**, **100% Editable City Curtain Walls, Main Roads & Fortified Harbor Breakwaters**, **Wall/Road/Gate Collision Guard & 1-Click Auto-Cleanup**, **5°/45° Precision Rotation (`Q/E`, `Shift+Q/E`)**, **Accessible Collapsible Docked Panels & Keyboard-Navigable Stencils**, **Wall-Occluded 2D Dungeon Raycast Lighting**, **CoK-Style Live Environment & Shadow Sculptor**, **Smart Symbols (`Align-to-Edge`, `Mirror`, `Sprinkle Painter`)**, **Tapered Color-Graded Rivers**, **419+ unique objects across 18 categories**, **Professor Charlie voiced Wizard Guide**, and a **streaming local LM Studio AI Cartographer**.
@@ -83,7 +83,7 @@ fantasy-mapmaker/
 └── js/
     ├── app.js          # UI controller, Visio-style tool rail, inline editor, inspector
     ├── engine.js       # Multi-layer canvas renderer, heightfield, biomes, undo/redo, PNG export
-    ├── stamps.js       # 318 procedural hand-inked cartographic stencils + retina sprite cache
+    ├── stamps.js       # 419 painted & hand-inked cartographic stencils + retina sprite cache
     ├── namegen.js      # 9-culture phonological syllable Name Forge + anti-repeat memory
     ├── ai_hook.js      # Local LM Studio auto-probe, best-model picker, blueprint engine
     └── noise.js        # Seeded PRNG (Mulberry32) + fBm / ridged / domain-warped 2D noise

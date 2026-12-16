@@ -2545,7 +2545,7 @@ kbd {
   min-height: 68px;
   max-height: 360px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
   overflow-y: auto;
   padding: 5px;
@@ -2643,8 +2643,9 @@ kbd {
 }
 
 .cok-cat-btn span {
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: 0.01em;
   max-width: 100%;
   overflow: hidden;
@@ -2980,4 +2981,36 @@ kbd {
   .ai-mon-metrics {
     display: none !important;
   }
+}
+
+/* v3.15.1 (Aria PDF U5 + WCAG 2.5.8): Drawer scrim + >=24px interactive targets */
+.drawer-scrim {
+  display: none;
+  position: fixed;
+  inset: 50px 0 38px 0;
+  background: rgba(8, 7, 5, 0.52);
+  backdrop-filter: blur(2px);
+  z-index: 40;
+}
+@media (max-width: 1100px) {
+  body.left-open .drawer-scrim,
+  body.right-open .drawer-scrim {
+    display: block;
+  }
+}
+
+.panel-right input[type="checkbox"],
+.panel-left input[type="checkbox"] {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 3px;
+  cursor: pointer;
+}
+.cok-quick-strip button,
+.group-item button,
+.layer-row button {
+  min-width: 26px !important;
+  min-height: 26px !important;
 }
