@@ -960,14 +960,20 @@ export class CartographyEngine {
   fitToViewport() {
     this.userCamera = false;
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.canvas.width = Math.max(300, Math.floor(rect.width * window.devicePixelRatio));
-    this.canvas.height = Math.max(300, Math.floor(rect.height * window.devicePixelRatio));
-    const pad = 28 * window.devicePixelRatio;
-    const scaleX = (this.canvas.width - pad * 2) / this.mapW;
-    const scaleY = (this.canvas.height - pad * 2) / this.mapH;
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+    this.canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+    // Phase 1 U2: Tighter margins so the painted map folio fills the canvas cleanly!
+    const padX = 12 * dpr;
+    const padTop = 40 * dpr; // clears 34px folio tab bar
+    const padBot = 46 * dpr; // clears bottom HUD pill
+    const availW = Math.max(120, this.canvas.width - padX * 2);
+    const availH = Math.max(120, this.canvas.height - padTop - padBot);
+    const scaleX = availW / this.mapW;
+    const scaleY = availH / this.mapH;
     this.camera.zoom = Math.min(scaleX, scaleY);
     this.camera.x = (this.canvas.width - this.mapW * this.camera.zoom) * 0.5;
-    this.camera.y = (this.canvas.height - this.mapH * this.camera.zoom) * 0.5;
+    this.camera.y = padTop + (availH - this.mapH * this.camera.zoom) * 0.5;
     this.render();
   }
 

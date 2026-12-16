@@ -95,14 +95,14 @@ function startEmbeddedServer() {
           });
         }
 
-        // LM Studio models probe proxy
+        // LM Studio models probe proxy (P0-6: fast 800ms probe timeout; chat keeps long timeout)
         if (req.method === "GET" && parsed.pathname === "/api/lm/models") {
-          const baseUrl = (parsed.searchParams.get("base_url") || "http://192.168.4.152:1234/v1").replace(/\/+$/, "");
+          const baseUrl = (parsed.searchParams.get("base_url") || "http://127.0.0.1:1234/v1").replace(/\/+$/, "");
           try {
             const { text } = await proxyHttpRequest(`${baseUrl}/models`, {
               method: "GET",
               headers: { Authorization: "Bearer lm-studio" },
-              timeoutMs: 5000,
+              timeoutMs: 800,
             });
             const data = JSON.parse(text);
             const models = (data.data || []).map((m) => m.id).filter(Boolean);

@@ -92,6 +92,8 @@ export const PAINTED_SPRITE_ASSETS = {
 
 const paintedImgCache = new Map();
 const paintedReadyListeners = [];
+let _readyRafScheduled = false;
+const _readyBatchKeys = new Set();
 
 export function onPaintedSpritesReady(fn) {
   if (typeof fn === "function") paintedReadyListeners.push(fn);
@@ -104,9 +106,20 @@ export function getPaintedSpriteImage(key) {
   if (!img) {
     img = new Image();
     img.onload = () => {
-      for (const fn of paintedReadyListeners) {
-        try { fn(key); } catch {}
-      }
+      // P0-1: Coalesce sprite-ready notifications into a single animation-frame batch (eliminates 397-rebuild freeze!)
+      _readyBatchKeys.add(key);
+      if (_readyRafScheduled) return;
+      _readyRafScheduled = true;
+      const flush = () => {
+        _readyRafScheduled = false;
+        const keys = [..._readyBatchKeys];
+        _readyBatchKeys.clear();
+        for (const fn of paintedReadyListeners) {
+          try { fn(keys); } catch {}
+        }
+      };
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(flush);
+      else setTimeout(flush, 16);
     };
     img.src = def.src;
     paintedImgCache.set(key, img);

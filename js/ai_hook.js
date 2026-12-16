@@ -212,21 +212,65 @@ export class AICartographerClient {
     return [...pool].sort((a, b) => scoreModel(b) - scoreModel(a))[0];
   }
 
-  async autoConnectBest() {
-    for (const ep of DEFAULT_LM_ENDPOINTS) {
-      const res = await this.testConnection(ep.url);
-      if (res.ok && res.models.length) {
-        const best = AICartographerClient.pickBestModel(res.models);
-        this.model = best;
-        this.recordTransaction({
-          action: "Auto-Select Model",
-          status: "OK",
-          model: best,
-          durationSec: "0.00",
-          detail: `Auto-connected to ${ep.label} and selected "${best}" as best cartography model.`,
+  async probeOne(url, timeoutMs = 750) {
+    const clean = String(url || "").replace(/\/+$/, "");
+    if (!clean) return null;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      let models = [];
+      if (this.useLocalProxy) {
+        const resp = await fetch(`/api/lm/models?base_url=${encodeURIComponent(clean)}`, { signal: ctl.signal });
+        const data = await resp.json();
+        if (data.ok && Array.isArray(data.models)) models = data.models;
+      } else {
+        const resp = await fetch(`${clean}/models`, {
+          signal: ctl.signal,
+          headers: { Authorization: "Bearer lm-studio" },
         });
-        return { ok: true, endpoint: ep.url, model: best, models: res.models };
+        if (resp.ok) {
+          const raw = await resp.json();
+          models = (raw.data || []).map((m) => m.id).filter(Boolean);
+        }
       }
+      return models.length ? { url: clean, models } : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async autoConnectBest() {
+    // P0-4 & P0-5: Probe cached endpoint + localhost in parallel with 750ms AbortController; LAN scan opt-in/saved!
+    let saved = "";
+    let lanOptIn = false;
+    try {
+      saved = localStorage.getItem("aethelgard_lm_endpoint") || "";
+      lanOptIn = localStorage.getItem("aethelgard_lm_scan_lan") === "1";
+    } catch { /* ignore */ }
+    const candidates = [
+      saved,
+      "http://127.0.0.1:1234/v1",
+      ...(lanOptIn ? ["http://192.168.4.152:1234/v1"] : []),
+    ].filter(Boolean);
+    const unique = [...new Set(candidates)];
+    const settled = await Promise.allSettled(unique.map((u) => this.probeOne(u, 750)));
+    const hit = settled.find((r) => r.status === "fulfilled" && r.value)?.value || null;
+    if (hit) {
+      const best = AICartographerClient.pickBestModel(hit.models);
+      this.baseUrl = hit.url;
+      this.model = best;
+      this.models = hit.models;
+      try { localStorage.setItem("aethelgard_lm_endpoint", hit.url); } catch { /* ignore */ }
+      this.recordTransaction({
+        action: "Auto-Select Model",
+        status: "OK",
+        model: best,
+        durationSec: "0.00",
+        detail: `Auto-connected to ${hit.url} and selected "${best}" as best cartography model.`,
+      });
+      return { ok: true, endpoint: hit.url, model: best, models: hit.models };
     }
     return { ok: false, endpoint: this.baseUrl, model: "", models: [] };
   }

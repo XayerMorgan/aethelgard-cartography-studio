@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aethelgard Cartography Studio</title>
+  <!-- P0-8: Non-render-blocking Google Fonts so offline/slow networks NEVER stall first paint -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -105,30 +107,37 @@
         <button class="gbtn gbtn-icon" id="btnPalettePopover" type="button" title="Visual 24-Palette Swatch Picker" aria-label="Open visual palette picker" aria-haspopup="true" aria-expanded="false">
           <svg class="ico"><use href="#i-palette"/></svg>
         </button>
-        <button class="gbtn" id="btnTop3dTerrain" type="button" title="Extrude outdoor 2D map into interactive 3D topography (NWN2 / Blender / Unity)">
+        <button class="gbtn is-overflow-btn" id="btnTop3dTerrain" type="button" title="Extrude outdoor 2D map into interactive 3D topography (NWN2 / Blender / Unity)">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19l6-11 4 7 3-5 5 9H3z"/></svg>
           <span>3D Terrain</span>
         </button>
         <div class="palette-grid hidden" id="palettePopover" role="radiogroup" aria-label="24 Cartographic Palettes"></div>
       </div>
 
-      <!-- Cluster 4: Assist -->
+      <!-- Cluster 4: Assist (overflows cleanly into More menu below 1500px so ZERO buttons ever clip!) -->
       <div class="top-group top-group-media" role="group" aria-label="Assist">
         <button class="gbtn gbtn-toggle active" id="btnTopVoice" title="Toggle Professor Charlie Voice Cues ON/OFF" aria-label="Voice">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <span>Voice</span>
         </button>
-        <button class="gbtn gbtn-toggle" id="btnTopMusic" title="Toggle Cozy Fantasy Study Music ON/OFF" aria-label="Music">
+        <button class="gbtn gbtn-toggle is-overflow-btn" id="btnTopMusic" title="Toggle Cozy Fantasy Study Music ON/OFF" aria-label="Music">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           <span>Music</span>
         </button>
-        <button class="gbtn gbtn-toggle gbtn-wizard" id="btnTopTutorial" title="Toggle Professor Charlie's 10-Step Interactive Wizard Tutorial ON/OFF" aria-label="Tutorial">
+        <button class="gbtn gbtn-toggle gbtn-wizard is-overflow-btn" id="btnTopTutorial" title="Toggle Professor Charlie's 10-Step Interactive Wizard Tutorial ON/OFF" aria-label="Tutorial">
           <img src="./assets/prof_charlie_wizard.jpg" alt="" class="top-wiz-thumb" />
           <span>Tutorial</span>
         </button>
-        <a class="gbtn gbtn-icon" href="./help.html" target="_blank" title="Open Cartographer's Field Guide &amp; AI Parameter Reference" aria-label="Help Guide" style="text-decoration:none;">
+        <a class="gbtn gbtn-icon is-overflow-btn" href="./help.html" target="_blank" title="Open Cartographer's Field Guide &amp; AI Parameter Reference" aria-label="Help Guide" style="text-decoration:none;">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </a>
+        <button class="gbtn header-more-btn" id="btnHeaderMore" type="button" title="More tools (3D Terrain, Music, Tutorial, Help)" aria-label="More tools" aria-haspopup="true" aria-expanded="false">⋯ More</button>
+      </div>
+      <div class="header-more-popover hidden" id="headerMorePopover" role="menu" aria-label="More studio tools">
+        <button class="btn btn-sm" type="button" data-proxy-click="btnTop3dTerrain" role="menuitem">🏔 3D Terrain Extruder</button>
+        <button class="btn btn-sm" type="button" data-proxy-click="btnTopMusic" role="menuitem">🎵 Study Music Toggle</button>
+        <button class="btn btn-sm" type="button" data-proxy-click="btnTopTutorial" role="menuitem">🧙 Professor Charlie Tutorial</button>
+        <a class="btn btn-sm" href="./help.html" target="_blank" role="menuitem" style="text-decoration:none;">📖 Field Guide &amp; Help</a>
       </div>
     </div>
   </header>
@@ -765,9 +774,9 @@
 
     <!-- 3. CENTER VIEWPORT -->
     <section class="viewport">
-      <!-- v3.10.0: Multi-Map Folio Tab Bar + Protected Save Toggle -->
-      <div class="folio-tabs-bar" id="folioTabsBar" role="tablist" aria-label="Open map folios">
-        <div class="folio-tab-list" id="folioTabList"></div>
+      <!-- v3.15.0: Multi-Map Folio Tab Bar (fixed axe aria-required-children: role=tablist moved onto #folioTabList!) -->
+      <div class="folio-tabs-bar" id="folioTabsBar" role="region" aria-label="Open map folios">
+        <div class="folio-tab-list" id="folioTabList" role="tablist" aria-label="Map tabs"></div>
         <button class="folio-tab-add" id="btnNewFolioTab" type="button" title="Open a new blank map tab without losing your current map">+ New Tab</button>
         <button class="guard-mode-pill protected" id="btnBarGuardMode" type="button" title="Toggle Protected Save prompt vs Instant replace when switching Studio modes">🛡 Protected</button>
       </div>

@@ -37,13 +37,13 @@ class StudioHandler(SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/api/lm/models":
             qs = urllib.parse.parse_qs(parsed.query)
-            base_url = (qs.get("base_url", ["http://192.168.4.152:1234/v1"])[0]).rstrip("/")
+            base_url = (qs.get("base_url", ["http://127.0.0.1:1234/v1"])[0]).rstrip("/")
             try:
                 req = urllib.request.Request(
                     f"{base_url}/models",
                     headers={"Authorization": "Bearer lm-studio"},
                 )
-                with urllib.request.urlopen(req, timeout=5.0) as resp:
+                with urllib.request.urlopen(req, timeout=0.8) as resp:
                     data = json.loads(resp.read().decode("utf-8", errors="replace"))
                 models = [m.get("id") for m in data.get("data", []) if m.get("id")]
                 self._send_json({"ok": True, "models": models})

@@ -2,6 +2,7 @@
    Aethelgard Cartography Studio — Main Application Controller
    Visio-Style Tool Rail + Inline Text Editor + Live Inspector + LCARS Wizard
    ============================================================================ */
+try { performance.mark("aethelgard:module_start"); } catch {}
 
 import { CartographyEngine, BIOME_BRUSHES, MAP_THEMES } from "./engine.js";
 import { APP_VERSION, APP_VERSION_LABEL, APP_RELEASE_NAME } from "./version.js";
@@ -202,10 +203,28 @@ function updateBrushSummary() {
   sumEl.textContent = bits.join(" · ");
 }
 
+// P0-2 & P0-3: Incremental sprite thumbnail maps + IntersectionObserver lazy renderer (zero redraw storm!)
+const stampTileCanvasMap = new Map();
+const catRibbonCanvasMap = new Map();
+let stampTileObserver = null;
+
+function paintTileCanvas(stampId, canvas, tileEl = null) {
+  const sprite = getStampSprite(stampId, engine.theme);
+  if (sprite) {
+    const cctx = canvas.getContext("2d");
+    cctx.clearRect(0, 0, canvas.width, canvas.height);
+    cctx.drawImage(sprite, 0, 0, canvas.width, canvas.height);
+    if (tileEl) tileEl.classList.remove("is-loading");
+    return true;
+  }
+  return false;
+}
+
 function renderVisualCategoryRibbon() {
   const ribbon = el("visualCatRibbon");
   if (!ribbon) return;
   ribbon.innerHTML = "";
+  catRibbonCanvasMap.clear();
   const makeBtn = (id, label, sampleStampId, fallbackGlyph) => {
     const isAct = uiState.activeCategory === id;
     const b = document.createElement("button");
@@ -219,8 +238,10 @@ function renderVisualCategoryRibbon() {
       c.width = 48;
       c.height = 40;
       c.setAttribute("aria-hidden", "true");
-      const sp = getStampSprite(sampleStampId, engine.theme);
-      if (sp) c.getContext("2d").drawImage(sp, 0, 0, c.width, c.height);
+      paintTileCanvas(sampleStampId, c, null);
+      const stDef = STAMP_BY_ID[sampleStampId];
+      const pKey = stDef?.props?.paintedKey || sampleStampId;
+      catRibbonCanvasMap.set(pKey, { canvas: c, stampId: sampleStampId });
       b.appendChild(c);
     } else {
       const g = document.createElement("div");
@@ -359,6 +380,11 @@ function renderStampGrid() {
 
   el("stampCountBadge").textContent = `${list.length} of ${STAMP_CATALOG.length}`;
   grid.innerHTML = "";
+  stampTileCanvasMap.clear();
+  if (stampTileObserver) {
+    stampTileObserver.disconnect();
+    stampTileObserver = null;
+  }
 
   if (uiState.activeCategory === "recent" && list.length === 0) {
     const empty = document.createElement("p");
@@ -369,13 +395,34 @@ function renderStampGrid() {
     return;
   }
 
+  // P0-3: Lazy-render thumbnails via IntersectionObserver so only visible rows (+200px buffer) fetch sprites!
+  if (typeof IntersectionObserver !== "undefined") {
+    stampTileObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const tileEl = entry.target;
+        const sid = tileEl.dataset.stampId;
+        const c = tileEl.querySelector("canvas");
+        if (sid && c) {
+          paintTileCanvas(sid, c, tileEl);
+          const def = STAMP_BY_ID[sid];
+          const pKey = def?.props?.paintedKey || sid;
+          stampTileCanvasMap.set(pKey, { tile: tileEl, canvas: c, stampId: sid });
+        }
+        stampTileObserver?.unobserve(tileEl);
+      }
+    }, { root: grid, rootMargin: "200px 0px" });
+  }
+
   const sliced = list.slice(0, 500);
   const hasActiveInList = sliced.some((s) => s.id === uiState.activeStampId);
+  const frag = document.createDocumentFragment();
   sliced.forEach((st, i) => {
     const isAct = st.id === uiState.activeStampId;
     const tile = document.createElement("button");
     tile.type = "button";
-    tile.className = `stamp-tile ${isAct ? "active" : ""}`;
+    tile.className = `stamp-tile is-loading${isAct ? " active" : ""}`;
+    tile.dataset.stampId = st.id;
     tile.title = st.name;
     tile.setAttribute("aria-pressed", String(isAct));
     tile.tabIndex = (isAct || (!hasActiveInList && i === 0)) ? 0 : -1;
@@ -384,9 +431,14 @@ function renderStampGrid() {
     thumb.width = 96;
     thumb.height = 78;
     thumb.setAttribute("aria-hidden", "true");
-    const sprite = getStampSprite(st.id, engine.theme);
-    if (sprite) {
-      thumb.getContext("2d").drawImage(sprite, 0, 0, thumb.width, thumb.height);
+
+    // Immediately paint first 12 tiles (above the fold) so initial view is instant; lazy-observe the rest
+    if (i < 12 || !stampTileObserver) {
+      paintTileCanvas(st.id, thumb, tile);
+      const pKey = st.props?.paintedKey || st.id;
+      stampTileCanvasMap.set(pKey, { tile, canvas: thumb, stampId: st.id });
+    } else {
+      stampTileObserver.observe(tile);
     }
 
     const lbl = document.createElement("span");
@@ -407,8 +459,9 @@ function renderStampGrid() {
       tile.setAttribute("aria-pressed", "true");
       tile.tabIndex = 0;
     };
-    grid.appendChild(tile);
+    frag.appendChild(tile);
   });
+  grid.appendChild(frag);
 }
 
 function initBiomeSwatches() {
@@ -2228,7 +2281,16 @@ function initControls() {
   if (el("btnZoomIn")) el("btnZoomIn").onclick = () => zoomBy(1.12);
   if (el("btnZoomOut")) el("btnZoomOut").onclick = () => zoomBy(0.89);
 
-  // F4 & F12: Collapsible side panels (desktop) & overlay drawers (<1100px)
+  // F4 & F12: Collapsible side panels (desktop) & overlay drawers (<1100px) with localStorage persistence
+  const DOCK_LEFT_KEY = "aethelgard_dock_left";
+  const DOCK_RIGHT_KEY = "aethelgard_dock_right";
+  try {
+    if (window.innerWidth > 1100) {
+      if (localStorage.getItem(DOCK_LEFT_KEY) === "collapsed") document.body.classList.add("left-collapsed");
+      if (localStorage.getItem(DOCK_RIGHT_KEY) === "collapsed") document.body.classList.add("right-collapsed");
+    }
+  } catch { /* ignore storage errors */ }
+
   const syncDockButtons = () => {
     const isNarrow = window.innerWidth <= 1100;
     const leftShown = isNarrow ? document.body.classList.contains("left-open") : !document.body.classList.contains("left-collapsed");
@@ -2251,7 +2313,9 @@ function initControls() {
         document.body.classList.toggle("left-open");
         document.body.classList.remove("right-open");
       } else {
-        document.body.classList.toggle("left-collapsed");
+        const collapsed = document.body.classList.toggle("left-collapsed");
+        try { localStorage.setItem(DOCK_LEFT_KEY, collapsed ? "collapsed" : "open"); } catch {}
+        requestAnimationFrame(() => { engine.fitToViewport(); updateHud(); });
       }
       syncDockButtons();
     };
@@ -2262,12 +2326,47 @@ function initControls() {
         document.body.classList.toggle("right-open");
         document.body.classList.remove("left-open");
       } else {
-        document.body.classList.toggle("right-collapsed");
+        const collapsed = document.body.classList.toggle("right-collapsed");
+        try { localStorage.setItem(DOCK_RIGHT_KEY, collapsed ? "collapsed" : "open"); } catch {}
+        requestAnimationFrame(() => { engine.fitToViewport(); updateHud(); });
       }
       syncDockButtons();
     };
   }
   syncDockButtons();
+
+  // v3.15.0: Responsive Header Overflow ("More") Popover (<= 1500px)
+  const btnHeaderMore = el("btnHeaderMore");
+  const headerMorePopover = el("headerMorePopover");
+  if (btnHeaderMore && headerMorePopover) {
+    const closeMorePopover = () => {
+      headerMorePopover.classList.add("hidden");
+      btnHeaderMore.setAttribute("aria-expanded", "false");
+    };
+    btnHeaderMore.onclick = (e) => {
+      e.stopPropagation();
+      const willOpen = headerMorePopover.classList.contains("hidden");
+      headerMorePopover.classList.toggle("hidden", !willOpen);
+      btnHeaderMore.setAttribute("aria-expanded", String(willOpen));
+    };
+    headerMorePopover.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-proxy-click]");
+      if (!btn) return;
+      const targetId = btn.dataset.proxyClick;
+      closeMorePopover();
+      if (targetId && el(targetId)) el(targetId).click();
+    });
+    document.addEventListener("click", (e) => {
+      if (headerMorePopover.classList.contains("hidden")) return;
+      if (!headerMorePopover.contains(e.target) && e.target !== btnHeaderMore) closeMorePopover();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !headerMorePopover.classList.contains("hidden")) {
+        closeMorePopover();
+        btnHeaderMore.focus();
+      }
+    });
+  }
 
   el("stampScale").oninput = (e) => {
     uiState.stampScale = parseFloat(e.target.value);
@@ -3703,9 +3802,15 @@ if (el("lcarsVersionFooter")) {
   el("lcarsVersionFooter").textContent = `${APP_VERSION_LABEL} • LOCAL-FIRST • ${STAMP_CATALOG.length} UNIQUE PAINTED OBJECTS`;
 }
 
-onPaintedSpritesReady(() => {
-  renderVisualCategoryRibbon();
-  renderStampGrid();
+// P0-2: Incremental sprite-ready handler — updates ONLY arriving thumbnails + renders map once per frame!
+onPaintedSpritesReady((keys) => {
+  const arrived = Array.isArray(keys) ? keys : [keys];
+  for (const k of arrived) {
+    const entry = stampTileCanvasMap.get(k);
+    if (entry) paintTileCanvas(entry.stampId, entry.canvas, entry.tile);
+    const rib = catRibbonCanvasMap.get(k);
+    if (rib) paintTileCanvas(rib.stampId, rib.canvas, null);
+  }
   engine.render();
 });
 
@@ -4216,11 +4321,15 @@ engine.createBlankSlate({
 });
 syncUiFromEngine();
 engine.fitToViewport();
+try {
+  performance.mark("aethelgard:wizard_shown");
+  requestAnimationFrame(() => { try { performance.mark("aethelgard:first_paint"); } catch {} });
+} catch {}
 
-// Auto-test LM Studio (LAN -> Localhost) on startup & auto-pick the best cartography model!
+// P0-7 & P0-9: Quiet, non-blocking parallel AI probe (NEVER shows "AI RUNNING / PROCESS 1 OF 2" on launch!)
 (async () => {
-  el("aiStatusPill").textContent = "Probing LM Studio...";
-  updateAiMonitor({ status: "RUNNING", step: 1, totalSteps: 2, stage: "Auto-probing LAN & Localhost LM Studio...", model: "Probing..." });
+  if (el("aiStatusPill")) el("aiStatusPill").textContent = "AI connecting…";
+  updateAiMonitor({ status: "IDLE", step: 0, totalSteps: 0, stage: "AI connecting… (Local engine ready)", model: "Local engine" });
   const res = await aiClient.autoConnectBest();
   if (res.ok) {
     el("lmBaseUrl").value = res.endpoint;
@@ -4230,4 +4339,10 @@ engine.fitToViewport();
   }
   populateLmModelsUI(res.ok, res.models, res.model);
   renderTxLog();
+  try {
+    performance.mark("aethelgard:probe_done");
+    const mWiz = performance.measure("startup:wizard", "aethelgard:module_start", "aethelgard:wizard_shown");
+    const mProbe = performance.measure("startup:probe", "aethelgard:module_start", "aethelgard:probe_done");
+    console.info(`[Aethelgard Startup] wizard=${Math.round(mWiz.duration)}ms · probe=${Math.round(mProbe.duration)}ms`);
+  } catch {}
 })();
