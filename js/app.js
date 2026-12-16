@@ -35,8 +35,10 @@ const uiState = {
   stampScale: 0.78,
   scatterSpacing: 46,
   randomVariant: false,
-  brushRadius: 52,
-  brushStrength: 0.06,
+  brushRadius: 96,
+  brushStrength: 0.14,
+  terrainSculptMode: "poly", // "poly" (Canvas-of-Kings click-dots area) | "brush" (freehand refine)
+  terrainPolyRoughness: 0.55,
   activeBiome: "grassland",
   labelStyle: "kingdom",
   labelCurve: 0.12,
@@ -149,8 +151,13 @@ function setTool(toolName) {
     b.classList.toggle("active", b.dataset.tool === toolName);
   });
   el("hudTool").textContent = TOOL_LABELS[toolName] || toolName;
-  engine.brushPreview.visible = ["land_raise", "land_lower", "biome_paint", "eraser"].includes(toolName);
+  const isTerrainTool = toolName === "land_raise" || toolName === "land_lower";
+  engine.brushPreview.visible = (["biome_paint", "eraser"].includes(toolName)) || (isTerrainTool && uiState.terrainSculptMode === "brush");
   engine.brushPreview.radius = uiState.brushRadius;
+  if (!isTerrainTool && engine.activeTerrainPoly) {
+    engine.activeTerrainPoly = null;
+  }
+  if (typeof syncTerrainModeUi === "function") syncTerrainModeUi();
 
   if (["land_raise", "land_lower", "biome_paint", "river", "road", "border", "plot", "wallpath", "label", "eraser"].includes(toolName)) {
     switchLeftTab("terrain");
@@ -1202,6 +1209,10 @@ function updateHud() {
 }
 
 canvas.addEventListener("dblclick", (e) => {
+  if ((uiState.tool === "land_raise" || uiState.tool === "land_lower") && uiState.terrainSculptMode === "poly" && engine.activeTerrainPoly && engine.activeTerrainPoly.points.length >= 3) {
+    finishActiveTerrainPoly();
+    return;
+  }
   if (uiState.tool === "plot" && engine.activePlot && engine.activePlot.points.length >= 3) {
     finishActivePlot();
     return;
@@ -1223,12 +1234,73 @@ canvas.addEventListener("dblclick", (e) => {
 });
 
 canvas.addEventListener("contextmenu", (e) => {
+  if ((uiState.tool === "land_raise" || uiState.tool === "land_lower") && engine.activeTerrainPoly) {
+    e.preventDefault();
+    if (engine.activeTerrainPoly.points.length >= 3) finishActiveTerrainPoly();
+    else { engine.activeTerrainPoly = null; updateTerrainPolyStatus(); engine.render(); }
+    return;
+  }
   if (uiState.tool === "plot" && engine.activePlot) {
     e.preventDefault();
     if (engine.activePlot.points.length >= 3) finishActivePlot();
     else { engine.activePlot = null; engine.render(); }
   }
 });
+
+function updateTerrainPolyStatus() {
+  const st = el("terrainPolyStatus");
+  if (!st) return;
+  const isLower = uiState.tool === "land_lower";
+  const verb = isLower ? "carve sea" : "fill land";
+  const pts = engine.activeTerrainPoly?.points || [];
+  if (pts.length === 0) {
+    st.innerHTML = `Click <strong>3+ dots</strong> on the map to outline your area, then click <strong>Dot 1</strong>, double-click, or press <strong>Enter</strong> to ${verb}!`;
+  } else if (pts.length < 3) {
+    st.innerHTML = `<strong>${pts.length} dot${pts.length === 1 ? "" : "s"} placed</strong> — click ${3 - pts.length} more dot${3 - pts.length === 1 ? "" : "s"} to form an area (Backspace undoes last dot).`;
+  } else {
+    st.innerHTML = `<strong>${pts.length} dots placed</strong> — click <strong>Dot 1</strong>, double-click, press <strong>Enter</strong>, or click Fill below to ${verb}!`;
+  }
+}
+
+function syncTerrainModeUi() {
+  const isPoly = uiState.terrainSculptMode === "poly";
+  const isLower = uiState.tool === "land_lower";
+  el("btnTerrainModePoly")?.classList.toggle("active", isPoly);
+  el("btnTerrainModeBrush")?.classList.toggle("active", !isPoly);
+  el("terrainPolyControls")?.classList.toggle("hidden", !isPoly);
+  if (el("btnTerrainPolyFill")) {
+    el("btnTerrainPolyFill").textContent = isLower ? "🌊 Carve Sea Area" : "✦ Fill Land Area";
+  }
+  if (el("terrainModeHeading")) {
+    el("terrainModeHeading").textContent = isLower ? "Carve Sea & Bays" : "Raise Land & Continents";
+  }
+  if (uiState.tool === "land_raise" || uiState.tool === "land_lower") {
+    engine.brushPreview.visible = !isPoly;
+  }
+  updateTerrainPolyStatus();
+}
+
+function finishActiveTerrainPoly() {
+  const poly = engine.activeTerrainPoly;
+  if (!poly || poly.points.length < 3) {
+    engine.activeTerrainPoly = null;
+    updateTerrainPolyStatus();
+    engine.render();
+    return;
+  }
+  const pts = poly.points.slice();
+  const mode = poly.mode || (uiState.tool === "land_lower" ? "lower" : "raise");
+  engine.activeTerrainPoly = null;
+  engine.sculptTerrainPolygon(pts, mode, uiState.terrainPolyRoughness);
+  updateTerrainPolyStatus();
+  updateHud();
+  atelierAudio.playSfx("parchment", 180);
+  if (typeof showHudToast === "function") {
+    showHudToast(mode === "lower"
+      ? "Sea carved! Click more dots or switch to Freehand Brush to refine coastlines."
+      : "Landmass raised! Click more dots or switch to Freehand Brush to refine coastlines.");
+  }
+}
 
 function finishActivePlot() {
   const pl = engine.activePlot;
@@ -1264,12 +1336,27 @@ canvas.addEventListener("pointerdown", (e) => {
     placeStampAt(pos.x, pos.y);
     uiState.lastScatterPos = pos;
     engine.render();
-  } else if (uiState.tool === "land_raise") {
-    engine.sculptTerrain(pos.x, pos.y, uiState.brushRadius, uiState.brushStrength);
-    engine.render();
-  } else if (uiState.tool === "land_lower") {
-    engine.sculptTerrain(pos.x, pos.y, uiState.brushRadius, -uiState.brushStrength);
-    engine.render();
+  } else if (uiState.tool === "land_raise" || uiState.tool === "land_lower") {
+    const mode = uiState.tool === "land_lower" ? "lower" : "raise";
+    if (uiState.terrainSculptMode === "poly") {
+      if (!engine.activeTerrainPoly || engine.activeTerrainPoly.mode !== mode) {
+        engine.activeTerrainPoly = { mode, points: [pos] };
+      } else {
+        const first = engine.activeTerrainPoly.points[0];
+        if (engine.activeTerrainPoly.points.length >= 3 && Math.hypot(pos.x - first.x, pos.y - first.y) < 22 / Math.max(0.3, engine.camera.zoom)) {
+          finishActiveTerrainPoly();
+          uiState.isPointerDown = false;
+          return;
+        }
+        engine.activeTerrainPoly.points.push(pos);
+      }
+      updateTerrainPolyStatus();
+      uiState.isPointerDown = false;
+      engine.render();
+    } else {
+      engine.sculptTerrain(pos.x, pos.y, uiState.brushRadius, mode === "lower" ? -uiState.brushStrength : uiState.brushStrength);
+      engine.render();
+    }
   } else if (uiState.tool === "biome_paint") {
     engine.paintBiome(pos.x, pos.y, uiState.brushRadius, uiState.activeBiome);
     engine.render();
@@ -1393,7 +1480,7 @@ canvas.addEventListener("pointermove", (e) => {
   }
 
   if (!uiState.isPointerDown) {
-    if (engine.brushPreview.visible || engine.activePlot) engine.render();
+    if (engine.brushPreview.visible || engine.activePlot || engine.activeTerrainPoly) engine.render();
     return;
   }
 
@@ -1404,10 +1491,10 @@ canvas.addEventListener("pointermove", (e) => {
       uiState.lastScatterPos = pos;
       engine.render();
     }
-  } else if (uiState.tool === "land_raise") {
+  } else if (uiState.tool === "land_raise" && uiState.terrainSculptMode === "brush") {
     engine.sculptTerrain(pos.x, pos.y, uiState.brushRadius, uiState.brushStrength * 0.65);
     engine.render();
-  } else if (uiState.tool === "land_lower") {
+  } else if (uiState.tool === "land_lower" && uiState.terrainSculptMode === "brush") {
     engine.sculptTerrain(pos.x, pos.y, uiState.brushRadius, -uiState.brushStrength * 0.65);
     engine.render();
   } else if (uiState.tool === "biome_paint") {
@@ -1578,6 +1665,19 @@ window.addEventListener("keydown", (e) => {
     updateHud();
     if (typeof window.__renderGroupList === "function") window.__renderGroupList();
     atelierAudio.playSfx("chime", 160);
+  } else if (e.key === "Enter" && engine.activeTerrainPoly && engine.activeTerrainPoly.points.length >= 3) {
+    e.preventDefault();
+    finishActiveTerrainPoly();
+  } else if (e.key === "Backspace" && engine.activeTerrainPoly && engine.activeTerrainPoly.points.length > 0) {
+    e.preventDefault();
+    engine.activeTerrainPoly.points.pop();
+    if (engine.activeTerrainPoly.points.length === 0) engine.activeTerrainPoly = null;
+    updateTerrainPolyStatus();
+    engine.render();
+  } else if (e.key === "Escape" && engine.activeTerrainPoly) {
+    engine.activeTerrainPoly = null;
+    updateTerrainPolyStatus();
+    engine.render();
   } else if (e.key === "Enter" && engine.activePlot && engine.activePlot.points.length >= 3) {
     e.preventDefault();
     finishActivePlot();
@@ -2429,6 +2529,58 @@ function initControls() {
     engine.brushPreview.radius = uiState.brushRadius;
     el("valBrushRadius").textContent = `${uiState.brushRadius} px`;
   };
+
+  // v3.16.0: Canvas-of-Kings Polygon Area Land/Sea Sculptor + Quick-Start Landmasses
+  if (el("btnTerrainModePoly")) {
+    el("btnTerrainModePoly").onclick = () => {
+      uiState.terrainSculptMode = "poly";
+      syncTerrainModeUi();
+      engine.render();
+    };
+  }
+  if (el("btnTerrainModeBrush")) {
+    el("btnTerrainModeBrush").onclick = () => {
+      uiState.terrainSculptMode = "brush";
+      engine.activeTerrainPoly = null;
+      syncTerrainModeUi();
+      engine.render();
+    };
+  }
+  if (el("terrainPolyRoughness")) {
+    el("terrainPolyRoughness").oninput = (e) => {
+      const pct = parseInt(e.target.value, 10);
+      uiState.terrainPolyRoughness = pct / 100;
+      if (el("valTerrainRoughness")) el("valTerrainRoughness").textContent = `${pct}%`;
+    };
+  }
+  if (el("btnTerrainPolyFill")) {
+    el("btnTerrainPolyFill").onclick = () => finishActiveTerrainPoly();
+  }
+  if (el("btnTerrainPolyCancel")) {
+    el("btnTerrainPolyCancel").onclick = () => {
+      engine.activeTerrainPoly = null;
+      updateTerrainPolyStatus();
+      engine.render();
+    };
+  }
+  document.querySelectorAll("[data-terrain-preset]").forEach((btn) => {
+    btn.onclick = () => {
+      const preset = btn.dataset.terrainPreset;
+      engine.activeTerrainPoly = null;
+      engine.applyTerrainPreset(preset);
+      updateTerrainPolyStatus();
+      updateHud();
+      atelierAudio.playSfx("parchment", 200);
+      const names = {
+        center_continent: "Large Continent created — refine edges with Polygon or Freehand Brush!",
+        twin_continents: "Twin Continents created — refine coastlines or add islands!",
+        full_land: "Full Parchment land filled — switch to Sea- (O) to carve bays & coasts!",
+        open_sea: "Reset to Open Sea — click 3+ dots to raise your first continent!",
+      };
+      if (typeof showHudToast === "function") showHudToast(names[preset] || "Landmass updated!");
+    };
+  });
+  syncTerrainModeUi();
   el("brushStrength").oninput = (e) => {
     uiState.brushStrength = parseFloat(e.target.value);
     el("valBrushStrength").textContent = uiState.brushStrength.toFixed(2);

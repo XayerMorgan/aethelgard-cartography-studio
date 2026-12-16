@@ -302,19 +302,52 @@
           <a class="btn btn-sm" href="./help.html" target="_blank" style="justify-content:center;text-decoration:none;">📖 Open Cartographer's Field Guide</a>
         </div>
 
+        <!-- Canvas-of-Kings Polygon Area Land/Sea Sculptor + Quick-Start Landmasses (v3.16.0) -->
+        <div class="section-card" data-tools="land_raise,land_lower">
+          <div class="section-title">
+            <span id="terrainModeHeading">Land &amp; Sea Sculpting</span>
+          </div>
+          <div class="terrain-mode-toggle" role="group" aria-label="Terrain sculpting mode">
+            <button class="btn btn-sm active" id="btnTerrainModePoly" type="button" title="Click 3+ dots around a continent, island, or bay to fill it organically">📐 Polygon Dots</button>
+            <button class="btn btn-sm" id="btnTerrainModeBrush" type="button" title="Freehand brush to refine coastlines and islands">🖌 Freehand</button>
+          </div>
+          <div id="terrainPolyControls" style="margin-top:8px;">
+            <div class="field">
+              <div class="field-row"><label for="terrainPolyRoughness">Coastline Roughness</label><strong id="valTerrainRoughness" class="val-readout">55%</strong></div>
+              <input type="range" id="terrainPolyRoughness" min="0" max="100" step="5" value="55" />
+            </div>
+            <p class="helper-copy" id="terrainPolyStatus" style="font-size:11.5px;margin:4px 0 6px;">
+              Click <strong>3+ dots</strong> on the map to outline your landmass, then click <strong>Dot 1</strong>, double-click, or press <strong>Enter</strong> to fill!
+            </p>
+            <div class="btn-row" style="gap:6px;">
+              <button class="btn btn-primary btn-sm" id="btnTerrainPolyFill" type="button" style="flex:1;">✦ Fill Land Area</button>
+              <button class="btn btn-sm" id="btnTerrainPolyCancel" type="button" title="Cancel current dots (Esc)">✕ Clear Dots</button>
+            </div>
+          </div>
+          <div class="terrain-presets-block" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);">
+            <div class="field-row" style="margin-bottom:6px;"><label style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);">Quick-Start Landmass</label></div>
+            <div class="terrain-preset-grid">
+              <button class="btn btn-sm" type="button" data-terrain-preset="center_continent" title="Start with a large organic central continent (~60% of canvas) and refine its edges">🏝 Large Continent</button>
+              <button class="btn btn-sm" type="button" data-terrain-preset="twin_continents" title="Start with two large landmasses separated by a central strait">🌍 Twin Continents</button>
+              <button class="btn btn-sm" type="button" data-terrain-preset="full_land" title="Fill the whole folio with parchment land so you can carve coastlines with Sea-">🗺 Full Parchment</button>
+              <button class="btn btn-sm" type="button" data-terrain-preset="open_sea" title="Reset terrain to open sea (undoable with Ctrl+Z)">🌊 Open Sea</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Brush Radius (shared ONLY by Land+, Sea-, Biome, Eraser) -->
-        <div class="section-card" data-tools="land_raise,land_lower,biome_paint,eraser">
+        <div class="section-card" id="brushSizeCard" data-tools="land_raise,land_lower,biome_paint,eraser">
           <div class="section-title"><span id="brushCardHeading">Brush Size</span></div>
           <div class="field">
-            <div class="field-row"><label for="brushRadius">Brush Radius</label><strong id="valBrushRadius" class="val-readout">52 px</strong></div>
-            <input type="range" id="brushRadius" min="16" max="160" step="4" value="52" />
+            <div class="field-row"><label for="brushRadius">Brush Radius</label><strong id="valBrushRadius" class="val-readout">96 px</strong></div>
+            <input type="range" id="brushRadius" min="16" max="320" step="4" value="96" />
           </div>
           <div class="field" data-tools="land_raise,land_lower">
-            <div class="field-row"><label for="brushStrength">Elevation Speed</label><strong id="valBrushStrength" class="val-readout">0.06</strong></div>
-            <input type="range" id="brushStrength" min="0.01" max="0.16" step="0.01" value="0.06" />
+            <div class="field-row"><label for="brushStrength">Elevation Speed</label><strong id="valBrushStrength" class="val-readout">0.14</strong></div>
+            <input type="range" id="brushStrength" min="0.02" max="0.35" step="0.01" value="0.14" />
           </div>
           <p class="helper-copy" data-tools="land_raise,land_lower" style="font-size:11.5px;margin-top:4px;">
-            <strong>How Elevation Works:</strong> Click &amp; drag with <strong>Land+ (L)</strong> to lift islands out of the sea, or <strong>Sea- (O)</strong> to carve bays &amp; straits below sea level. Every stroke is undoable with <strong>Ctrl+Z</strong>.
+            <strong>Tip:</strong> Block out big continents with <strong>Area Polygon</strong> first, then switch to <strong>Freehand Brush</strong> to refine coves, islands &amp; peninsulas. Every action is undoable with <strong>Ctrl+Z</strong>.
           </p>
         </div>
 

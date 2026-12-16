@@ -3014,3 +3014,26 @@ kbd {
   min-width: 26px !important;
   min-height: 26px !important;
 }
+
+/* v3.16.0: Canvas-of-Kings Polygon Area Land/Sea Sculptor controls */
+.terrain-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.terrain-mode-toggle .btn.active {
+  background: var(--brass-wash);
+  border-color: var(--brass);
+  color: var(--brass-300);
+  box-shadow: 0 0 0 1px rgba(228, 190, 106, 0.3);
+}
+.terrain-preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.terrain-preset-grid .btn {
+  justify-content: flex-start;
+  font-size: 11.5px;
+  padding: 6px 8px;
+}

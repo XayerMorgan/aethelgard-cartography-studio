@@ -827,6 +827,7 @@ export class CartographyEngine {
     this.activeGroupId = null;
     this.addNewToActiveGroup = false;
     this.activePlot = null;
+    this.activeTerrainPoly = null; // { mode: "raise"|"lower", points: [{x,y},...] }
     this.lastPlotId = null;
     this.weatherParticles = [];
     this.laserActive = false;
@@ -5040,6 +5041,149 @@ export class CartographyEngine {
     this.dirtyTerrain = true;
   }
 
+  /**
+   * Canvas-of-Kings Style Multi-Point Polygon Land/Sea Sculptor (v3.16.0)
+   * Click 3+ dots around an area to instantly raise an organic continent/island or carve a sea/bay.
+   * @param {Array<{x:number,y:number}>} points - Polygon vertices in map coordinates
+   * @param {"raise"|"lower"} mode - Raise land or carve sea
+   * @param {number} roughness - 0.0 (smooth) to 1.0 (rugged fractal coast), default 0.55
+   */
+  sculptTerrainPolygon(points, mode = "raise", roughness = 0.55) {
+    if (!points || points.length < 3) return false;
+    const n = points.length;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of points) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const coastFeather = 44 + roughness * 42;
+    const pad = coastFeather + 24;
+    const gx0 = Math.max(2, Math.floor(((minX - pad) / this.mapW) * this.gridW));
+    const gx1 = Math.min(this.gridW - 3, Math.ceil(((maxX + pad) / this.mapW) * this.gridW));
+    const gy0 = Math.max(2, Math.floor(((minY - pad) / this.mapH) * this.gridH));
+    const gy1 = Math.min(this.gridH - 3, Math.ceil(((maxY + pad) / this.mapH) * this.gridH));
+
+    const noise = new Noise2D(Math.floor(Math.random() * 999999) + 17);
+    const pointInPoly = (px, py) => {
+      let inside = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = points[i].x, yi = points[i].y;
+        const xj = points[j].x, yj = points[j].y;
+        if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    };
+    const distToEdges = (px, py) => {
+      let minD = Infinity;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const ax = points[j].x, ay = points[j].y;
+        const bx = points[i].x, by = points[i].y;
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+        const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+        if (d < minD) minD = d;
+      }
+      return minD;
+    };
+
+    const isRaise = mode !== "lower";
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const cy = (gy / this.gridH) * this.mapH;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const cx = (gx / this.gridW) * this.mapW;
+        const inside = pointInPoly(cx, cy);
+        const edgeDist = distToEdges(cx, cy);
+        // Signed distance: positive inside, negative outside
+        const signed = inside ? edgeDist : -edgeDist;
+        // Multi-octave fractal coastline displacement so polygon edges look hand-drawn & natural
+        const n1 = noise.fbm(cx * 0.009, cy * 0.009, 4) - 0.5;
+        const n2 = noise.fbm(cx * 0.024 + 13.7, cy * 0.024 - 7.1, 3) - 0.5;
+        const jitter = (n1 * 1.15 + n2 * 0.55) * (18 + roughness * 78);
+        const effDist = signed + jitter;
+        if (effDist < -coastFeather) continue;
+
+        const blend = Math.max(0, Math.min(1, (effDist + coastFeather * 0.45) / (coastFeather * 1.25)));
+        const smooth = blend * blend * (3 - 2 * blend);
+        const idx = gy * this.gridW + gx;
+        const cur = this.heightmap[idx];
+
+        if (isRaise) {
+          // Gentle rolling interior topography above sea level
+          const interiorLift = Math.min(0.24, Math.max(0, effDist / 260) * 0.16);
+          const hills = (n1 + 0.5) * 0.10;
+          const target = Math.min(0.92, this.seaLevel + 0.09 + interiorLift + hills);
+          if (target > cur) {
+            this.heightmap[idx] = cur + (target - cur) * smooth;
+          }
+        } else {
+          const depth = Math.min(0.26, Math.max(0.08, effDist / 220 * 0.20 + 0.09));
+          const target = Math.max(0.04, this.seaLevel - depth);
+          if (target < cur) {
+            this.heightmap[idx] = cur + (target - cur) * smooth;
+          }
+        }
+      }
+    }
+    this.dirtyTerrain = true;
+    this.pushHistory();
+    this.render();
+    return true;
+  }
+
+  /**
+   * 1-Click Starter Landmass Shapes for Blank Slates (v3.16.0)
+   * Lets cartographers start from a large organic landmass and refine edges immediately.
+   */
+  applyTerrainPreset(preset = "center_continent") {
+    const gw = this.gridW;
+    const gh = this.gridH;
+    const noise = new Noise2D(Math.floor(Math.random() * 999999) + 31);
+
+    if (preset === "full_land") {
+      for (let gy = 0; gy < gh; gy++) {
+        for (let gx = 0; gx < gw; gx++) {
+          const n = noise.fbm(gx * 0.04, gy * 0.04, 4);
+          this.heightmap[gy * gw + gx] = Math.min(0.88, this.seaLevel + 0.11 + (n - 0.45) * 0.16);
+        }
+      }
+    } else if (preset === "open_sea") {
+      this.heightmap.fill(Math.max(0.05, this.seaLevel - 0.24));
+    } else if (preset === "twin_continents") {
+      for (let gy = 0; gy < gh; gy++) {
+        const ny = (gy / gh) * 2 - 1;
+        for (let gx = 0; gx < gw; gx++) {
+          const nx = (gx / gw) * 2 - 1;
+          const dLeft = Math.hypot((nx + 0.44) * 1.45, (ny + 0.04) * 1.18);
+          const dRight = Math.hypot((nx - 0.44) * 1.45, (ny - 0.05) * 1.18);
+          const d = Math.min(dLeft, dRight);
+          const warp = (noise.fbm(gx * 0.032, gy * 0.032, 4) - 0.5) * 0.46;
+          const v = 0.78 - d * 0.56 + warp;
+          this.heightmap[gy * gw + gx] = Math.max(0.05, Math.min(0.92, v));
+        }
+      }
+    } else {
+      // center_continent: big organic landmass (~60% of canvas) ready to sculpt & refine
+      for (let gy = 0; gy < gh; gy++) {
+        const ny = (gy / gh) * 2 - 1;
+        for (let gx = 0; gx < gw; gx++) {
+          const nx = (gx / gw) * 2 - 1;
+          const d = Math.hypot(nx * 1.08, ny * 1.18);
+          const warp = (noise.fbm(gx * 0.028, gy * 0.028, 4) - 0.5) * 0.50;
+          const v = 0.84 - d * 0.52 + warp;
+          this.heightmap[gy * gw + gx] = Math.max(0.05, Math.min(0.92, v));
+        }
+      }
+    }
+    this.dirtyTerrain = true;
+    this.pushHistory();
+    this.render();
+  }
+
   paintBiome(mapX, mapY, radius, biomeKey) {
     const brush = BIOME_BRUSHES[biomeKey];
     if (!brush) return;
@@ -7226,6 +7370,46 @@ export class CartographyEngine {
         ctx.strokeStyle = "#18130c";
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Live Canvas-of-Kings Polygon Land/Sea Lasso preview (v3.16.0)
+    if (!this._isExporting && this.activeTerrainPoly && this.activeTerrainPoly.points.length >= 1) {
+      const pts = this.activeTerrainPoly.points;
+      const isRaise = this.activeTerrainPoly.mode !== "lower";
+      const strokeCol = isRaise ? "#5cd896" : "#5bb8f5";
+      const fillCol = isRaise ? "rgba(92, 216, 150, 0.18)" : "rgba(91, 184, 245, 0.20)";
+      ctx.save();
+      ctx.fillStyle = fillCol;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([8, 5]);
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      if (this.hoverPos) ctx.lineTo(this.hoverPos.x, this.hoverPos.y);
+      if (pts.length >= 2) ctx.closePath();
+      if (pts.length >= 2) ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Numbered corner dots + glowing close-target ring on Dot 1 when >= 3 points
+      const nearStart = pts.length >= 3 && this.hoverPos && Math.hypot(this.hoverPos.x - pts[0].x, this.hoverPos.y - pts[0].y) < 22;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const r = (i === 0 && nearStart) ? 10 : 7;
+        ctx.fillStyle = (i === 0 && nearStart) ? "#f5c451" : strokeCol;
+        ctx.strokeStyle = "#14110c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#14110c";
+        ctx.font = "700 10px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(i + 1), p.x, p.y + 0.5);
       }
       ctx.restore();
     }
