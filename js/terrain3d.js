@@ -5,6 +5,7 @@
    ============================================================================ */
 
 import { STAMP_BY_ID } from "./stamps.js";
+import { buildRelief, visibleObjects } from "./relief.js";
 
 const VERT_SRC = `
   attribute vec3 aPos;
@@ -278,8 +279,6 @@ export class Terrain3DViewer {
     this.showWater = true;
     this.mistAmount = 0.50;
     this.sunAngle = 42;
-    this.cols = 128;
-    this.rows = 80;
 
     this.posBuf = null;
     this.normBuf = null;
@@ -395,103 +394,13 @@ export class Terrain3DViewer {
    */
   rebuildFromEngine() {
     const eng = this.engine;
-    const cols = this.cols;
-    const rows = this.rows;
+    const cols = eng.gridW;
+    const rows = eng.gridH;
     const aspect = eng.mapW / eng.mapH; // 1.6
     const halfW = aspect * 0.8;
     const halfD = 0.8;
 
-    // 1. Sample base heightmap & check relief range
-    const elev = new Float32Array(cols * rows);
-    let minLand = 1, maxLand = 0;
-    for (let r = 0; r < rows; r++) {
-      const v = r / (rows - 1);
-      const mapY = v * eng.mapH;
-      for (let c = 0; c < cols; c++) {
-        const u = c / (cols - 1);
-        const mapX = u * eng.mapW;
-        const h = eng.sampleHeight(mapX, mapY);
-        elev[r * cols + c] = h;
-        if (h >= eng.seaLevel) {
-          if (h < minLand) minLand = h;
-          if (h > maxLand) maxLand = h;
-        }
-      }
-    }
-
-    // 1B. If the outdoor map is flat (e.g. Camp / Village / inland City), synthesize NWN2 rolling perimeter hills
-    // while keeping the central camp/town plaza flat & walkable!
-    if (eng.studioMode !== "world" && (maxLand - minLand) < 0.09) {
-      const s = (eng.seed % 1000) * 0.013;
-      for (let r = 0; r < rows; r++) {
-        const v = r / (rows - 1);
-        for (let c = 0; c < cols; c++) {
-          const u = c / (cols - 1);
-          const idx = r * cols + c;
-          if (elev[idx] < eng.seaLevel) continue;
-          const distFromCenter = Math.hypot((u - 0.5) * 1.4, (v - 0.5) * 1.2);
-          const rimFactor = Math.max(0, Math.min(1, (distFromCenter - 0.22) * 1.55));
-          const hill =
-            0.5 * Math.sin(u * 6.5 + s) * Math.cos(v * 5.2 - s) +
-            0.3 * Math.sin((u + v) * 11.0 + s * 2) +
-            0.2 * Math.cos((u - v) * 15.0);
-          elev[idx] = Math.min(0.98, elev[idx] + rimFactor * (0.14 + 0.11 * Math.max(0, hill + 0.35)));
-        }
-      }
-    }
-
-    // 2. Boost 3D elevation under placed Mountain & Hill stamps
-    for (const st of eng.stamps || []) {
-      const def = STAMP_BY_ID[st.stampId];
-      if (!def) continue;
-      const isMtn = def.category === "mountains";
-      const isHill = def.category === "hills";
-      if (!isMtn && !isHill) continue;
-      const cu = st.x / eng.mapW;
-      const cv = st.y / eng.mapH;
-      const rad = (isMtn ? 0.045 : 0.036) * (st.scale || 1);
-      const boost = (isMtn ? 0.24 : 0.10) * Math.min(1.6, st.scale || 1);
-      const minC = Math.max(0, Math.floor((cu - rad * 2) * cols));
-      const maxC = Math.min(cols - 1, Math.ceil((cu + rad * 2) * cols));
-      const minR = Math.max(0, Math.floor((cv - rad * 2) * rows));
-      const maxR = Math.min(rows - 1, Math.ceil((cv + rad * 2) * rows));
-      for (let r = minR; r <= maxR; r++) {
-        const dv = r / (rows - 1) - cv;
-        for (let c = minC; c <= maxC; c++) {
-          const du = c / (cols - 1) - cu;
-          const d2 = du * du + dv * dv;
-          if (d2 < rad * rad * 3.5) {
-            elev[r * cols + c] = Math.min(1.0, elev[r * cols + c] + boost * Math.exp(-d2 / (rad * rad * 0.85)));
-          }
-        }
-      }
-    }
-
-    // 3. Carve river valleys along River splines
-    for (const sp of eng.splines || []) {
-      if (sp.type !== "river" || !sp.points || sp.points.length < 2) continue;
-      for (const pt of sp.points) {
-        const cu = pt.x / eng.mapW;
-        const cv = pt.y / eng.mapH;
-        const rad = 0.022;
-        const minC = Math.max(0, Math.floor((cu - rad * 2) * cols));
-        const maxC = Math.min(cols - 1, Math.ceil((cu + rad * 2) * cols));
-        const minR = Math.max(0, Math.floor((cv - rad * 2) * rows));
-        const maxR = Math.min(rows - 1, Math.ceil((cv + rad * 2) * rows));
-        for (let r = minR; r <= maxR; r++) {
-          const dv = r / (rows - 1) - cv;
-          for (let c = minC; c <= maxC; c++) {
-            const du = c / (cols - 1) - cu;
-            const d2 = du * du + dv * dv;
-            if (d2 < rad * rad * 2.5) {
-              const carve = 0.055 * Math.exp(-d2 / (rad * rad * 0.6));
-              elev[r * cols + c] = Math.max(0.05, elev[r * cols + c] - carve);
-            }
-          }
-        }
-      }
-    }
-
+    const elev = buildRelief(eng);
     const heightScale = 0.36 * this.elevationScale;
     const sampleElev3D = (mapX, mapY) => {
       const u = Math.max(0, Math.min(1, mapX / eng.mapW));
@@ -574,7 +483,7 @@ export class Terrain3DViewer {
     const gs = eng.globalObjectScale || 1.0;
 
     // 5A. Extrude Wall & Palisade & Breakwater Splines into 3D masonry/timber walls
-    for (const sp of eng.splines || []) {
+    for (const sp of eng.settings.showSplines ? eng.splines : []) {
       if (!["wall_stone", "wall_palisade", "harbor_mole"].includes(sp.type) || !sp.points || sp.points.length < 2) continue;
       const pts = sp.closed ? [...sp.points, sp.points[0]] : sp.points;
       const isPalisade = sp.type === "wall_palisade";
@@ -598,7 +507,7 @@ export class Terrain3DViewer {
     }
 
     // 5B. Extrude EVERY placed 2D stamp (trees, buildings, keeps, crates/boxes, tents, fires, crystals!)
-    for (const st of eng.stamps || []) {
+    for (const st of visibleObjects(eng)) {
       if (!eng.isStampVisible(st)) continue;
       const def = STAMP_BY_ID[st.stampId];
       if (!def || def.dmOnly || def.category === "mountains" || def.category === "hills" || def.category === "ornaments") continue;
@@ -710,22 +619,17 @@ export class Terrain3DViewer {
   _uploadMapTexture() {
     if (!this.gl) return;
     const gl = this.gl;
-    const off = document.createElement("canvas");
-    off.width = 1024;
-    off.height = 640;
-    const octx = off.getContext("2d");
-    // Render FULL 2D map (parchment, terrain, overlay, biomes, roads/rivers/walls & stamps!) onto the draped texture
-    octx.drawImage(this.engine.parchmentCanvas, 0, 0, off.width, off.height);
-    octx.drawImage(this.engine.terrainCanvas, 0, 0, off.width, off.height);
-    if (this.engine.studioMode !== "world") {
-      octx.drawImage(this.engine.modeOverlayCanvas, 0, 0, off.width, off.height);
+    // Reuse the compositor so the drape includes painted washes, plots and
+    // lighting but no editing handles or paper decorations.
+    const settings = this.engine.settings;
+    let off;
+    try {
+      this.engine.settings = {...settings, showFrame:false, showCompass:false, showScaleBar:false,
+        showLegend:false, showLabels:false, showGrid:"none", showRhumbLines:false};
+      off = this.engine.exportPNGCanvas(1, false);
+    } finally {
+      this.engine.settings = settings;
     }
-    octx.drawImage(this.engine.biomeCanvas, 0, 0, off.width, off.height);
-    octx.save();
-    octx.scale(off.width / this.engine.mapW, off.height / this.engine.mapH);
-    if (this.engine.settings.showSplines) this.engine.drawSplines(octx);
-    if (this.engine.settings.showStamps) this.engine.drawStamps(octx);
-    octx.restore();
 
     gl.bindTexture(gl.TEXTURE_2D, this.mapTex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

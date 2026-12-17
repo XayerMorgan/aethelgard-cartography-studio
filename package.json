@@ -1,12 +1,13 @@
 {
   "name": "aethelgard-cartography-studio",
-  "version": "3.16.0",
+  "version": "3.17.0",
   "description": "Aethelgard Cartography Studio — Local-First Fantasy Mapmaking Desktop Studio (World, City, Village & Xandered Dungeon)",
   "main": "electron/main.js",
   "license": "MIT",
   "author": "Aethelgard Cartography Studio",
   "scripts": {
     "start": "electron .",
+    "test": "node scripts/check-studio.mjs",
     "clean:exes": "node scripts/clean_exes.js",
     "dist:win": "npm run clean:exes && electron-builder --win portable",
     "dist:mac": "electron-builder --mac dmg"

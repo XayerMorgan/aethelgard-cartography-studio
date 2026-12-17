@@ -4,12 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aethelgard Cartography Studio</title>
-  <!-- P0-8: Non-render-blocking Google Fonts so offline/slow networks NEVER stall first paint -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./assets/studio.css" />
 </head>
 <body>
   <!-- U3: Shared 24-grid stroke SVG icon sprite (1.75px stroke, round caps) -->
@@ -26,7 +22,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-crest" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg>
+        <svg fill="none" stroke="currentColor"><use href="#rose"/></svg>
       </div>
       <div>
         <div style="display:flex;align-items:center;gap:6px;">
@@ -40,9 +36,9 @@
     <div class="top-actions">
       <!-- Cluster 1: File -->
       <div class="top-group" role="group" aria-label="File">
-        <button class="gbtn gbtn-secondary" id="btnNewRealm" title="Open Stepped Folio Startup Console" aria-label="New Folio">
+        <button class="gbtn gbtn-secondary" id="btnNewRealm" title="Create a new map" aria-label="New map">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
-          <span>New Folio</span>
+          <span>New map</span>
         </button>
         <button class="gbtn gbtn-icon" id="btnLoadJson" title="Load Project (.fmap.json)" aria-label="Load Project">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
@@ -219,7 +215,7 @@
       <div class="panel-tabs" role="tablist" aria-label="Left panel views">
         <button class="panel-tab active" id="tabLeftStamps" role="tab" aria-selected="true" aria-controls="left-stamps" tabindex="0" data-left-tab="stamps">Stencils</button>
         <button class="panel-tab" id="tabLeftTerrain" role="tab" aria-selected="false" aria-controls="left-terrain" tabindex="-1" data-left-tab="terrain">Brushes</button>
-        <button class="panel-tab" id="tabLeftWorldgen" role="tab" aria-selected="false" aria-controls="left-worldgen" tabindex="-1" data-left-tab="worldgen">Worldgen</button>
+        <button class="panel-tab" id="tabLeftWorldgen" role="tab" aria-selected="false" aria-controls="left-worldgen" tabindex="-1" data-left-tab="worldgen">Generate</button>
       </div>
 
       <!-- TAB: STENCILS -->
@@ -268,7 +264,7 @@
 
         <div class="section-card cok-gallery-card">
           <div class="section-title">
-            <span>Visual Object Vault</span>
+            <span>Object library</span>
             <span id="stampCountBadge" class="count-badge"></span>
           </div>
           <!-- v3.12.0: Quick Visual Stamp Action Strip (Scale, Flip, Align, Sprinkle, Guard) -->
@@ -508,7 +504,7 @@
             </button>
             <button class="preset-pill cok-mode-card" id="btnModeDungeon" title="Generate Xandered 5ft Tactical Dungeon & Planar Realms">
               <svg viewBox="0 0 24 24" class="cok-mode-svg"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="8" y="14" width="8" height="6" rx="1"/><path d="M10 7.5h4M12 11v3"/></svg>
-              <strong>Dungeon</strong><span>36 Planes</span>
+              <strong>Dungeon</strong><span>36 Plans</span>
             </button>
             <button class="preset-pill cok-mode-card" id="btnModeInterior" title="Generate Tavern, Manor & Guild Interior Floorplan">
               <svg viewBox="0 0 24 24" class="cok-mode-svg"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 12h9"/></svg>
@@ -708,7 +704,7 @@
             <label for="rngDungeonPublic">Grand Public Spaces / Halls <span id="valDungeonPublic">2</span></label>
             <input type="range" id="rngDungeonPublic" min="0" max="6" step="1" value="2" title="Number of oversized grand halls, basilicas, amphitheaters, or cavern plazas" />
           </div>
-          <p class="helper-copy" style="font-size:12px;">Switch between <strong>World</strong>, <strong>City</strong>, <strong>Village</strong>, or <strong>Xandered Dungeon</strong> (with guaranteed ≥2 loops, dual entrances &amp; DM/Player layers).</p>
+          <p class="helper-copy" style="font-size:12px;">Choose a map type, then select a layout and adjust its settings.</p>
         </div>
 
         <div class="section-card">
@@ -882,7 +878,7 @@
     <aside class="panel panel-right" aria-label="Inspector and scene">
       <div class="panel-tabs" role="tablist" aria-label="Right panel views">
         <button class="panel-tab active" id="tabRightInspector" role="tab" aria-selected="true" aria-controls="right-inspector" tabindex="0" data-right-tab="inspector">Inspector</button>
-        <button class="panel-tab" id="tabRightAi" role="tab" aria-selected="false" aria-controls="right-ai" tabindex="-1" data-right-tab="ai">AI Hook</button>
+        <button class="panel-tab" id="tabRightAi" role="tab" aria-selected="false" aria-controls="right-ai" tabindex="-1" data-right-tab="ai">AI</button>
         <button class="panel-tab" id="tabRightLayers" role="tab" aria-selected="false" aria-controls="right-layers" tabindex="-1" data-right-tab="layers">Scene</button>
       </div>
 
@@ -1109,47 +1105,74 @@
 
       <!-- TAB: AI CARTOGRAPHER -->
       <div class="panel-body hidden" id="right-ai" role="tabpanel" aria-labelledby="tabRightAi">
-        <div class="section-card">
-          <div class="section-title">
-            <span>LM Studio Local Hook</span>
-            <span id="aiStatusPill" class="count-badge">Idle</span>
-          </div>
-          <div class="field">
-            <label for="lmEndpointPreset">Endpoint Preset</label>
-            <select id="lmEndpointPreset">
-              <option value="http://192.168.4.152:1234/v1">LAN LM Studio (192.168.4.152)</option>
-              <option value="http://127.0.0.1:1234/v1">Localhost LM Studio (127.0.0.1)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="lmBaseUrl">Base URL</label>
-            <div class="field-row">
-              <input type="text" id="lmBaseUrl" value="http://192.168.4.152:1234/v1" />
-              <button class="btn btn-sm" id="btnTestLm">Test</button>
+        <div id="providerHome">
+          <section class="section-card" id="providerForm">
+            <div class="field">
+              <label for="lmEndpointPreset">AI provider</label>
+              <select id="lmEndpointPreset">
+                <option value="local">Local server · LM Studio</option>
+                <option value="openai">OpenAI</option>
+                <option value="custom">OpenAI-compatible server</option>
+              </select>
             </div>
-          </div>
-          <div class="field">
-            <label for="lmModelSelect">Loaded Model</label>
-            <select id="lmModelSelect">
-              <option value="">(Click Test to query models — or Local Engine)</option>
-            </select>
-          </div>
-          <div class="field">
-            <div class="field-row">
-              <label for="aiChaosSide">Chaos Injection</label>
-              <strong id="valAiChaosSide" class="val-readout">65%</strong>
+            <div class="field">
+              <label for="lmBaseUrl">API base URL</label>
+              <input type="url" id="lmBaseUrl" spellcheck="false" autocomplete="off" value="http://127.0.0.1:1234/v1" />
             </div>
-            <input type="range" id="aiChaosSide" min="0" max="1" step="0.05" value="0.65" />
-          </div>
-          <div class="field">
-            <div class="field-row">
-              <label for="aiTempSide">Temperature</label>
-              <strong id="valAiTempSide" class="val-readout">0.90</strong>
+            <div class="field">
+              <label for="lmKey" id="lmKeyLabel">API key (optional)</label>
+              <input type="password" id="lmKey" placeholder="This session only" autocomplete="off" spellcheck="false" />
             </div>
-            <input type="range" id="aiTempSide" min="0.1" max="1.5" step="0.05" value="0.90" />
-          </div>
-        </div>
+            <div class="field">
+              <label for="lmModelSelect">Chat model</label>
+              <div class="field-row">
+                <input type="text" id="lmModelSelect" list="lmOptions" placeholder="Enter a model ID" autocomplete="off" spellcheck="false" />
+                <datalist id="lmOptions"></datalist>
+                <button class="btn" id="btnTestLm">Find models</button>
+              </div>
+              <select id="lmResults" class="hidden" aria-label="Available models"></select>
+            </div>
+            <div id="aiStatusPill" role="status">Start your local server, then find models or enter an ID.</div>
+            <div class="helper-copy">Requests go to the server above. Hosted providers may charge for generation.</div>
+            <button class="btn btn-sm" id="forgetAI">Clear connection</button>
+            <details>
+              <summary>Advanced settings</summary>
+              <div class="preset-pills" id="wizParamPresets">
+                <button class="preset-pill" data-param-preset="structured">Structured</button>
+                <button class="preset-pill active" data-param-preset="balanced">Balanced Atlas</button>
+                <button class="preset-pill" data-param-preset="chaos">Maximum Chaos</button>
+              </div>
 
+              <div class="field">
+                <div class="field-row">
+                  <label for="wizChaosLevel">Creative variation</label>
+                  <strong id="valWizChaos" class="val-readout">65%</strong>
+                </div>
+                <input type="range" id="wizChaosLevel" min="0" max="1" step="0.05" value="0.65" />
+              </div>
+
+              <div class="param-grid local-sampling">
+                <div class="field">
+                  <div class="field-row"><label for="wizTemp">Temperature</label><strong id="valWizTemp" class="val-readout">0.90</strong></div>
+                  <input type="range" id="wizTemp" min="0.1" max="1.5" step="0.05" value="0.90" />
+                </div>
+                <div class="field">
+                  <div class="field-row"><label for="wizTopP">Top-P (Nucleus)</label><strong id="valWizTopP" class="val-readout">0.92</strong></div>
+                  <input type="range" id="wizTopP" min="0.50" max="1.0" step="0.02" value="0.92" />
+                </div>
+                <div class="field">
+                  <div class="field-row"><label for="wizRepeatPen">Repeat Penalty</label><strong id="valWizRepeatPen" class="val-readout">1.16</strong></div>
+                  <input type="range" id="wizRepeatPen" min="1.0" max="1.5" step="0.02" value="1.16" />
+                </div>
+                <div class="field">
+                  <div class="field-row"><label for="wizPresPen">Presence Penalty</label><strong id="valWizPresPen" class="val-readout">0.40</strong></div>
+                  <input type="range" id="wizPresPen" min="0.0" max="1.5" step="0.05" value="0.40" />
+                </div>
+              </div>
+
+            </details>
+          </section>
+        </div>
         <div class="section-card">
           <div class="section-title"><span>Describe Your World</span></div>
           <div class="cat-pills" id="aiPresetChips">
@@ -1163,7 +1186,7 @@
             <button class="cat-pill" data-ai-preset="Cursed Gothic barony of shadowed marshes, ruined keeps, standing stones, and pale mists">🕯 Gothic</button>
           </div>
           <textarea id="aiPromptInput" placeholder="Describe any genre, historical era, or geography — click a preset chip above or write your own brief..."></textarea>
-          <button class="btn btn-primary btn-lg-block" id="btnAiGenerate">✨ Craft Map via AI Cartographer</button>
+          <button class="btn btn-primary btn-lg-block" id="btnAiGenerate">✨ Generate world with AI</button>
           <div id="aiLoreBox" class="lore-box hidden"></div>
         </div>
 
@@ -1173,7 +1196,7 @@
             <button class="btn btn-sm" id="btnClearLog">Clear</button>
           </div>
           <div class="tx-log" id="aiTxLog">
-            <div class="tx-item" style="color:var(--muted);">Ready. Local LM Studio hook with deterministic cartographic fallback.</div>
+            <div class="tx-item" style="color:var(--muted);">No AI requests this session.</div>
           </div>
         </div>
       </div>
@@ -1401,7 +1424,7 @@
     <div class="ai-mon-live" role="status" aria-live="polite">
       <div class="ai-mon-pill idle" id="aiMonState">
         <span class="ai-mon-dot"></span>
-        <span id="aiMonStateText">AI READY</span>
+        <span id="aiMonStateText">ON DEVICE</span>
       </div>
       <div class="ai-mon-step" id="aiMonStep">PROCESS 0 OF 5</div>
       <div class="ai-mon-stage" id="aiMonStage">Local engine ready.</div>
@@ -1413,293 +1436,109 @@
       <span class="ai-mon-metric">SPEED <strong id="aiMonTps">0.0 tok/s</strong></span>
       <span class="ai-mon-metric">TOKENS <strong id="aiMonTokens">0</strong></span>
       <span class="ai-mon-metric">TIME <strong id="aiMonElapsed">0.0s</strong></span>
-      <span class="ai-mon-metric ai-mon-model">MODEL <strong id="aiMonModel">Auto-Detecting...</strong></span>
+      <span class="ai-mon-metric ai-mon-model">MODEL <strong id="aiMonModel">Built-in generator</strong></span>
     </div>
   </footer>
 
-  <!-- EXPANDED LCARS × HERALDIC ATLAS × WORLD OF WONDER STARTUP CONSOLE -->
-  <div class="modal-backdrop" id="startupModal">
-    <div class="lcars-console" role="dialog" aria-modal="true" aria-labelledby="lcarsHeading">
-      <!-- Top-Left Curved Brass Elbow -->
-      <div class="lcars-elbow">
-        <span>AETHELGARD</span>
-        <strong>CARTOGRAPHY</strong>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="go" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="rose" viewBox="-34 -34 68 68">
+        <circle r="25"/><circle r="22" stroke-dasharray="1 3"/>
+        <path d="M-18-18 0-5 18-18 5 0 18 18 0 5-18 18-5 0Z"/>
+        <path fill="#142629" d="M0-33 6-6 33 0 6 6 0 33-6 6-33 0-6-6Z"/>
+        <path fill="currentColor" d="M0-33 6-6 0 0 33 0 6 6 0 0 0 33-6 6 0 0-33 0-6-6 0 0Z"/>
+        <circle r="3" fill="#102023"/>
+      </symbol>
+    </svg>
+  <dialog id="startupModal" open aria-labelledby="wizardTitle">
+    <header class="start-head">
+      <div class="start-brand"><svg aria-hidden="true"><use href="#rose"/></svg><div>Aethelgard<small>Cartography Studio</small></div></div>
+      <nav aria-label="New map steps">
+        <button data-step="1" aria-current="step"><b>1</b>Map type</button>
+        <button data-step="2" disabled><b>2</b>Design</button>
+        <button data-step="3" disabled><b>3</b>Names</button>
+      </nav>
+      <div class="start-utilities">
+        <button id="btnOpenFolio"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v3M3 19l3-8h16l-3 8Z"/></svg>Open project</button>
+        <button id="btnWizCharlie" title="Tips from Professor Charlie" aria-label="Show tips from Professor Charlie"><img src="./assets/prof_charlie_wizard.jpg" alt=""/></button>
       </div>
-
-      <!-- Top Heraldic Telemetry Header -->
-      <div class="lcars-top">
-        <div class="lcars-top-title" id="lcarsHeading">AETHELGARD CARTOGRAPHY STUDIO</div>
-        <div class="lcars-telemetry">
-          <button class="btn btn-sm" id="btnWizCharlie" title="Ask Professor Charlie (Maltese Wizard) about this step">
-            <img src="./assets/prof_charlie_wizard.jpg" alt="" class="top-wiz-thumb" />
-            <span>Prof. Charlie</span>
-          </button>
-          <button class="btn btn-sm" id="btnWizMusic" title="Toggle Cozy Fantasy Study Music">🎵 Music</button>
-          <span class="lcars-pill-tag lcars-pill-teal" id="lcarsAiBadge">AI: PROBING...</span>
-          <span class="lcars-pill-tag" id="lcarsStepBadge">STEP 01 / 05</span>
-          <button class="btn btn-sm" id="btnCloseStartup" title="Close">✕</button>
-        </div>
+    </header>
+    <div id="wizCharlieBanner" class="hidden">
+      <div><strong>Professor Charlie</strong><div id="wizCharlieText"></div></div>
+      <button id="btnWizCharlieClose" aria-label="Close tip">×</button>
+    </div>
+    <main class="wizard-body">
+      <div class="wiz-intro">
+        <h1 id="wizardTitle" tabindex="-1">What will you map?</h1>
+        <p id="wizardSubtitle">Choose a starting point. Build entirely offline or add AI later.</p>
       </div>
-
-      <!-- Left Stepped LCARS Pill Rail -->
-      <div class="lcars-rail">
-        <button class="lcars-step-btn active" data-step="1"><span>01 • AI CORE &amp; CHAOS</span><span>▸</span></button>
-        <button class="lcars-step-btn" data-step="2"><span>02 • CANVAS ORIGIN</span><span>▸</span></button>
-        <button class="lcars-step-btn" data-step="3"><span>03 • STYLE &amp; WORLD</span><span>▸</span></button>
-        <button class="lcars-step-btn" data-step="4"><span>04 • NAME FORGE</span><span>▸</span></button>
-        <button class="lcars-step-btn" data-step="5"><span>05 • ENGAGE ATLAS</span><span>✦</span></button>
-        <div class="lcars-rail-spacer"></div>
-        <button class="lcars-quick-btn" id="btnQuickBlankRail">⚡ Instant Blank Slate</button>
-        <a class="lcars-quick-btn" href="./help.html#ai-params" target="_blank" style="text-decoration:none;">📖 AI Parameter Guide</a>
-      </div>
-
-      <!-- Main Step Stage -->
-      <div class="lcars-stage">
-        <!-- Context-Sensitive Professor Charlie Guidance Banner (inside Command Deck) -->
-        <div class="wiz-charlie-banner hidden" id="wizCharlieBanner">
-          <img src="./assets/prof_charlie_wizard.jpg" alt="Professor Charlie, White Maltese Wizard" class="wiz-charlie-avatar" />
-          <div style="flex:1;">
-            <strong id="wizCharlieTitle" style="color:var(--brass);font-family:'Cinzel',serif;font-size:13px;">Professor Charlie's Tip</strong>
-            <div id="wizCharlieText" style="font-size:12.5px;color:#ede4d1;line-height:1.4;margin-top:2px;"></div>
-          </div>
-          <button class="btn btn-sm" id="btnWizCharlieClose" title="Dismiss Tip">✕</button>
+      <section id="mapTypes" aria-label="Map types">
+        <div class="map-choices">
+            <button class="map-choice" data-origin="procedural">
+              <img src="./assets/procedural.jpg" alt="" />
+              <span><strong>World atlas</strong>Continents, kingdoms and seas</span>
+              <svg class="choice-arrow" aria-hidden="true"><use href="#go"/></svg>
+            </button>
+            <button class="map-choice" data-origin="city">
+              <img src="./assets/city.jpg" alt="" />
+              <span><strong>City</strong>Walled capitals and coastal ports</span>
+              <svg class="choice-arrow" aria-hidden="true"><use href="#go"/></svg>
+            </button>
+            <button class="map-choice" data-origin="village">
+              <img src="./assets/village.jpg" alt="" />
+              <span><strong>Village</strong>Hamlets, farms and river crossings</span>
+              <svg class="choice-arrow" aria-hidden="true"><use href="#go"/></svg>
+            </button>
+            <button class="map-choice" data-origin="dungeon">
+              <img src="./assets/dungeon.jpg" alt="" />
+              <span><strong>Dungeon</strong>Crypts, caverns and planar realms</span>
+              <svg class="choice-arrow" aria-hidden="true"><use href="#go"/></svg>
+            </button>
+            <button class="map-choice" data-origin="interior">
+              <img src="./assets/interior.jpg" alt="" />
+              <span><strong>Interior</strong>Taverns, manors and floor plans</span>
+              <svg class="choice-arrow" aria-hidden="true"><use href="#go"/></svg>
+            </button>
+            <button class="map-choice" data-origin="camp">
+              <img src="./assets/camp.jpg" alt="" />
+              <span><strong>Wilderness</strong>Campsites and outdoor encounters</span>
+              <svg class="choice-arrow" aria-hidden="true"><use href="#go"/></svg>
+            </button>
         </div>
-
-        <!-- STEP 1: AI CORE, MODEL SELECTOR & CHAOS RANDOMIZATION -->
-        <div class="lcars-pane" id="wizStep1">
-          <div class="field-row">
-            <h3>STEP 01 • LOCAL AI CORE, MODEL SELECTION &amp; CHAOS ENGINE</h3>
-            <button class="btn btn-primary" id="btnWizTestLm">⚡ Test Connection &amp; Scan Models</button>
-          </div>
-          <p>Verify your local LM Studio server, choose the model to power your cartography, and dial in <strong>Chaos Injection</strong> so the same model never repeats itself.</p>
-
-          <div class="lcars-two-col">
-            <!-- Left Column: Endpoint & Model Selection -->
-            <div class="lcars-card">
-              <div class="lcars-card-head">
-                <span>1A • LM STUDIO CONNECTION</span>
-                <span class="status-chip" id="wizLmStatus">Probing...</span>
-              </div>
-              <div class="field">
-                <label for="wizLmEndpoint">Server Endpoint</label>
-                <div class="field-row">
-                  <select id="wizLmPreset" style="width:46%;">
-                    <option value="http://192.168.4.152:1234/v1">LAN (192.168.4.152)</option>
-                    <option value="http://127.0.0.1:1234/v1">Localhost (127.0.0.1)</option>
-                  </select>
-                  <input type="text" id="wizLmEndpoint" value="http://192.168.4.152:1234/v1" style="flex:1;" />
-                </div>
-              </div>
-              <div class="field">
-                <label for="wizLmModel">Selected AI Model (Auto-Picked Best Default)</label>
-                <select id="wizLmModel">
-                  <option value="">Scanning LM Studio models...</option>
-                </select>
-              </div>
-              <div class="lcars-info-strip" id="wizLmDetail">
-                Local-first privacy: all prompts stay on your LAN/local machine. If LM Studio is offline, the built-in Seeded Gazetteer Engine takes over seamlessly.
-              </div>
-            </div>
-
-            <!-- Right Column: Chaos Injection & Sampling Parameters -->
-            <div class="lcars-card">
-              <div class="lcars-card-head">
-                <span>1B • CHAOS INJECTION &amp; MODEL PARAMETERS</span>
-                <a href="./help.html#ai-params" target="_blank" class="help-inline-link">What do these do? ↗</a>
-              </div>
-
-              <div class="preset-pills" id="wizParamPresets">
-                <button class="preset-pill" data-param-preset="structured">🎯 Structured</button>
-                <button class="preset-pill active" data-param-preset="balanced">⚖ Balanced Atlas</button>
-                <button class="preset-pill" data-param-preset="chaos">🔥 Maximum Chaos</button>
-              </div>
-
-              <div class="field">
-                <div class="field-row">
-                  <label for="wizChaosLevel">Chaos Injection (Anti-Repeat Entropy &amp; Twists)</label>
-                  <strong id="valWizChaos" class="val-readout">65%</strong>
-                </div>
-                <input type="range" id="wizChaosLevel" min="0" max="1" step="0.05" value="0.65" />
-              </div>
-
-              <div class="param-grid">
-                <div class="field">
-                  <div class="field-row"><label for="wizTemp">Temperature</label><strong id="valWizTemp" class="val-readout">0.90</strong></div>
-                  <input type="range" id="wizTemp" min="0.1" max="1.5" step="0.05" value="0.90" />
-                </div>
-                <div class="field">
-                  <div class="field-row"><label for="wizTopP">Top-P (Nucleus)</label><strong id="valWizTopP" class="val-readout">0.92</strong></div>
-                  <input type="range" id="wizTopP" min="0.50" max="1.0" step="0.02" value="0.92" />
-                </div>
-                <div class="field">
-                  <div class="field-row"><label for="wizRepeatPen">Repeat Penalty</label><strong id="valWizRepeatPen" class="val-readout">1.16</strong></div>
-                  <input type="range" id="wizRepeatPen" min="1.0" max="1.5" step="0.02" value="1.16" />
-                </div>
-                <div class="field">
-                  <div class="field-row"><label for="wizPresPen">Presence Penalty</label><strong id="valWizPresPen" class="val-readout">0.40</strong></div>
-                  <input type="range" id="wizPresPen" min="0.0" max="1.5" step="0.05" value="0.40" />
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="simple-choices">
+          <button data-origin="blank_land"><svg viewBox="0 0 24 24"><path d="m2 19 7-14 5 9 3-5 6 10ZM6 11l3 2 3-2"/></svg>Blank land</button>
+          <button data-origin="blank_sea"><svg viewBox="0 0 24 24"><path d="M2 7q2 2 5 0t5 0 5 0 5 0M2 12q2 2 5 0t5 0 5 0 5 0M2 17q2 2 5 0t5 0 5 0 5 0"/></svg>Blank sea</button>
+          <button data-origin="sample"><svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3Zm7-3v15m6-12v15"/></svg>Sample atlas</button>
         </div>
-
-        <!-- STEP 2: ORIGIN -->
-        <div class="lcars-pane hidden" id="wizStep2">
-          <h3>STEP 02 • SELECT CANVAS ORIGIN</h3>
-          <p>Choose whether to sculpt from a pure blank parchment slate, conjure a fresh procedural/AI realm, or open a curated showcase atlas.</p>
-          <div class="origin-grid">
-            <button class="origin-card" data-origin="blank_sea">
-              <strong>🌊 Blank Open Sea</strong>
-              <span>Pristine slate-blue ocean ready for sculpting continents, islands, and coastlines from scratch.</span>
-            </button>
-            <button class="origin-card" data-origin="blank_land">
-              <strong>📜 Blank Parchment Land</strong>
-              <span>Pure aged vellum sheet with zero water — ideal for regional realms, marches, or hand-drawn towns.</span>
-            </button>
-            <button class="origin-card selected" data-origin="procedural">
-              <strong>🌍 Procedural / AI World Atlas</strong>
-              <span>Generate domain-warped coastlines, mountain spines, rivers, forests, and Painted LEGO citadels.</span>
-            </button>
-            <button class="origin-card" data-origin="city">
-              <strong>🏰 City Builder (25 Archetypes)</strong>
-              <span>Fortified stone walls, bastion towers, cobbled avenues, harbor docks, canals &amp; Painted LEGO city blocks.</span>
-            </button>
-            <button class="origin-card" data-origin="village">
-              <strong>🏡 Village &amp; Hamlet (20 Archetypes)</strong>
-              <span>Creek fords, fishing coves, marsh stilts, vineyards, fjords, palisades &amp; rural farmsteads.</span>
-            </button>
-            <button class="origin-card" data-origin="dungeon">
-              <strong>🗝 Dungeon &amp; Planar Realms (36 Plans)</strong>
-              <span>Classic crypts, Nine Infernal Circles, Ethereal/Astral/Fey planes, Deep Caverns &amp; 5–36 room Mega-Dungeons.</span>
-            </button>
-            <button class="origin-card" data-origin="interior">
-              <strong>🏛 Interior Floorplan (20 Blueprints)</strong>
-              <span>Grand taverns, noble manors, arcane academies, 3-deck galleons, Roman thermae &amp; guild halls.</span>
-            </button>
-            <button class="origin-card" data-origin="camp">
-              <strong>⛺ Wilderness Camp (20 Battlemaps)</strong>
-              <span>Forest clearings, ambush roads, siege war-camps, desert oases, fey rings &amp; volcanic outcrops.</span>
-            </button>
-            <button class="origin-card" data-origin="sample">
-              <strong>🗺 Sample Showcase Atlas</strong>
-              <span>Load the curated <em>Realms of Valdren</em> reference folio to inspect, remix, or edit immediately.</span>
-            </button>
-          </div>
+      </section>
+      <section id="designDesk" class="hidden">
+        <div class="preview-pane">
+          <div class="preview-bar"><span>Map preview</span><button id="shuffleMap">⟳ New layout</button></div>
+          <canvas id="previewMap" width="1120" height="700" aria-label="Preview of your map"></canvas>
+          <div class="preview-bar"><span id="previewMeta"></span><span id="previewStatus" role="status"></span></div>
         </div>
-
-        <!-- STEP 3: CONTEXT-SENSITIVE STYLE & TOPOGRAPHY (Adapts to World / City / Dungeon!) -->
-        <div class="lcars-pane hidden" id="wizStep3">
-          <h3 id="wizStep3Heading">STEP 03 • WORLD CARTOGRAPHIC STYLE &amp; TOPOGRAPHY</h3>
-          <p id="wizStep3Desc">Select your illuminated rendering palette (including <em>World of Wonder</em> painted atlas and <em>Iron Crown</em> high-contrast dark sea) and tectonic landmass archetype.</p>
-
-          <!-- Context A: World Atlas Style & Topography -->
-          <div id="wizStep3World">
-            <div class="field">
-              <label for="wizTheme">World Cartographic Style Model</label>
-              <select id="wizTheme">
-                <option value="sovereign_atlas">Sovereign Painted Atlas (Painted Parchment &amp; Deep Cerulean Sea)</option>
-                <option value="autumn_shrine">Autumn Shrine (Crimson Maple, Ochre &amp; Misty Teal)</option>
-                <option value="sunset_harbor">Sunset Harbor (Coral Dusk Coast &amp; Indigo Sea)</option>
-                <option value="antique_circular">Antique Circular Folio (Parchment, Navy Sea &amp; Lore Marginalia)</option>
-                <option value="storybook_adventure">Storybook Adventure (Vibrant Emerald &amp; Azure)</option>
-                <option value="world_of_wonder">World of Wonder (Vibrant Painted Continents, Coast Halo &amp; Turquoise Seas)</option>
-                <option value="iron_crown">Iron Crown (Dramatic Near-Black Sea &amp; Pale Gold Parchment Continents)</option>
-                <option value="chronicler_vellum">Chronicler's Ink &amp; Vellum (Aged Calfskin &amp; Iron-Gall Ink)</option>
-                <option value="draftsman_ink">Draftsman's Architectural Ink (Crisp Ivory &amp; Sun-Cast Shadows)</option>
-                <option value="obsidian_folio">Obsidian Folio / Nightfall (Charred Vellum &amp; Gilded Brass)</option>
-              </select>
+        <div class="design-controls">
+          <div id="layoutFields">
+            <div class="field" id="layoutField"><label for="wizLayout">Layout</label><select id="wizLayout"></select></div>
+            <div class="field" id="seaField">
+              <div class="field-row"><label for="wizSea">Sea level</label><output id="valWizSea">46%</output></div>
+              <input type="range" id="wizSea" min="0.30" max="0.62" step="0.01" value="0.46"/>
             </div>
-            <div class="field-row" style="margin-top:10px;">
-              <div class="field" style="flex:1;">
-                <label for="wizArch">Landmass Archetype (World Maps)</label>
-                <select id="wizArch">
-                  <option value="crown_spine">Crown Spine &amp; Eastern Isles</option>
-                  <option value="sundered_continents">World of Wonder (Twin Continents &amp; Maelstrom)</option>
-                  <option value="western_sea">Western Sea &amp; Vast Mainland</option>
-                  <option value="twin_realms">Twin Realms &amp; Strait</option>
-                  <option value="shattered_isles">Shattered Archipelago</option>
-                  <option value="ring_sea">Ring Continent &amp; Inland Sea</option>
-                </select>
-              </div>
-              <div class="field" style="flex:1;">
-                <div class="field-row"><label for="wizSea">Sea Level</label><strong id="valWizSea" class="val-readout">0.46</strong></div>
-                <input type="range" id="wizSea" min="0.30" max="0.62" step="0.01" value="0.46" />
-              </div>
+            <div id="dungeonFields">
+              <div class="field"><label for="wizDungeonStyle">Atmosphere</label><select id="wizDungeonStyle"></select></div>
+              <div class="field-row"><label for="wizDungeonRooms">Rooms</label><output id="valWizDungeonRooms">12</output></div>
+              <input type="range" id="wizDungeonRooms" min="5" max="36" value="12"/>
+              <div class="field-row"><label for="wizDungeonPublic">Grand halls requested</label><output id="valWizDungeonPublic">2</output></div>
+              <input type="range" id="wizDungeonPublic" min="0" max="6" value="2"/>
             </div>
+            <div id="paletteField" class="field"><label for="wizTheme">Palette</label>
+              <select id="wizTheme"></select>
+              <div id="wizSwatches" aria-label="Palette colors"></div>
+            </div>
+            <label class="toggle-row" id="decorField"><span>Frame, compass and scale</span><input type="checkbox" id="wizDecor"/></label>
           </div>
-
-          <!-- Context B: City Builder Architecture & Plan -->
-          <div id="wizStep3City" class="hidden">
-            <div class="field-row">
-              <div class="field" style="flex:1;">
-                <label for="wizCityStyle">City Rendering Palette (24 Palettes)</label>
-                <select id="wizCityStyle"></select>
-              </div>
-              <div class="field" style="flex:1;">
-                <label for="wizCityLayout">City Layout Archetype (25 Archetypes)</label>
-                <select id="wizCityLayout"></select>
-              </div>
-            </div>
-          </div>
-
-          <!-- Context B2: Village & Hamlet Plan -->
-          <div id="wizStep3Village" class="hidden">
-            <div class="field-row">
-              <div class="field" style="flex:1;">
-                <label for="wizVillageStyle">Village Rendering Palette (24 Palettes)</label>
-                <select id="wizVillageStyle"></select>
-              </div>
-              <div class="field" style="flex:1;">
-                <label for="wizVillageLayout">Village &amp; Hamlet Archetype (20 Archetypes)</label>
-                <select id="wizVillageLayout"></select>
-              </div>
-            </div>
-          </div>
-
-          <!-- Context C: Dungeon & Planar Realm Battlemap Atmosphere -->
-          <div id="wizStep3Dungeon" class="hidden">
-            <div class="field-row">
-              <div class="field" style="flex:1;">
-                <label for="wizDungeonStyle">Dungeon &amp; Planar Atmosphere (12 Styles)</label>
-                <select id="wizDungeonStyle"></select>
-              </div>
-              <div class="field" style="flex:1;">
-                <label for="wizDungeonLayout">Dungeon &amp; Planar Realm Plan (36 Archetypes)</label>
-                <select id="wizDungeonLayout"></select>
-              </div>
-            </div>
-            <div class="field-row" style="margin-top:8px;">
-              <div class="field" style="flex:1;">
-                <div class="field-row"><label for="wizDungeonRooms">Total Rooms</label><strong id="valWizDungeonRooms" class="val-readout">12</strong></div>
-                <input type="range" id="wizDungeonRooms" min="5" max="36" step="1" value="12" />
-              </div>
-              <div class="field" style="flex:1;">
-                <div class="field-row"><label for="wizDungeonPublic">Grand Public Halls</label><strong id="valWizDungeonPublic" class="val-readout">2</strong></div>
-                <input type="range" id="wizDungeonPublic" min="0" max="6" step="1" value="2" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Context D: Architectural Interior Floorplan -->
-          <div id="wizStep3Interior" class="hidden">
-            <div class="field">
-              <label for="wizInteriorLayout">Architectural Interior Blueprint (20 Archetypes)</label>
-              <select id="wizInteriorLayout"></select>
-            </div>
-          </div>
-
-          <!-- Context E: Wilderness Camp / Battlemap -->
-          <div id="wizStep3Camp" class="hidden">
-            <div class="field">
-              <label for="wizCampLayout">Wilderness Camp / Battlemap (20 Archetypes)</label>
-              <select id="wizCampLayout"></select>
-            </div>
-          </div>
-
-          <!-- Shared Naming Culture & Era (relevant to World, City & Dungeon!) -->
-          <div class="field" style="margin-top:8px;">
-            <label for="wizCulture">Naming Culture &amp; Historical Era</label>
+          <div id="nameFields" class="hidden">
+            <div class="field" id="cultureField"><label for="wizCulture">Naming style</label>
             <select id="wizCulture">
               <option value="mixed">Cosmopolitan (Blended by Biome)</option>
               <option value="medieval">Classic Fantasy &amp; High Medieval</option>
@@ -1711,72 +1550,45 @@
               <option value="desert">Astral Sultanate (Sands &amp; Trade)</option>
               <option value="gothic">Gothic Barony (Dark Fantasy)</option>
             </select>
-          </div>
-        </div>
-
-        <!-- STEP 4: EMBEDDED FANTASY NAME FORGE & AI BRIEF -->
-        <div class="lcars-pane hidden" id="wizStep4">
-          <div class="field-row">
-            <h3 style="margin:0;">STEP 04 • FANTASY NAME FORGE &amp; AI BRIEF</h3>
-            <button class="btn btn-primary" id="btnWizRollAll">🎲 Roll Fresh Gazetteer</button>
-          </div>
-          <p>Roll syllable-synthesized Elven, Dwarven, Roman, Celtic, or Classic Fantasy names — click any chip below to reroll it individually, or type an AI Realm Brief for LM Studio.</p>
-
-          <div class="field-row">
-            <div class="field" style="flex:1;">
-              <label for="wizTitle">Map Title</label>
+            </div>
+            <div class="field"><label for="wizTitle">Map title</label>
+              <div class="field-row"><input type="text" id="wizTitle" maxlength="90" /><button id="btnWizRollTitle" class="btn" title="Suggest a new title" aria-label="Suggest a new title">⟳</button></div>
+            </div>
+            <div class="field"><label for="wizSub">Subtitle</label><input type="text" id="wizSub" maxlength="160"/></div>
+            <details id="labelEditor"><summary>Place names</summary><div id="placeNames"></div></details>
+            <details id="aiOptions">
+              <summary>Create with AI <small>Optional</small></summary>
+              <div id="providerSlot"></div>
+              <div class="field"><label for="wizPrompt">Describe the setting</label><textarea id="wizPrompt" placeholder="A drowned city reclaimed by an order of moon priests"></textarea></div>
               <div class="field-row">
-                <input type="text" id="wizTitle" value="UNCHARTED REALM" />
-                <button class="btn btn-sm" id="btnWizRollTitle" title="Reroll Realm Title">🎲</button>
+                <button class="btn" id="suggestNames">Suggest names</button>
+                <button class="btn" id="suggestWorld">Redesign world</button>
               </div>
-            </div>
-            <div class="field" style="flex:1;">
-              <label for="wizSub">Subtitle Inscription</label>
-              <input type="text" id="wizSub" value="Charted by the Royal Cartographers' Guild" />
-            </div>
-          </div>
-
-          <div class="name-forge-deck">
-            <div class="name-forge-meta" id="wizGeoChips"></div>
-            <div>
-              <label style="display:block;margin-bottom:6px;">Generated Settlements (Click any chip to reroll)</label>
-              <div class="nf-city-pills" id="wizCityChips"></div>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="wizPrompt">Optional AI Realm Brief (Used when Origin = Procedural / AI Realm)</label>
-            <textarea id="wizPrompt" style="min-height:68px;" placeholder="Leave blank to use the rolled Name Forge batch above, or describe a custom world for local LM Studio (Chaos Injection will automatically prevent repeats)..."></textarea>
+              <div role="status" id="nameResult"></div>
+            </details>
           </div>
         </div>
-
-        <!-- STEP 5: LAUNCH TELEMETRY -->
-        <div class="lcars-pane hidden" id="wizStep5">
-          <h3>STEP 05 • CONFIRM FOLIO PARAMETERS &amp; ENGAGE</h3>
-          <p>All parameters below remain 100% editable inside the studio. Click <strong>Engage Folio Engine</strong> to enter the drafting table (watch live <code>tok/s</code> and process steps in the bottom Telemetry Monitor).</p>
-          <div class="lcars-summary-box" id="wizSummary"></div>
-        </div>
+      </section>
+      <div id="wizardError" role="alert"></div>
+    </main>
+    <footer class="start-foot">
+      <div><button id="btnWizMusic">♫ Study music</button><a href="./help.html" target="_blank" rel="noopener">Field guide ↗</a></div>
+      <button id="btnCloseStartup">Go to editor <svg><use href="#go"/></svg></button>
+      <div id="wizardActions" class="hidden">
+        <button id="btnWizBack">Back</button>
+        <button id="btnWizNext" class="btn">Continue <svg><use href="#go"/></svg></button>
+        <button id="btnWizEngage" class="btn btn-primary">Create map <svg><use href="#go"/></svg></button>
       </div>
-
-      <!-- Bottom LCARS Footer Bar -->
-      <div class="lcars-footer-left" id="lcarsVersionFooter"></div>
-      <div class="lcars-footer-right">
-        <button class="btn" id="btnWizBack">◂ Previous Step</button>
-        <div style="display:flex;gap:10px;">
-          <button class="btn" id="btnWizNext">Next Step ▸</button>
-          <button class="btn btn-primary" id="btnWizEngage">✦ Engage Folio Engine</button>
-        </div>
-      </div>
-    </div>
-  </div>
+    </footer>
+  </dialog>
 
   <!-- GAMING, VTT & 3D MODELING EXPORT STUDIO MODAL -->
   <div class="modal-backdrop hidden" id="exportModal">
     <div class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="exportHeading">
       <div class="export-head">
         <div>
-          <h3 id="exportHeading">AETHELGARD EXPORT STUDIO — VTT, GAMING &amp; 3D</h3>
-          <span>Export your map for Tabletop VTTs, Game Engines, Blender 3D, or Print</span>
+          <h3 id="exportHeading">Export your map</h3>
+          <span>Choose an image, tabletop file, terrain model or editable project.</span>
         </div>
         <button class="gbtn gbtn-icon" id="btnCloseExport" title="Close Export Studio">✕</button>
       </div>
@@ -1784,11 +1596,11 @@
       <div class="export-body">
         <div class="field-row" style="gap:10px;align-items:stretch;">
           <label class="toggle-row" style="flex:1;background:var(--bg-2);padding:9px 12px;border-radius:8px;border:1px solid var(--border);">
-            <span>👁 Include Objects / Stamps Layer</span>
+            <span>👁 Include objects</span>
             <input type="checkbox" id="chkExportObjects" checked />
           </label>
           <div class="field" style="flex:1;margin:0;background:var(--bg-2);padding:7px 12px;border-radius:8px;border:1px solid var(--border);">
-            <label for="expViewMode" style="margin-bottom:3px;">Export Audience (Blueprint DGN-07)</label>
+            <label for="expViewMode" style="margin-bottom:3px;">PNG and tabletop audience</label>
             <select id="expViewMode">
               <option value="dm">🛡 DM Annotated (Secrets, Traps &amp; Room Names)</option>
               <option value="player">🗺 Player Handout (Secrets Hidden, Numbered Keys)</option>
@@ -1803,7 +1615,7 @@
           </button>
           <button class="export-card" id="expBtnUvtt">
             <strong>🎲 Universal VTT (.dd2vtt)</strong>
-            <span>Native import for Foundry VTT, Roll20, Owlbear Rodeo, Fantasy Grounds &amp; Arkenforge (grid + lights).</span>
+            <span>Map image, grid spacing and visible light sources for compatible tabletop apps.</span>
           </button>
           <button class="export-card" id="expBtnHeightmap">
             <strong>🏔 Grayscale Heightmap PNG</strong>
@@ -1819,13 +1631,13 @@
           </button>
           <button class="export-card" id="expBtnJson">
             <strong>💾 Studio Project (.fmap.json)</strong>
-            <span>Full lossless Aethelgard project file with editable heightfield, biomes &amp; stamps.</span>
+            <span>All editable layers, including hidden objects and secret doors. Keep this file private.</span>
           </button>
         </div>
 
         <div class="section-card">
           <div class="section-title">
-            <span>✨ Auto-Generated 3D Visualization Prompt (Blender / Unreal / Nano-Banana)</span>
+            <span>3D visualization prompt</span>
             <button class="btn btn-primary btn-sm" id="btnCopy3dPrompt">📋 Copy 3D Prompt</button>
           </div>
           <textarea id="exp3dPrompt" readonly style="min-height:84px;font-size:12.5px;line-height:1.45;"></textarea>

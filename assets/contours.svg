@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 950" fill="none" stroke="#558584" stroke-width="1.1">
+<defs>
+ <path id="a" d="M-235-85Q-50-165 84-300C178-387 356-256 303-129S371 46 239 121S229 361 16 310S-244 325-312 234S-374-10-235-85Z"/>
+ <g id="b"><use href="#a" transform="rotate(0) scale(0.180)"/>
+<use href="#a" transform="rotate(1.4) scale(0.231)"/>
+<use href="#a" transform="rotate(2.8) scale(0.282)"/>
+<use href="#a" transform="rotate(4.199999999999999) scale(0.333)"/>
+<use href="#a" transform="rotate(5.6) scale(0.384)"/>
+<use href="#a" transform="rotate(7) scale(0.435)"/>
+<use href="#a" transform="rotate(8.399999999999999) scale(0.486)"/>
+<use href="#a" transform="rotate(9.799999999999999) scale(0.537)"/>
+<use href="#a" transform="rotate(11.2) scale(0.588)"/>
+<use href="#a" transform="rotate(12.6) scale(0.639)"/>
+<use href="#a" transform="rotate(14) scale(0.690)"/>
+<use href="#a" transform="rotate(15.399999999999999) scale(0.741)"/>
+<use href="#a" transform="rotate(16.799999999999997) scale(0.792)"/>
+<use href="#a" transform="rotate(18.2) scale(0.843)"/>
+<use href="#a" transform="rotate(19.599999999999998) scale(0.894)"/>
+<use href="#a" transform="rotate(21) scale(0.945)"/>
+<use href="#a" transform="rotate(22.4) scale(0.996)"/>
+<use href="#a" transform="rotate(23.799999999999997) scale(1.047)"/>
+<use href="#a" transform="rotate(25.2) scale(1.098)"/>
+<use href="#a" transform="rotate(26.599999999999998) scale(1.149)"/>
+<use href="#a" transform="rotate(28) scale(1.200)"/>
+<use href="#a" transform="rotate(29.4) scale(1.251)"/>
+<use href="#a" transform="rotate(30.799999999999997) scale(1.302)"/>
+<use href="#a" transform="rotate(32.199999999999996) scale(1.353)"/>
+<use href="#a" transform="rotate(33.599999999999994) scale(1.404)"/>
+<use href="#a" transform="rotate(35) scale(1.455)"/>
+<use href="#a" transform="rotate(36.4) scale(1.506)"/>
+<use href="#a" transform="rotate(37.8) scale(1.557)"/></g>
+</defs>
+<use href="#b" transform="translate(-171 180)"/>
+<use href="#b" transform="translate(102 965) rotate(83) scale(.85)"/>
+<use href="#b" transform="translate(1658 30) rotate(-110) scale(.86)"/>
+<use href="#b" transform="translate(1816 760) rotate(26) scale(1.25)"/>
+</svg>

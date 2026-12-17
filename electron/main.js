@@ -1,7 +1,7 @@
 /* ============================================================================
    Aethelgard Cartography Studio — Unified Electron Desktop Main Process
    Single native executable architecture (Windows & macOS):
-   - In-process local static server + LM Studio CORS/SSE streaming proxy
+   - In-process local static server + optional AI provider relay
    - Native Chromium BrowserWindow (zero external browser process, zero console!)
    ============================================================================ */
 
@@ -51,34 +51,6 @@ function sendJson(res, obj, code = 200) {
   res.end(body);
 }
 
-function proxyHttpRequest(targetUrl, { method = "GET", headers = {}, body = null, timeoutMs = 10000 } = {}) {
-  return new Promise((resolve, reject) => {
-    const u = new URL(targetUrl);
-    const lib = u.protocol === "https:" ? https : http;
-    const req = lib.request(
-      {
-        hostname: u.hostname,
-        port: u.port || (u.protocol === "https:" ? 443 : 80),
-        path: u.pathname + u.search,
-        method,
-        headers,
-        timeout: timeoutMs,
-      },
-      (resp) => {
-        const chunks = [];
-        resp.on("data", (c) => chunks.push(c));
-        resp.on("end", () => resolve({ status: resp.statusCode, text: Buffer.concat(chunks).toString("utf8") }));
-      }
-    );
-    req.on("timeout", () => {
-      req.destroy(new Error("LM Studio request timed out"));
-    });
-    req.on("error", reject);
-    if (body) req.write(body);
-    req.end();
-  });
-}
-
 function startEmbeddedServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer(async (req, res) => {
@@ -91,98 +63,47 @@ function startEmbeddedServer() {
             ok: true,
             version: readAppVersion(),
             runtime: "electron",
+            mapmakerProxy: true,
             packaged: app.isPackaged,
           });
         }
 
-        // LM Studio models probe proxy (P0-6: fast 800ms probe timeout; chat keeps long timeout)
-        if (req.method === "GET" && parsed.pathname === "/api/lm/models") {
-          const baseUrl = (parsed.searchParams.get("base_url") || "http://127.0.0.1:1234/v1").replace(/\/+$/, "");
-          try {
-            const { text } = await proxyHttpRequest(`${baseUrl}/models`, {
-              method: "GET",
-              headers: { Authorization: "Bearer lm-studio" },
-              timeoutMs: 800,
-            });
-            const data = JSON.parse(text);
-            const models = (data.data || []).map((m) => m.id).filter(Boolean);
-            return sendJson(res, { ok: true, models });
-          } catch (err) {
-            return sendJson(res, { ok: false, models: [], error: String(err.message || err) });
+        // Relay only model discovery and chat. Never follow redirects or put
+        // credentials in a URL, a log, or the provider's JSON body.
+        const chat = req.method === "POST" && parsed.pathname === "/api/lm/chat";
+        if (chat || (req.method === "GET" && parsed.pathname === "/api/lm/models")) {
+          const endpoint = req.headers["x-mapmaker-endpoint"];
+          if (!endpoint || (req.headers.origin && req.headers.origin !== "http://" + req.headers.host)) {
+            return sendJson(res, { ok: false }, 403);
           }
-        }
-
-        // LM Studio chat completion proxy (supports both SSE streaming & standard JSON)
-        if (req.method === "POST" && parsed.pathname === "/api/lm/chat") {
-          const chunks = [];
-          for await (const chunk of req) chunks.push(chunk);
-          const raw = Buffer.concat(chunks).toString("utf8") || "{}";
-          try {
-            const payload = JSON.parse(raw);
-            const baseUrl = String(payload.base_url || "http://192.168.4.152:1234/v1").replace(/\/+$/, "");
-            const wantStream = Boolean(payload.stream);
-            const lmObj = {
-              model: payload.model || "local-model",
-              temperature: payload.temperature ?? 0.85,
-              max_tokens: payload.max_tokens ?? 1100,
-              messages: payload.messages || [],
-              stream: wantStream,
-            };
-            for (const k of ["top_p", "repeat_penalty", "presence_penalty", "frequency_penalty", "seed"]) {
-              if (payload[k] !== undefined && payload[k] !== null) lmObj[k] = payload[k];
-            }
-            const lmBody = Buffer.from(JSON.stringify(lmObj), "utf8");
-            const u = new URL(`${baseUrl}/chat/completions`);
-            const lib = u.protocol === "https:" ? https : http;
-
-            if (wantStream) {
-              const upstream = lib.request(
-                {
-                  hostname: u.hostname,
-                  port: u.port || (u.protocol === "https:" ? 443 : 80),
-                  path: u.pathname + u.search,
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    "Content-Length": lmBody.length,
-                    Authorization: "Bearer lm-studio",
-                  },
-                  timeout: 90000,
-                },
-                (upResp) => {
-                  res.writeHead(200, {
-                    "Content-Type": "text/event-stream; charset=utf-8",
-                    "Cache-Control": "no-cache",
-                    "X-Accel-Buffering": "no",
-                  });
-                  upResp.pipe(res);
-                }
-              );
-              upstream.on("error", (err) => {
-                if (!res.headersSent) sendJson(res, { ok: false, error: String(err.message || err) });
-                else res.end();
-              });
-              upstream.write(lmBody);
-              upstream.end();
-              return;
-            }
-
-            const { text } = await proxyHttpRequest(`${baseUrl}/chat/completions`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "Content-Length": lmBody.length,
-                Authorization: "Bearer lm-studio",
-              },
-              body: lmBody,
-              timeoutMs: 60000,
-            });
-            const data = JSON.parse(text);
-            const content = data?.choices?.[0]?.message?.content || "";
-            return sendJson(res, { ok: true, content, usage: data.usage || {} });
-          } catch (err) {
-            return sendJson(res, { ok: false, error: String(err.message || err) });
+          const target = new URL(endpoint + (chat ? "/chat/completions" : "/models"));
+          if (!["http:", "https:"].includes(target.protocol) || target.username || target.password || target.search || target.hash) {
+            return sendJson(res, { ok: false }, 400);
           }
+          const headers = {};
+          if (req.headers.authorization) headers.Authorization = req.headers.authorization;
+          if (chat) headers["Content-Type"] = "application/json";
+          const lib = target.protocol === "https:" ? https : http;
+          const upstream = lib.request(target, { method: req.method, headers, timeout: chat ? 90000 : 10000 }, response => {
+            if (response.statusCode !== 200) {
+              response.resume();
+              return sendJson(res, {ok: false}, response.statusCode >= 400 ? response.statusCode : 502);
+            }
+            res.writeHead(200, {
+              "Content-Type": response.headers["content-type"]?.includes("text/event-stream") ? "text/event-stream" : "application/json",
+              "Cache-Control": "no-store",
+            });
+            response.on("error", () => res.destroy());
+            response.pipe(res);
+          });
+          upstream.on("timeout", () => upstream.destroy(new Error("Provider timed out")));
+          upstream.on("error", () => {
+            if (!res.headersSent) sendJson(res, { ok: false }, 502);
+            else res.end();
+          });
+          res.on("close", () => upstream.destroy());
+          req.pipe(upstream);
+          return;
         }
 
         // Static file serving from bundled app root
@@ -235,7 +156,7 @@ function createMainWindow(url) {
     minHeight: 720,
     title: `Aethelgard Cartography Studio v${version}`,
     icon: path.join(APP_ROOT, "assets", "aethelgard_icon.ico"),
-    backgroundColor: "#12100E",
+    backgroundColor: "#0d191e",
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -269,13 +190,18 @@ app.whenReady().then(async () => {
 
   if (process.argv.includes("--smoke-test")) {
     try {
-      const health = await proxyHttpRequest(`${started.url}api/health`);
-      const html = await proxyHttpRequest(started.url);
-      const parsed = JSON.parse(health.text);
-      if (!parsed.ok || !html.text.includes("AETHELGARD")) {
+      const get = async path => {
+        const response = await fetch(started.url + path, {signal:AbortSignal.timeout(5000)});
+        if (!response.ok) throw new Error("Could not load " + path);
+        return response.text();
+      };
+      const parsed = JSON.parse(await get("api/health"));
+      const html = await get("");
+      await Promise.all(["js/wizard.js", "assets/studio.css", "assets/procedural.jpg"].map(get));
+      if (!parsed.ok || !html.includes('id="startupModal"') || !parsed.mapmakerProxy) {
         throw new Error("Smoke test validation failed");
       }
-      console.log(`ELECTRON SMOKE TEST PASSED: v${parsed.version} packaged=${parsed.packaged} html=${html.text.length} bytes`);
+      console.log(`ELECTRON SMOKE TEST PASSED: v${parsed.version} packaged=${parsed.packaged} html=${html.length} bytes`);
       embeddedServer.close();
       app.exit(0);
     } catch (err) {

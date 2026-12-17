@@ -1,0 +1,331 @@
+/* Shared studio colors, also used by the guide and the export windows. */
+:root {
+  color-scheme: dark;
+  --bg-sunken: #091317;
+  --bg-0: #0d191e;
+  --bg-1: #122127;
+  --bg-2: #192c31;
+  --bg-3: #233a40;
+  --bg-4: #1c3036;
+  --border: #32484e;
+  --line: #32484e;
+  --line-strong: #506267;
+  --brass: #edc886;
+  --brass-300: #ffe1a3;
+  --brass-dim: #ab8b58;
+  --brass-wash: #e5ba6919;
+  --teal: #80cec5;
+  --text: #faf4e7;
+  --muted: #b7c9cb;
+  --text-3: #a4baba;
+  --book: Georgia, "Times New Roman", serif;
+}
+button, input, select, textarea, .field, .field-row { min-width: 0 }
+:where(button, summary, a, input, select, textarea):focus-visible, .palette-card:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+#startupModal {
+  --side: clamp(20px, 5vw, 92px);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: none;
+  background: radial-gradient(ellipse at 50% 28%, #1d373b 0%, #0f2127 46%, #09151b 90%);
+  color: var(--text);
+  isolation: isolate;
+}
+#startupModal[open] { display: flex; flex-direction: column }
+#startupModal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("./contours.svg") center / cover;
+  opacity: .31;
+  mask-image: linear-gradient(90deg,#000, #0001 42% 58%, #000);
+}
+#startupModal :where(button:not(.btn,.preset-pill),a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  padding: 7px;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+#startupModal :is(button:not(.btn),a):hover:not(:disabled),
+#startupModal button.active, #startupModal #btnCloseStartup { color: var(--brass) }
+#startupModal svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; fill: none }
+.start-head, .start-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--side);
+  min-height: clamp(66px, 9vh, 96px);
+  background: #09151bc9;
+  border-bottom: 1px solid #dfb87538;
+}
+.start-head { display: grid; grid-template-columns: 1fr auto 1fr }
+.start-head > *, .start-head nav, .start-foot > div { display: flex; align-items: center; gap: 14px }
+.start-brand { font: 22px/1.1 var(--book); text-transform: uppercase; letter-spacing: .1em; color: var(--brass) }
+.start-brand small { display:block; font: 600 10px/1.6 "Segoe UI",sans-serif; letter-spacing:.24em; color:var(--muted) }
+#startupModal .start-brand svg { width: 46px; height: 46px; stroke-width: 1.15 }
+.start-utilities { justify-self: end }
+.start-head nav { gap: 0 }
+.start-head nav b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #587176;
+  border-radius: 50%;
+  font: 600 14px var(--book);
+}
+#startupModal nav button:disabled { cursor: default; opacity: .68 }
+#startupModal nav button[aria-current] { color: var(--brass) }
+.start-head nav [aria-current] b { color: #142126; background: var(--brass); border-color: var(--brass); box-shadow: 0 0 0 4px #efc07614 }
+.start-head nav button + button::before { content: ""; height: 1px; width: clamp(16px,3vw,60px); background: #486165; margin-right: 6px }
+#startupModal #btnOpenFolio { border: 1px solid #657572; padding: 9px 15px; color: var(--text); background: #1a3034 }
+#startupModal #btnOpenFolio:hover { border-color: var(--brass) }
+#startupModal #btnWizCharlie { padding: 0; border-radius:50% }
+#btnWizCharlie img { width: 40px; height:40px; object-fit:cover; border:1px solid var(--brass-dim); border-radius:50% }
+#wizCharlieBanner { position:absolute; top:clamp(60px,8.5vh,90px); right:var(--side); width:min(390px,90vw); display:flex; padding:16px; z-index:3; box-shadow:var(--shadow-3); border:1px solid var(--brass-dim); background:var(--bg-2); border-radius:10px; line-height:1.55 }
+#wizCharlieBanner strong { color:var(--brass) }
+#startupModal #btnWizCharlieClose { align-self:start; font-size:21px; padding:0 6px }
+.wizard-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 18px var(--side);
+}
+.wizard-body > * { flex: none; width:min(100%,1200px); margin-inline:auto }
+.wiz-intro { text-align:center; margin-top:auto; padding-bottom:clamp(18px,3.2vh,36px) }
+#wizardTitle {
+  display: flex;
+  justify-content:center;
+  align-items:center;
+  gap: 24px;
+  margin:0;
+  font: 400 clamp(34px, 5.4vh, 62px)/1.16 var(--book);
+  letter-spacing: -.025em;
+  color: #fff3d9;
+  outline:none;
+}
+#wizardTitle::before, #wizardTitle::after {
+  content: "";
+  width: min(9vw,116px);
+  height: 9px;
+  background: linear-gradient(90deg,transparent,var(--brass-dim)) left center / calc(100% - 9px) 1px no-repeat,
+    radial-gradient(closest-side, var(--brass) 75%, transparent 80%) right center / 9px 9px no-repeat;
+}
+#wizardTitle::after { transform: scaleX(-1) }
+.wiz-intro p { margin: 9px 0 0; font-size: clamp(14px,1.75vh,18px); color: var(--muted) }
+#mapTypes { max-width: min(1160px,134vh) }
+.map-choices, .simple-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,1.9vh,22px) }
+#startupModal .map-choice {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  align-items: end;
+  justify-content: space-between;
+  padding: clamp(14px,2.45vh,28px);
+  height: clamp(164px,24.8vh,263px);
+  text-align:left;
+  border-radius: 12px;
+  background: var(--bg-2);
+  border:1px solid #d6b4787a;
+  box-shadow: 0 7px 18px #0004;
+  isolation: isolate;
+  transition: border-color .2s, transform .2s;
+}
+.map-choice img, .map-choice::before {
+  position:absolute;
+  width:100%;
+  height:100%;
+  inset:0;
+  object-fit:cover;
+  z-index:-2;
+  transition:transform .5s ease;
+}
+.map-choice::before {
+  content:"";
+  background:linear-gradient(0deg,#061218 1%,#071419e6 13%,#08151a9e 32%,#061a1e03 64%);
+  z-index:-1;
+}
+.map-choice span { font-size:14px; color:#e2ebe8; font-weight:400; text-shadow:0 1px 4px #000 }
+.map-choice strong { display:block; font:400 clamp(25px,3.4vh,37px)/1.2 var(--book); color:#fff7e6; margin-bottom:4px }
+#startupModal .choice-arrow { color:var(--brass); flex:none; align-self:end; margin-bottom:5px; width:24px; height:24px }
+#startupModal .map-choice:is(:hover,:focus-visible) { transform:translateY(-2px); border-color:var(--brass); box-shadow:0 0 0 1px var(--brass), 0 12px 24px #0006 }
+.map-choice:is(:hover,:focus-visible) img { transform:scale(1.045) }
+.simple-choices { margin-top:clamp(12px,2.1vh,24px) }
+#startupModal .simple-choices button {
+  background: #192e34bd;
+  border: 1px solid #41565a;
+  height: clamp(44px,6.3vh,64px);
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text);
+}
+#startupModal .simple-choices button:hover { background:#243c41; border-color:var(--brass-dim) }
+#startupModal .simple-choices svg { color:var(--brass); width:23px; height:23px }
+#wizardError { color:#ffae96; margin-bottom:auto; text-align:center }
+#wizardError:not(:empty) { padding:10px }
+.start-foot { min-height:clamp(56px,8vh,82px); border-top:1px solid #dfb87533; border-bottom:none }
+#startupModal .start-foot .btn { padding:11px 20px; font-size:15px; gap:10px }
+#designDesk { display:grid; grid-template-columns:minmax(0,1.64fr) minmax(330px,1fr); gap:clamp(20px,3vw,44px); align-items:center }
+.preview-pane { min-width:0 }
+.preview-bar { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:13px; min-height:36px }
+.preview-bar:first-child span { color:var(--brass); font-weight:600; text-transform:uppercase; letter-spacing:.14em; font-size:12px }
+#previewMap { width:100%; display:block; border:1px solid #b89d6b; box-shadow:var(--shadow-3); background:var(--bg-0) }
+.design-controls { max-height: min(61vh,670px); overflow:auto; padding:clamp(16px,2vw,28px); border:1px solid var(--line-strong); border-radius:12px; background:#15272dd9; box-shadow:var(--shadow-2) }
+.design-controls :is(.field,details), #dungeonFields { margin-bottom:16px }
+.design-controls label, .design-controls summary { font-size:14px }
+.design-controls :is(select,input:not([type=checkbox],[type=range])) { padding:10px 9px; font-size:14px }
+.design-controls output, .design-controls small { color:var(--brass) }
+.design-controls summary, #providerForm summary { cursor:pointer; padding:8px 0; color:var(--brass) }
+.design-controls small { margin-left:6px; color:var(--muted) }
+#placeNames { display:grid; gap:7px }
+#placeNames button { flex-shrink:0 }
+#wizSwatches { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin:9px 3px }
+#startupModal #wizSwatches button { aspect-ratio:1.55; min-height:26px; border:1px solid #ffffff38; box-shadow:0 1px 2px #0005 }
+#startupModal #wizSwatches button:is([aria-pressed=true],:hover) { outline:2px solid var(--brass); outline-offset:2px }
+#startupModal #wizSwatches button[aria-pressed=true]::after { content:"✓"; font-weight:700; color:white; text-shadow:0 0 3px black,0 1px 2px black }
+#providerForm { gap:10px; font-size:13px; overflow-wrap:anywhere }
+#providerForm input { background:var(--bg-0); border:1px solid var(--line-strong); color:var(--text); border-radius:7px; width:100%; padding:9px }
+#providerForm .field { margin:0 }
+#providerForm .preset-pills { flex-wrap:wrap; margin-bottom:10px }
+#providerForm .param-grid { grid-template-columns:1fr; margin-top:8px }
+#providerForm .btn { flex:none }
+#providerForm .preset-pill { padding:6px; min-width:70px }
+#aiStatusPill, #nameResult { color: var(--teal); line-height:1.45 }
+#providerSlot { margin:8px 0 14px }
+#aiOptions[open] { border-top:1px solid var(--line); padding-top:8px }
+@media(max-width:1050px) {
+  #startupModal { --side:24px }
+  .start-head { grid-template-columns: auto 1fr auto }
+  .start-head nav { justify-self:center }
+  #startupModal nav button + button::before { width:10px; margin:0 }
+  .map-choice span { font-size:13px }
+  #startupModal .map-choice { padding:14px }
+  #startupModal .choice-arrow { display:none }
+}
+@media(max-width:850px) {
+  .start-head { grid-template-columns:1fr auto; padding-block:12px 4px }
+  .start-head nav { grid-row:2; grid-column:1/-1 }
+  #designDesk { grid-template-columns:1fr; max-width:560px }
+  .design-controls { max-height:none }
+  .map-choices { grid-template-columns:repeat(2,1fr) }
+  #startupModal .start-foot { flex-wrap:wrap; padding-block:8px }
+  #startupModal .start-foot:has(#wizardActions:not(.hidden)) > div:first-child { display:none }
+  .start-foot > div { gap:3px }
+  .start-brand { font-size:18px }
+  .simple-choices { gap:6px }
+}
+@media(max-width:565px) {
+  #startupModal { --side:14px }
+  .start-brand small, #btnWizCharlie img, #startupModal .start-brand svg, #startupModal .simple-choices svg, #wizardTitle::before, #wizardTitle::after { display:none }
+  #startupModal #btnWizCharlie { display:none }
+  .map-choices { grid-template-columns:1fr }
+  #startupModal .simple-choices button, #startupModal nav button, #startupModal .start-foot :is(button,a) { font-size:12px; padding:5px; gap:4px }
+  #startupModal .start-foot .btn { padding:9px }
+  #startupModal nav button + button::before { display:none }
+  .start-head nav { padding-top:5px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #startupModal * { transition:none !important; animation:none !important }
+}
+
+/* The same desk surrounds every output, from the editable atlas to 3D relief. */
+.topbar, .ai-monitor-bar, .tool-rail, .folio-tabs-bar, .export-head, .terrain3d-head {
+  background:var(--bg-0);
+  border-color:var(--line);
+  border-width:1px;
+}
+.brand-crest { background:transparent; color:var(--brass); box-shadow:none }
+.brand-crest svg { width:32px; height:32px }
+.brand h1 { font:500 16px/1.15 var(--book); letter-spacing:.1em }
+.brand span:not(.version-pill) { color:var(--muted) }
+.gbtn, .btn, .folio-tab, .folio-tab-add, .hud-pill-btn, .cat-pill, .brush-summary, .version-pill {
+  background:var(--bg-2);
+  color:var(--text);
+  border-color:var(--border);
+  box-shadow:none;
+}
+.gbtn:hover, .btn:hover, .hud-pill-btn:hover, .folio-tab:hover { background:var(--bg-3); border-color:var(--line-strong) }
+.btn-primary, .gbtn-gold, .btn-primary:hover, .gbtn-gold:hover {
+  color:#241e14;
+  background:linear-gradient(#f4d89f,#e0b570);
+  border:1px solid var(--brass);
+  font-weight:700;
+}
+.btn-primary:hover,.gbtn-gold:hover { filter:brightness(1.1) }
+.gbtn-toggle.active, .gbtn-secondary, .folio-tab.active, .hud-pill-btn.active, .cat-pill.active {
+  color:var(--brass-300); border-color:var(--brass-dim); background:#31332e;
+}
+.gbtn-danger, .btn-danger-outline { color:#ffad9d; border-color:#80524e }
+.tool-rail { gap:4px; padding:7px 4px; overflow-x:hidden }
+.tool-rail .rail-btn { width:100%; min-height:49px; flex-shrink:0; padding:5px 0; gap:3px }
+.rail-btn:not(.active)::before { display:none }
+.rail-btn .rail-key { font-size:10px !important; top:1px; right:0; border:0; background:transparent; color:var(--muted) }
+.rail-btn .rail-ico { width:21px; height:21px }
+.rail-btn.active .rail-lbl { color:var(--brass-300) }
+.panel-tab { padding:12px 3px; font-size:13px; text-transform:none; font-weight:600; letter-spacing:.02em }
+.panel-tab.active { background:var(--bg-2) }
+.panel-tabs { background:var(--bg-0); border-bottom-width:1px }
+.section-title { font:600 13px/1.3 "Segoe UI",sans-serif; letter-spacing:.025em; text-transform:none }
+.panel-body { padding:10px; gap:10px }
+.panel-body .section-card { padding:11px; border-radius:9px; box-shadow:none }
+.section-card:not(.cok-gallery-card), .panel-body > details { flex-shrink:0 }
+.count-badge { color:var(--teal); background:var(--bg-0) }
+.cok-cat-ribbon { height:clamp(92px,19vh,184px); border:0 }
+.cok-cat-btn, .cok-stamp-grid .stamp-tile, .cok-mode-card, .export-card, .palette-card {
+  background:var(--bg-1);
+  border-color:var(--line);
+}
+.cok-cat-btn canvas { object-fit:contain }
+.cok-cat-btn span { font-size:11px }
+.cok-stamp-grid .stamp-tile canvas, .cok-cat-btn canvas {
+  background:radial-gradient(ellipse,#dbcaa7,#aa9979);
+  border-radius:5px;
+}
+.cok-stamp-grid .stamp-tile:is(:hover,.active), .cok-cat-btn:is(:hover,.active), .cok-mode-card.active, .export-card:hover {
+  border-color:var(--brass); box-shadow:0 0 0 1px var(--brass-dim); background:var(--bg-3);
+}
+.cok-stamp-grid .stamp-tile.active span { color:var(--brass-300) !important }
+#stampGrid { align-content:start }
+#stampGrid .empty-search { grid-column:1/-1; padding:15px 8px; text-align:center; line-height:1.6; color:var(--muted) }
+#stampGrid .empty-search button { margin-top:9px }
+.palette-card span { font-family:"Segoe UI",sans-serif }
+.palette-grid { z-index:1400 }
+.palette-card { align-content:start }
+.palette-card .chips { height:32px; transform:skewX(-5deg); margin-inline:3px }
+.ai-monitor-bar { font:13px "Segoe UI",sans-serif; gap:12px }
+.ai-monitor-bar.is-idle .ai-mon-live, .ai-monitor-bar.is-idle .ai-mon-metrics { display:none }
+.view-status { flex:none }
+.ai-monitor-bar.is-idle::after { content:"Scroll to zoom   ·   Space + drag to pan   ·   Shift + 1 to fit"; margin-left:auto; color:var(--muted) }
+.ai-monitor-bar:has(#hotkeyHint:not([hidden]))::after { display:none }
+.export-dialog, .terrain3d-modal { background:var(--bg-1); border-color:var(--line-strong) }
+.export-head h3 { font:400 24px var(--book); letter-spacing:0 }
+.export-card strong { color:var(--brass); font-size:15px }
+.export-card span { color:var(--muted); line-height:1.45 }
+.export-card { border-radius:9px }
+#right-ai .tx-item, .lore-box { overflow-wrap:anywhere }
+@media(max-width:700px) {
+  .ai-monitor-bar.is-idle::after { display:none }
+  .palette-grid, .export-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

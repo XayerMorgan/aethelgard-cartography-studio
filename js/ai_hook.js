@@ -8,10 +8,7 @@ import { STAMP_CATALOG } from "./stamps.js";
 import { SeededRNG } from "./noise.js";
 import { GazetteerForge } from "./namegen.js";
 
-export const DEFAULT_LM_ENDPOINTS = [
-  { label: "LAN LM Studio (192.168.4.152)", url: "http://192.168.4.152:1234/v1" },
-  { label: "Localhost LM Studio (127.0.0.1)", url: "http://127.0.0.1:1234/v1" },
-];
+import { request, chatPayload } from "./provider.js";
 
 export const AI_PARAM_PRESETS = {
   structured: {
@@ -111,13 +108,11 @@ function cryptoUint32() {
 
 export class AICartographerClient {
   constructor() {
-    this.baseUrl = DEFAULT_LM_ENDPOINTS[0].url;
     this.model = "";
     this.models = [];
     this.params = { ...AI_PARAM_PRESETS.balanced };
     this.transactions = [];
     this.recentNames = [];
-    this.useLocalProxy = window.location.protocol.startsWith("http") && window.location.hostname === "127.0.0.1";
   }
 
   get temperature() {
@@ -212,114 +207,22 @@ export class AICartographerClient {
     return [...pool].sort((a, b) => scoreModel(b) - scoreModel(a))[0];
   }
 
-  async probeOne(url, timeoutMs = 750) {
-    const clean = String(url || "").replace(/\/+$/, "");
-    if (!clean) return null;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeoutMs);
-    try {
-      let models = [];
-      if (this.useLocalProxy) {
-        const resp = await fetch(`/api/lm/models?base_url=${encodeURIComponent(clean)}`, { signal: ctl.signal });
-        const data = await resp.json();
-        if (data.ok && Array.isArray(data.models)) models = data.models;
-      } else {
-        const resp = await fetch(`${clean}/models`, {
-          signal: ctl.signal,
-          headers: { Authorization: "Bearer lm-studio" },
-        });
-        if (resp.ok) {
-          const raw = await resp.json();
-          models = (raw.data || []).map((m) => m.id).filter(Boolean);
-        }
-      }
-      return models.length ? { url: clean, models } : null;
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
+  async suggestNames(config, kind, style, labels, prompt) {
+    const chaos = this.buildChaosInjection();
+    const messages = [
+      {role: "system", content: 'Invent original fantasy place names. Return only JSON with keys "title" (short map name), "subtitle" (short inscription), and "names" (array of short strings matching the given label roles in order).'},
+      {role: "user", content: JSON.stringify({kind, style, labels, prompt, variation: chaos.directive})},
+    ];
+    const payload = chatPayload(config, messages, this.params, chaos.seed, false);
+    const data = await (await request(config, payload)).json();
+    const result = this.extractJSON(data.choices?.[0]?.message?.content || "");
+    if (typeof result.title !== "string" || !result.title.trim() || !Array.isArray(result.names)) {
+      throw new Error("The model did not return usable names.");
     }
+    return result;
   }
 
-  async autoConnectBest() {
-    // P0-4 & P0-5: Probe cached endpoint + localhost in parallel with 750ms AbortController; LAN scan opt-in/saved!
-    let saved = "";
-    let lanOptIn = false;
-    try {
-      saved = localStorage.getItem("aethelgard_lm_endpoint") || "";
-      lanOptIn = localStorage.getItem("aethelgard_lm_scan_lan") === "1";
-    } catch { /* ignore */ }
-    const candidates = [
-      saved,
-      "http://127.0.0.1:1234/v1",
-      ...(lanOptIn ? ["http://192.168.4.152:1234/v1"] : []),
-    ].filter(Boolean);
-    const unique = [...new Set(candidates)];
-    const settled = await Promise.allSettled(unique.map((u) => this.probeOne(u, 750)));
-    const hit = settled.find((r) => r.status === "fulfilled" && r.value)?.value || null;
-    if (hit) {
-      const best = AICartographerClient.pickBestModel(hit.models);
-      this.baseUrl = hit.url;
-      this.model = best;
-      this.models = hit.models;
-      try { localStorage.setItem("aethelgard_lm_endpoint", hit.url); } catch { /* ignore */ }
-      this.recordTransaction({
-        action: "Auto-Select Model",
-        status: "OK",
-        model: best,
-        durationSec: "0.00",
-        detail: `Auto-connected to ${hit.url} and selected "${best}" as best cartography model.`,
-      });
-      return { ok: true, endpoint: hit.url, model: best, models: hit.models };
-    }
-    return { ok: false, endpoint: this.baseUrl, model: "", models: [] };
-  }
-
-  async testConnection(baseUrl = this.baseUrl) {
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
-    const t0 = performance.now();
-    try {
-      let data;
-      if (this.useLocalProxy) {
-        const resp = await fetch(`/api/lm/models?base_url=${encodeURIComponent(this.baseUrl)}`);
-        data = await resp.json();
-        if (!data.ok) throw new Error(data.error || "Proxy error");
-        this.models = data.models || [];
-      } else {
-        const resp = await fetch(`${this.baseUrl}/models`, {
-          headers: { Authorization: "Bearer lm-studio" },
-        });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const raw = await resp.json();
-        this.models = (raw.data || []).map((m) => m.id).filter(Boolean);
-      }
-
-      if (this.models.length && !this.models.includes(this.model)) {
-        this.model = AICartographerClient.pickBestModel(this.models) || this.models[0];
-      }
-      const dt = ((performance.now() - t0) / 1000).toFixed(2);
-      this.recordTransaction({
-        action: "Test Connection",
-        status: "OK",
-        model: this.model || this.models[0] || "(none)",
-        durationSec: dt,
-        detail: `Connected to ${this.baseUrl} (${this.models.length} model(s)).`,
-      });
-      return { ok: true, models: this.models, selected: this.model };
-    } catch (err) {
-      const dt = ((performance.now() - t0) / 1000).toFixed(2);
-      this.recordTransaction({
-        action: "Test Connection",
-        status: "OFFLINE",
-        model: "-",
-        durationSec: dt,
-        detail: `${err.message}. Local deterministic cartographer fallback remains ready.`,
-      });
-      return { ok: false, models: [], error: err.message };
-    }
-  }
-
-  async generateBlueprint(userPrompt, onProgress = null) {
+  async generateBlueprint(config, userPrompt, onProgress = null) {
     const t0 = performance.now();
     const totalSteps = 5;
     const emit = (patch) => {
@@ -345,49 +248,24 @@ export class AICartographerClient {
       chaosSeed: chaos.seed,
     });
 
-    if (!this.model) {
-      await this.autoConnectBest();
-    }
-
     const messages = [
       { role: "system", content: CARTOGRAPHER_SYSTEM_PROMPT },
       { role: "user", content: `${prompt}\n\n${chaos.directive}` },
     ];
 
     try {
-      const reqPayload = {
-        base_url: this.baseUrl,
-        model: this.model || "local-model",
-        temperature: Number(this.params.temperature ?? 0.9),
-        top_p: Number(this.params.top_p ?? 0.92),
-        repeat_penalty: Number(this.params.repeat_penalty ?? 1.16),
-        presence_penalty: Number(this.params.presence_penalty ?? 0.4),
-        max_tokens: Number(this.params.max_tokens ?? 1100),
-        seed: chaos.seed,
-        stream: true,
-        messages,
-      };
+      const reqPayload = chatPayload(config, messages, this.params, chaos.seed, true);
 
       emit({
         status: "STREAMING",
         step: 2,
-        stage: `Streaming cartographic blueprint from ${this.model || "LM Studio"}...`,
+        stage: `Streaming cartographic blueprint from ${config.model}...`,
         tokens: 0,
         tokPerSec: 0,
         chaosSeed: chaos.seed,
       });
 
-      const url = this.useLocalProxy ? "/api/lm/chat" : `${this.baseUrl}/chat/completions`;
-      const headers = { "Content-Type": "application/json" };
-      if (!this.useLocalProxy) headers.Authorization = "Bearer lm-studio";
-
-      const resp = await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(this.useLocalProxy ? reqPayload : { ...reqPayload, base_url: undefined }),
-      });
-
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const resp = await request(config, reqPayload);
 
       const contentType = resp.headers.get("content-type") || "";
       let content = "";
@@ -454,6 +332,14 @@ export class AICartographerClient {
       });
 
       const parsed = this.extractJSON(content);
+      if (typeof parsed.mapTitle !== "string" || !parsed.mapTitle.trim()) throw new Error("Missing map title");
+      for (const [key, value] of Object.entries(parsed)) {
+        if (!["settlements", "landmarks", "seaLevel"].includes(key) && typeof value !== "string") delete parsed[key];
+      }
+      for (const key of ["settlements", "landmarks"]) {
+        parsed[key] = Array.isArray(parsed[key]) ? parsed[key].filter(item => typeof item?.name === "string"
+          && (!item.keyword || typeof item.keyword === "string")).slice(0, 32) : [];
+      }
       this.rememberNames(parsed);
       const dt = (performance.now() - t0) / 1000;
       const tps = tokenCount / Math.max(0.1, dt);
@@ -461,13 +347,13 @@ export class AICartographerClient {
       this.recordTransaction({
         action: "AI Cartography",
         status: "OK",
-        model: this.model || "LM Studio",
+        model: config.model,
         durationSec: dt.toFixed(2),
         detail: `Generated "${parsed.mapTitle || "Realm"}" (${tokenCount} tok @ ${tps.toFixed(1)} tok/s, seed #${chaos.seed}).`,
       });
 
       return {
-        source: "lm_studio",
+        source: "provider",
         blueprint: parsed,
         metrics: { tokens: tokenCount, tokPerSec: tps, durationSec: dt, chaosSeed: chaos.seed },
       };
@@ -479,7 +365,7 @@ export class AICartographerClient {
       emit({
         status: "FALLBACK",
         step: 3,
-        stage: `LM Studio unavailable (${err.message.slice(0, 38)}); synthesizing locally...`,
+        stage: `AI unavailable (${err.message.slice(0, 38)}); synthesizing locally...`,
         tokens: 0,
         tokPerSec: 0,
         model: "Seeded Engine",
@@ -491,7 +377,7 @@ export class AICartographerClient {
         status: "FALLBACK",
         model: "Seeded Engine",
         durationSec: dt.toFixed(2),
-        detail: `LM Studio unavailable (${err.message}); crafted "${fb.mapTitle}" locally (seed #${chaos.seed}).`,
+        detail: `AI unavailable (${err.message}); crafted "${fb.mapTitle}" locally (seed #${chaos.seed}).`,
       });
       return {
         source: "fallback",

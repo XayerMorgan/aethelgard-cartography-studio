@@ -1,13 +1,12 @@
 """
-Aethelgard Cartography Studio — Local-First Dev Server & LM Studio CORS Proxy.
-Runs on http://127.0.0.1:8766 and proxies /api/lm/* to LAN or Localhost LM Studio
-(mirroring tools/dm-character-editor/procedural_studio.py).
+Aethelgard Cartography Studio local server and optional AI relay.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -33,79 +32,56 @@ class StudioHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _relay(self, chat):
+        endpoint = self.headers.get("X-Mapmaker-Endpoint")
+        origin = self.headers.get("Origin")
+        if not endpoint or (origin and origin != "http://" + self.headers.get("Host", "")):
+            return self._send_json({"ok": False}, 403)
+        try:
+            url = urllib.parse.urlsplit(endpoint)
+            if url.scheme not in ("http", "https") or not url.hostname or url.username or url.password or url.query or url.fragment:
+                return self._send_json({"ok": False}, 400)
+            target = endpoint + ("/chat/completions" if chat else "/models")
+            headers = {}
+            if self.headers.get("Authorization"):
+                headers["Authorization"] = self.headers["Authorization"]
+            body = None
+            if chat:
+                headers["Content-Type"] = "application/json"
+                body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            req = urllib.request.Request(target, data=body, headers=headers)
+            opener = urllib.request.build_opener(NoRedirect)
+            response = opener.open(req, timeout=90 if chat else 10)
+        except urllib.error.HTTPError as exc:
+            return self._send_json({"ok": False}, exc.code if exc.code >= 400 else 502)
+        except (ValueError, OSError):
+            return self._send_json({"ok": False}, 502)
+        with response:
+            streaming = "text/event-stream" in response.headers.get("Content-Type", "")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream" if streaming else "application/json")
+            self.end_headers()
+            while chunk := (response.readline() if streaming else response.read(65536)):
+                self.wfile.write(chunk)
+                self.wfile.flush()
+
     def do_GET(self):
-        parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/api/lm/models":
-            qs = urllib.parse.parse_qs(parsed.query)
-            base_url = (qs.get("base_url", ["http://127.0.0.1:1234/v1"])[0]).rstrip("/")
-            try:
-                req = urllib.request.Request(
-                    f"{base_url}/models",
-                    headers={"Authorization": "Bearer lm-studio"},
-                )
-                with urllib.request.urlopen(req, timeout=0.8) as resp:
-                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
-                models = [m.get("id") for m in data.get("data", []) if m.get("id")]
-                self._send_json({"ok": True, "models": models})
-            except Exception as exc:
-                self._send_json({"ok": False, "models": [], "error": str(exc)}, code=200)
-            return
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/health":
+            return self._send_json({"mapmakerProxy": True})
+        if path == "/api/lm/models":
+            return self._relay(False)
         return super().do_GET()
 
     def do_POST(self):
-        parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/api/lm/chat":
-            length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(length) if length else b"{}"
-            try:
-                payload = json.loads(raw.decode("utf-8"))
-                base_url = str(payload.get("base_url", "http://192.168.4.152:1234/v1")).rstrip("/")
-                want_stream = bool(payload.get("stream", False))
-                lm_req_obj = {
-                    "model": payload.get("model") or "local-model",
-                    "temperature": payload.get("temperature", 0.85),
-                    "max_tokens": payload.get("max_tokens", 1100),
-                    "messages": payload.get("messages", []),
-                    "stream": want_stream,
-                }
-                for opt_key in ("top_p", "repeat_penalty", "presence_penalty", "frequency_penalty", "seed"):
-                    if opt_key in payload and payload[opt_key] is not None:
-                        lm_req_obj[opt_key] = payload[opt_key]
-
-                lm_body = json.dumps(lm_req_obj).encode("utf-8")
-                req = urllib.request.Request(
-                    f"{base_url}/chat/completions",
-                    data=lm_body,
-                    headers={
-                        "Content-Type": "application/json",
-                        "Authorization": "Bearer lm-studio",
-                    },
-                    method="POST",
-                )
-
-                if want_stream:
-                    with urllib.request.urlopen(req, timeout=90.0) as resp:
-                        self.send_response(200)
-                        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-                        self.send_header("Cache-Control", "no-cache")
-                        self.send_header("X-Accel-Buffering", "no")
-                        self.end_headers()
-                        while True:
-                            line = resp.readline()
-                            if not line:
-                                break
-                            self.wfile.write(line)
-                            self.wfile.flush()
-                    return
-
-                with urllib.request.urlopen(req, timeout=60.0) as resp:
-                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
-                content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-                self._send_json({"ok": True, "content": content, "usage": data.get("usage", {})})
-            except Exception as exc:
-                self._send_json({"ok": False, "error": str(exc)}, code=200)
-            return
+        if urllib.parse.urlparse(self.path).path == "/api/lm/chat":
+            return self._relay(True)
         self.send_error(404)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 /* ============================================================================
    Aethelgard Cartography Studio — Main Application Controller
-   Visio-Style Tool Rail + Inline Text Editor + Live Inspector + LCARS Wizard
+   Tool rail, inline text editor, inspector and new map wizard
    ============================================================================ */
 try { performance.mark("aethelgard:module_start"); } catch {}
 
@@ -19,6 +19,8 @@ import {
   exportUnityTerrainScript,
   build3DVisualizationPrompt,
 } from "./exporters.js";
+import { initWizard, swatchColors } from "./wizard.js";
+import { initProvider } from "./provider.js";
 import { Terrain3DViewer } from "./terrain3d.js";
 import { validateMap, autoRepairMap } from "./validator.js";
 
@@ -55,9 +57,6 @@ const uiState = {
   resizeStartScale: 1,
   dragOffset: { x: 0, y: 0 },
   inlineEditTarget: null, // { mode: 'new'|'edit', labelId?, x, y }
-  wizStep: 1,
-  wizOrigin: "procedural",
-  wizGazetteer: null,
   tutorialActive: false,
   tutorialStep: 1,
 };
@@ -220,7 +219,13 @@ function paintTileCanvas(stampId, canvas, tileEl = null) {
   if (sprite) {
     const cctx = canvas.getContext("2d");
     cctx.clearRect(0, 0, canvas.width, canvas.height);
-    cctx.drawImage(sprite, 0, 0, canvas.width, canvas.height);
+    const w = sprite.naturalWidth || sprite.width, h = sprite.naturalHeight || sprite.height;
+    const factor = Math.min(canvas.width / w, canvas.height / h);
+    cctx.save();
+    cctx.imageSmoothingQuality = "high";
+    cctx.filter = engine.theme.stampFilter || "none";
+    cctx.drawImage(sprite, (canvas.width-w*factor)/2, (canvas.height-h*factor)/2, w*factor, h*factor);
+    cctx.restore();
     if (tileEl) tileEl.classList.remove("is-loading");
     return true;
   }
@@ -242,8 +247,8 @@ function renderVisualCategoryRibbon() {
     b.title = label;
     if (sampleStampId) {
       const c = document.createElement("canvas");
-      c.width = 48;
-      c.height = 40;
+      c.width = 96;
+      c.height = 80;
       c.setAttribute("aria-hidden", "true");
       paintTileCanvas(sampleStampId, c, null);
       const stDef = STAMP_BY_ID[sampleStampId];
@@ -376,8 +381,8 @@ function renderStampGrid() {
   const grid = el("stampGrid");
   const q = (el("stampSearch")?.value || "").trim().toLowerCase();
   let list = STAMP_CATALOG.filter((s) => {
-    if (uiState.activeCategory === "recent") return uiState.recentStamps.includes(s.id);
-    if (uiState.activeCategory !== "all" && s.category !== uiState.activeCategory) return false;
+    if (uiState.activeCategory === "recent" && !uiState.recentStamps.includes(s.id)) return false;
+    if (!["all","recent"].includes(uiState.activeCategory) && s.category !== uiState.activeCategory) return false;
     if (q && !s.tags.includes(q) && !s.name.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -393,12 +398,16 @@ function renderStampGrid() {
     stampTileObserver = null;
   }
 
-  if (uiState.activeCategory === "recent" && list.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "helper-copy";
-    empty.style.gridColumn = "1 / -1";
-    empty.textContent = "Stencils you use appear here.";
-    grid.appendChild(empty);
+  if (!list.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-search";
+    empty.textContent = q ? "No matching objects in this category." : "Objects you use will appear here.";
+    const reset = document.createElement("button");
+    reset.className = "btn";
+    reset.textContent = "Show all objects";
+    reset.onclick = () => { el("stampSearch").value = ""; setActiveCategory("all"); el("stampSearch").focus(); };
+    empty.append(document.createElement("br"), reset);
+    grid.append(empty);
     return;
   }
 
@@ -421,7 +430,7 @@ function renderStampGrid() {
     }, { root: grid, rootMargin: "200px 0px" });
   }
 
-  const sliced = list.slice(0, 500);
+  const sliced = list;
   const hasActiveInList = sliced.some((s) => s.id === uiState.activeStampId);
   const frag = document.createDocumentFragment();
   sliced.forEach((st, i) => {
@@ -435,8 +444,8 @@ function renderStampGrid() {
     tile.tabIndex = (isAct || (!hasActiveInList && i === 0)) ? 0 : -1;
 
     const thumb = document.createElement("canvas");
-    thumb.width = 96;
-    thumb.height = 78;
+    thumb.width = 192;
+    thumb.height = 156;
     thumb.setAttribute("aria-hidden", "true");
 
     // Immediately paint first 12 tiles (above the fold) so initial view is instant; lazy-observe the rest
@@ -1646,7 +1655,7 @@ function deleteSelected() {
 
 window.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
-  if (!el("startupModal").classList.contains("hidden")) return;
+  if (el("startupModal").open) return;
 
   if (e.code === "Space") {
     uiState.spaceHeld = true;
@@ -1762,113 +1771,7 @@ window.addEventListener("keyup", (e) => {
 });
 
 // ============================================================================
-// Illuminated Fantasy-LCARS Stepped Startup Console
-// ============================================================================
-
-const ORIGIN_NAMES = {
-  blank_sea: "Blank Open Sea",
-  blank_land: "Blank Parchment Land",
-  procedural: "Procedural / AI World Atlas",
-  city: "City Builder (Walled Town)",
-  dungeon: "Dungeon Builder (5ft Battlemap)",
-  sample: "Sample Showcase Atlas",
-};
-
-function rollWizGazetteer(updateTitleInputs = true) {
-  const culture = el("wizCulture")?.value || "mixed";
-  const forge = new GazetteerForge(cryptoSeed(), culture);
-  const mode = uiState.wizOrigin === "city" ? "city" : uiState.wizOrigin === "dungeon" ? "dungeon" : "world";
-  const batch = mode === "city"
-    ? forge.generateCityBatch(8)
-    : mode === "dungeon"
-      ? forge.generateDungeonBatch(8)
-      : forge.generatePreviewBatch(7);
-  uiState.wizGazetteer = batch;
-  if (updateTitleInputs) {
-    el("wizTitle").value = batch.title;
-    el("wizSub").value = batch.subtitle;
-  }
-  renderWizNameForge();
-}
-
-function renderWizNameForge() {
-  const batch = uiState.wizGazetteer;
-  if (!batch) return;
-  const geoBox = el("wizGeoChips");
-  const cityBox = el("wizCityChips");
-  if (!geoBox || !cityBox) return;
-
-  const mode = batch.mode || "world";
-  const step4Head = document.querySelector("#wizStep4 h3");
-  const step4ListLbl = document.querySelector("#wizStep4 .name-forge-deck label");
-
-  let geoDefs;
-  let itemList;
-  let itemRerollFn;
-
-  if (mode === "city") {
-    if (step4Head) step4Head.textContent = "STEP 04 • CITY NAME FORGE (WARDS, TAVERNS & GUILDS)";
-    if (step4ListLbl) step4ListLbl.textContent = "City Taverns, Inns, Guildhalls & Buildings (Click any chip to reroll)";
-    geoDefs = [
-      ["citadel", "Citadel", (f) => f.cityWardName(0)],
-      ["ward", "Ward", (f) => f.cityWardName(1)],
-      ["market", "Market", (f) => f.cityWardName(2)],
-      ["harbor", "Harbor", (f) => f.cityWardName(3)],
-    ];
-    itemList = batch.venues || [];
-    itemRerollFn = (f, idx) => f.cityEstablishmentName(idx);
-  } else if (mode === "dungeon") {
-    if (step4Head) step4Head.textContent = "STEP 04 • DUNGEON NAME FORGE (WINGS & CHAMBERS)";
-    if (step4ListLbl) step4ListLbl.textContent = "Purpose-Built Dungeon Chambers & Rooms (Click any chip to reroll)";
-    geoDefs = [
-      ["entry", "Entry", (f) => f.dungeonWingName(0)],
-      ["wing", "Wing", (f) => f.dungeonWingName(1)],
-      ["depths", "Depths", (f) => f.dungeonWingName(2)],
-      ["sanctum", "Sanctum", (f) => f.dungeonWingName(3)],
-    ];
-    itemList = batch.rooms || [];
-    itemRerollFn = (f, idx) => f.dungeonRoomName(idx);
-  } else {
-    if (step4Head) step4Head.textContent = "STEP 04 • WORLD NAME FORGE & AI BRIEF";
-    if (step4ListLbl) step4ListLbl.textContent = "Generated Settlements (Click any chip to reroll)";
-    geoDefs = [
-      ["sea", "Sea", (f) => f.oceanLabel(0.45)],
-      ["kingdom", "Realm", (f) => f.kingdomLabel(0.30)],
-      ["mountains", "Peaks", (f) => f.mountainRangeLabel(0.40)],
-      ["forest", "Wood", (f) => f.forestLabel(0.60)],
-    ];
-    itemList = batch.cities || [];
-    itemRerollFn = (f, idx) => f.settlementName({ yNorm: (idx + 1) / 8 });
-  }
-
-  geoBox.innerHTML = "";
-  for (const [key, label, fn] of geoDefs) {
-    const btn = document.createElement("button");
-    btn.className = "nf-chip";
-    btn.title = `Click to reroll ${label}`;
-    btn.innerHTML = `<span><small>${label}:</small> ${batch[key]}</span><span>🎲</span>`;
-    btn.onclick = () => {
-      const f = new GazetteerForge(cryptoSeed(), el("wizCulture").value);
-      batch[key] = fn(f);
-      renderWizNameForge();
-    };
-    geoBox.appendChild(btn);
-  }
-
-  cityBox.innerHTML = "";
-  itemList.forEach((name, idx) => {
-    const btn = document.createElement("button");
-    btn.className = "nf-chip";
-    btn.title = "Click to reroll this entry";
-    btn.innerHTML = `<span>${name}</span><span>🎲</span>`;
-    btn.onclick = () => {
-      const f = new GazetteerForge(cryptoSeed(), el("wizCulture").value);
-      itemList[idx] = itemRerollFn(f, idx);
-      renderWizNameForge();
-    };
-    cityBox.appendChild(btn);
-  });
-}
+// AI request progress
 
 function updateAiMonitor({
   status = "IDLE",
@@ -1916,58 +1819,57 @@ function syncAiParamInputs() {
   const p = aiClient.params;
   const setVal = (id, val) => { if (el(id)) el(id).value = String(val); };
   setVal("wizChaosLevel", p.chaosLevel);
-  setVal("aiChaosSide", p.chaosLevel);
   setVal("wizTemp", p.temperature);
-  setVal("aiTempSide", p.temperature);
   setVal("wizTopP", p.top_p);
   setVal("wizRepeatPen", p.repeat_penalty);
   setVal("wizPresPen", p.presence_penalty);
 
   if (el("valWizChaos")) el("valWizChaos").textContent = `${Math.round(p.chaosLevel * 100)}%`;
-  if (el("valAiChaosSide")) el("valAiChaosSide").textContent = `${Math.round(p.chaosLevel * 100)}%`;
   if (el("valWizTemp")) el("valWizTemp").textContent = Number(p.temperature).toFixed(2);
-  if (el("valAiTempSide")) el("valAiTempSide").textContent = Number(p.temperature).toFixed(2);
   if (el("valWizTopP")) el("valWizTopP").textContent = Number(p.top_p).toFixed(2);
   if (el("valWizRepeatPen")) el("valWizRepeatPen").textContent = Number(p.repeat_penalty).toFixed(2);
   if (el("valWizPresPen")) el("valWizPresPen").textContent = Number(p.presence_penalty).toFixed(2);
 }
 
-async function runAiGenerationWithMonitor(promptText) {
+async function runAiGenerationWithMonitor(config, promptText) {
   const t0 = performance.now();
   let lastTokens = 0;
   let lastTps = 0;
   atelierAudio.playSfx("chime", 300);
   atelierAudio.playVoice("ai_start");
 
-  const res = await aiClient.generateBlueprint(promptText, (ev) => {
+  const res = await aiClient.generateBlueprint(config, promptText, (ev) => {
     lastTokens = ev.tokens ?? lastTokens;
     lastTps = ev.tokPerSec ?? lastTps;
     updateAiMonitor(ev);
   });
 
+  // The user may have switched tabs during generation. Keep their work.
+  window.__newProjectTab();
+  Object.assign(engine.settings, {showFrame:true, showCompass:true, showScaleBar:true, showRhumbLines:true});
   applyBlueprintToEngine(engine, res.blueprint, (stepNum, stageMsg) => {
     updateAiMonitor({
-      status: res.source === "lm_studio" ? "RUNNING" : "FALLBACK",
+      status: res.source === "provider" ? "RUNNING" : "FALLBACK",
       step: stepNum,
       totalSteps: 5,
       stage: stageMsg,
       tokens: res.metrics?.tokens ?? lastTokens,
       tokPerSec: res.metrics?.tokPerSec ?? lastTps,
       elapsedSec: (performance.now() - t0) / 1000,
-      model: res.source === "lm_studio" ? (aiClient.model || "LM Studio") : "Seeded Engine",
+      model: res.source === "provider" ? config.model : "Seeded Engine",
     });
   });
 
   const totalSec = (performance.now() - t0) / 1000;
   updateAiMonitor({
-    status: res.source === "lm_studio" ? "COMPLETE" : "FALLBACK",
+    status: res.source === "provider" ? "COMPLETE" : "FALLBACK",
     step: 5,
     totalSteps: 5,
     stage: `Charted "${res.blueprint?.mapTitle || "Realm"}" (seed #${res.metrics?.chaosSeed || "-"}) — ready to edit.`,
     tokens: res.metrics?.tokens ?? lastTokens,
     tokPerSec: res.metrics?.tokPerSec ?? lastTps,
     elapsedSec: totalSec,
-    model: res.source === "lm_studio" ? (aiClient.model || "LM Studio") : "Seeded Engine",
+    model: res.source === "provider" ? config.model : "Seeded Engine",
   });
 
   showBlueprintCard(res.source, res.blueprint);
@@ -1977,230 +1879,7 @@ async function runAiGenerationWithMonitor(promptText) {
   return res;
 }
 
-const WIZ_CHARLIE_TIPS = {
-  1: {
-    voice: "wiz_01",
-    title: "Professor Charlie • Step 01: AI Core & Chaos",
-    text: "Test your local LM Studio server here, select your preferred model, and slide Chaos Injection higher so the same model never repeats past realm names!",
-  },
-  2: {
-    voice: "wiz_02",
-    title: "Professor Charlie • Step 02: Canvas Origin",
-    text: "Choose how to begin: sculpt from a blank sea or parchment sheet, generate a vast World Atlas, build a walled medieval City, or carve a 5ft Dungeon battlemap!",
-  },
-  3: {
-    voice: "wiz_03",
-    title: "Professor Charlie • Step 03: Context-Aware Style & Layout",
-    text: "This step adapts automatically to your chosen mode — World maps show Cartographic Style Models & Sea Level, while City and Dungeon modes show architectural plans and delve atmospheres!",
-  },
-  4: {
-    voice: "wiz_04",
-    title: "Professor Charlie • Step 04: Royal Name Forge & AI Brief",
-    text: "Roll fresh Elven, Dwarven, Roman, or Medieval place names, click any name chip to reroll it individually, or type a custom brief for your local AI!",
-  },
-  5: {
-    voice: "wiz_05",
-    title: "Professor Charlie • Step 05: Engage Aethelgard Studio",
-    text: "Review your folio settings below and click Engage Folio Engine. Every stamp, label, river, and the painted Compass Rose remain 100% editable!",
-  },
-};
-
-function showWizCharlieTip(step = uiState.wizStep) {
-  const tip = WIZ_CHARLIE_TIPS[step] || WIZ_CHARLIE_TIPS[1];
-  if (el("wizCharlieTitle")) el("wizCharlieTitle").textContent = tip.title;
-  if (el("wizCharlieText")) el("wizCharlieText").textContent = tip.text;
-  if (el("wizCharlieBanner")) el("wizCharlieBanner").classList.remove("hidden");
-  atelierAudio.playVoice(tip.voice);
-}
-
-function syncWizStep3Context() {
-  const origin = uiState.wizOrigin;
-  const isCity = origin === "city";
-  const isVillage = origin === "village";
-  const isDungeon = origin === "dungeon";
-  const isInterior = origin === "interior";
-  const isCamp = origin === "camp";
-  const isWorld = !isCity && !isVillage && !isDungeon && !isInterior && !isCamp;
-
-  if (el("wizStep3World")) el("wizStep3World").classList.toggle("hidden", !isWorld);
-  if (el("wizStep3City")) el("wizStep3City").classList.toggle("hidden", !isCity);
-  if (el("wizStep3Village")) el("wizStep3Village").classList.toggle("hidden", !isVillage);
-  if (el("wizStep3Dungeon")) el("wizStep3Dungeon").classList.toggle("hidden", !isDungeon);
-  if (el("wizStep3Interior")) el("wizStep3Interior").classList.toggle("hidden", !isInterior);
-  if (el("wizStep3Camp")) el("wizStep3Camp").classList.toggle("hidden", !isCamp);
-
-  const railBtn3 = document.querySelector('.lcars-step-btn[data-step="3"] span:first-child');
-  if (isCity) {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • CITY ARCHITECTURE & PLAN (25 ARCHETYPES)";
-    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 24 illuminated palettes and 25 historical & fantasy city layouts (harbors, canals, star-fortresses, ziggurats, fjords & more).";
-    if (railBtn3) railBtn3.textContent = "03 • STYLE & CITY";
-  } else if (isVillage) {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • VILLAGE & HAMLET PLAN (20 ARCHETYPES)";
-    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 24 palettes and 20 rural settlement layouts (creek fords, fishing coves, marsh stilts, vineyards, fjords & palisades).";
-    if (railBtn3) railBtn3.textContent = "03 • STYLE & VILLAGE";
-  } else if (isDungeon) {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • DUNGEON & PLANAR REALMS (36 PLANS)";
-    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 36 Dungeon, Nine Infernal Circles, Ethereal/Astral/Fey/Shadow Planes & Deep Cavern layouts, plus Mega-Dungeon room counts (5–36).";
-    if (railBtn3) railBtn3.textContent = "03 • PLANAR & DUNGEON";
-  } else if (isInterior) {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • ARCHITECTURAL INTERIOR (20 BLUEPRINTS)";
-    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 20 detailed 5ft interior floorplans (taverns, noble manors, arcane academies, 3-deck galleons, Roman thermae & more).";
-    if (railBtn3) railBtn3.textContent = "03 • INTERIOR PLAN";
-  } else if (isCamp) {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • WILDERNESS CAMP BATTLEMAP (20 PLANS)";
-    if (el("wizStep3Desc")) el("wizStep3Desc").textContent = "Choose from 20 tactical 5ft wilderness encounter battlemaps (clearings, ambush roads, siege camps, oases, fey rings & ash outcrops).";
-    if (railBtn3) railBtn3.textContent = "03 • CAMP BATTLEMAP";
-  } else {
-    if (el("wizStep3Heading")) el("wizStep3Heading").textContent = "STEP 03 • WORLD CARTOGRAPHIC STYLE & TOPOGRAPHY (20 LAYOUTS)";
-    if (el("wizStep3Desc")) el("wizStep3Desc").innerHTML = "Select from 24 illuminated rendering palettes and 20 tectonic landmass archetypes.";
-    if (railBtn3) railBtn3.textContent = "03 • STYLE & WORLD";
-  }
-}
-
-// v3.8.0: Single-Source-of-Truth Sync — clone all 24 palettes & all 141 archetypes from Studio Worldgen into Startup Wizard!
-(function syncWizardArchetypeDropdowns() {
-  const cloneOptions = (srcId, dstId, defaultVal = null) => {
-    const src = el(srcId), dst = el(dstId);
-    if (!src || !dst) return;
-    dst.innerHTML = src.innerHTML;
-    if (defaultVal !== null && Array.from(dst.options).some((o) => o.value === defaultVal)) {
-      dst.value = defaultVal;
-    }
-  };
-  cloneOptions("themeSelect", "wizTheme", "sovereign_atlas");
-  cloneOptions("themeSelect", "wizCityStyle", "sovereign_atlas");
-  cloneOptions("themeSelect", "wizVillageStyle", "sovereign_atlas");
-  cloneOptions("wgArchetype", "wizArch", "crown_spine");
-  cloneOptions("cityPlanSelect", "wizCityLayout", "random");
-  cloneOptions("villagePlanSelect", "wizVillageLayout", "random");
-  cloneOptions("dungeonPlanSelect", "wizDungeonLayout", "random");
-  cloneOptions("dungeonWallStyleSelect", "wizDungeonStyle", "auto");
-  cloneOptions("interiorPlanSelect", "wizInteriorLayout", "random");
-  cloneOptions("campPlanSelect", "wizCampLayout", "random");
-  if (el("wizDungeonRooms")) {
-    el("wizDungeonRooms").oninput = (e) => { if (el("valWizDungeonRooms")) el("valWizDungeonRooms").textContent = e.target.value; };
-  }
-  if (el("wizDungeonPublic")) {
-    el("wizDungeonPublic").oninput = (e) => { if (el("valWizDungeonPublic")) el("valWizDungeonPublic").textContent = e.target.value; };
-  }
-})();
-
-function setWizStep(step) {
-  uiState.wizStep = Math.max(1, Math.min(5, step));
-  el("lcarsStepBadge").textContent = `STEP 0${uiState.wizStep} / 05`;
-  document.querySelectorAll(".lcars-step-btn").forEach((b) => {
-    b.classList.toggle("active", Number(b.dataset.step) === uiState.wizStep);
-  });
-  for (let i = 1; i <= 5; i++) {
-    const pane = el(`wizStep${i}`);
-    if (pane) pane.classList.toggle("hidden", i !== uiState.wizStep);
-  }
-  el("btnWizBack").disabled = uiState.wizStep === 1;
-  el("btnWizNext").classList.toggle("hidden", uiState.wizStep === 5);
-
-  if (uiState.wizStep === 3) syncWizStep3Context();
-
-  // If Professor Charlie's guidance banner is open, keep it synced to the current step!
-  if (el("wizCharlieBanner") && !el("wizCharlieBanner").classList.contains("hidden")) {
-    showWizCharlieTip(uiState.wizStep);
-  }
-
-  const expectedMode = uiState.wizOrigin === "city" ? "city" : uiState.wizOrigin === "dungeon" ? "dungeon" : "world";
-  if (uiState.wizStep === 4 && (!uiState.wizGazetteer || uiState.wizGazetteer.mode !== expectedMode)) {
-    rollWizGazetteer(true);
-  }
-
-  if (uiState.wizStep === 5) {
-    const activeThemeKey = uiState.wizOrigin === "city"
-      ? (el("wizCityStyle")?.value || "sovereign_atlas")
-      : uiState.wizOrigin === "dungeon"
-        ? (el("wizDungeonStyle")?.value || "obsidian_folio")
-        : el("wizTheme").value;
-    const themeObj = MAP_THEMES[activeThemeKey];
-    const culObj = NAMING_CULTURES.find((c) => c.id === el("wizCulture").value);
-    const chaosPct = Math.round((aiClient.params.chaosLevel ?? 0.65) * 100);
-    el("wizSummary").innerHTML = `
-      <div><span>Active AI Model</span><strong>${aiClient.model || "Local Seeded Engine"}</strong></div>
-      <div><span>Chaos &amp; Sampling</span><strong>${chaosPct}% Chaos • T=${Number(aiClient.params.temperature).toFixed(2)} • Top-P=${Number(aiClient.params.top_p).toFixed(2)}</strong></div>
-      <div><span>Canvas Origin</span><strong>${ORIGIN_NAMES[uiState.wizOrigin]}</strong></div>
-      <div><span>Style Model</span><strong>${themeObj ? themeObj.name : activeThemeKey}</strong></div>
-      <div><span>Naming Culture</span><strong>${culObj ? culObj.name : el("wizCulture").value}</strong></div>
-      <div><span>Folio Title</span><strong>${(el("wizTitle").value || "UNCHARTED REALM").toUpperCase()}</strong></div>
-    `;
-  }
-}
-
-function initStartupWizard() {
-  document.querySelectorAll(".lcars-step-btn").forEach((b) => {
-    b.addEventListener("click", () => setWizStep(Number(b.dataset.step)));
-  });
-
-  document.querySelectorAll(".origin-card").forEach((card) => {
-    card.addEventListener("click", () => {
-      uiState.wizOrigin = card.dataset.origin;
-      document.querySelectorAll(".origin-card").forEach((c) => c.classList.toggle("selected", c === card));
-      syncWizStep3Context();
-      if (uiState.wizOrigin === "sample") {
-        el("wizTitle").value = "THE REALMS OF VALDREN";
-        el("wizSub").value = "Charted by the Royal Cartographers' Guild";
-      } else if (uiState.wizOrigin === "procedural") {
-        el("wizTitle").value = "THE REALMS OF AETHELGARD";
-      } else {
-        el("wizTitle").value = "UNCHARTED REALM";
-        el("wizSub").value = "Blank Cartographer's Folio";
-      }
-    });
-  });
-
-  el("wizCulture").onchange = () => {
-    rollWizGazetteer(uiState.wizOrigin === "procedural" || uiState.wizOrigin === "sample");
-  };
-  el("btnWizRollAll").onclick = () => {
-    rollWizGazetteer(true);
-    atelierAudio.playSfx("chime", 200);
-    atelierAudio.playVoice("names");
-  };
-  el("btnWizRollTitle").onclick = () => {
-    const f = new GazetteerForge(cryptoSeed(), el("wizCulture").value);
-    el("wizTitle").value = f.realmTitle();
-    el("wizSub").value = f.subtitle();
-  };
-
-  el("wizSea").oninput = (e) => {
-    el("valWizSea").textContent = parseFloat(e.target.value).toFixed(2);
-  };
-
-  // Step 1: AI Core, Model Selection & Chaos Parameter bindings
-  el("wizLmPreset").onchange = (e) => {
-    el("wizLmEndpoint").value = e.target.value;
-    el("lmBaseUrl").value = e.target.value;
-    el("lmEndpointPreset").value = e.target.value;
-    aiClient.baseUrl = e.target.value;
-  };
-  el("btnWizTestLm").onclick = async () => {
-    const url = el("wizLmEndpoint").value.trim();
-    el("lmBaseUrl").value = url;
-    el("wizLmStatus").textContent = "Testing...";
-    el("aiStatusPill").textContent = "Testing...";
-    updateAiMonitor({ status: "RUNNING", step: 1, totalSteps: 2, stage: `Probing LM Studio at ${url}...`, model: "Probing..." });
-    const res = await aiClient.testConnection(url);
-    const best = AICartographerClient.pickBestModel(res.models);
-    populateLmModelsUI(res.ok, res.models, best);
-    renderTxLog();
-    updateAiMonitor({
-      status: res.ok ? "COMPLETE" : "FALLBACK",
-      step: 2,
-      totalSteps: 2,
-      stage: res.ok ? `Connected (${res.models.length} models). Active: ${aiClient.model}` : "LM Studio offline — Local Seeded Engine active.",
-      model: aiClient.model || "Seeded Engine",
-    });
-  };
-  el("wizLmModel").onchange = (e) => {
-    aiClient.model = e.target.value;
-    if (el("lmModelSelect")) el("lmModelSelect").value = e.target.value;
-    updateAiMonitor({ status: "IDLE", step: 0, totalSteps: 5, stage: `Model selected: ${aiClient.model || "Seeded Engine"}`, model: aiClient.model || "Seeded Engine" });
-  };
-
+function initSampling() {
   document.querySelectorAll("[data-param-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.dataset.paramPreset;
@@ -2224,131 +1903,34 @@ function initStartupWizard() {
   bindParam("wizPresPen", "presence_penalty");
   syncAiParamInputs();
 
-  el("btnWizBack").onclick = () => setWizStep(uiState.wizStep - 1);
-  el("btnWizNext").onclick = () => setWizStep(uiState.wizStep + 1);
-  el("btnCloseStartup").onclick = () => el("startupModal").classList.add("hidden");
-
-  el("btnQuickBlankRail").onclick = () => {
-    engine.setTheme(el("wizTheme").value);
-    engine.createBlankSlate({ mode: "sea", title: "UNCHARTED REALM", subtitle: "Blank Cartographer's Folio" });
-    syncUiFromEngine();
-    engine.fitToViewport();
-    updateHud();
-    setTool("land_raise");
-    el("startupModal").classList.add("hidden");
-    atelierAudio.playSfx("parchment", 250);
-    atelierAudio.playVoice("blank_slate");
-  };
-
-  el("btnWizEngage").onclick = async () => {
-    const btn = el("btnWizEngage");
-    btn.disabled = true;
-    btn.textContent = "⏳ Engaging Engine...";
-    try {
-      const themeId = el("wizTheme").value;
-      const arch = el("wizArch").value;
-      const culture = el("wizCulture").value;
-      const sea = parseFloat(el("wizSea").value);
-      const rawTitle = (el("wizTitle").value || "").trim();
-      const rawSub = (el("wizSub").value || "").trim();
-      const prompt = (el("wizPrompt").value || "").trim();
-
-      engine.setTheme(themeId);
-      engine.culture = culture;
-
-      if (uiState.wizOrigin === "blank_sea") {
-        engine.createBlankSlate({ mode: "sea", title: (rawTitle || "UNCHARTED REALM").toUpperCase(), subtitle: rawSub });
-        setTool("land_raise");
-      } else if (uiState.wizOrigin === "blank_land") {
-        engine.createBlankSlate({ mode: "land", title: (rawTitle || "UNCHARTED REALM").toUpperCase(), subtitle: rawSub });
-        setTool("stamp");
-      } else if (uiState.wizOrigin === "city") {
-        const cTheme = el("wizCityStyle")?.value || "sovereign_atlas";
-        const cPlan = el("wizCityLayout")?.value || "random";
-        engine.setTheme(cTheme);
-        if (el("cityPlanSelect")) el("cityPlanSelect").value = cPlan;
-        const cBatch = uiState.wizGazetteer?.mode === "city" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
-        engine.generateCity({ seed: cryptoSeed(), culture, customCityBatch: cBatch, plan: cPlan });
-        setActiveCategory("topdown");
-        setTool("select");
-      } else if (uiState.wizOrigin === "village") {
-        const vTheme = el("wizVillageStyle")?.value || "sovereign_atlas";
-        const vPlan = el("wizVillageLayout")?.value || "random";
-        engine.setTheme(vTheme);
-        if (el("villagePlanSelect")) el("villagePlanSelect").value = vPlan;
-        engine.generateVillage({ seed: cryptoSeed(), culture, plan: vPlan });
-        setActiveCategory("rural");
-        setTool("select");
-      } else if (uiState.wizOrigin === "dungeon") {
-        const dStyle = el("wizDungeonStyle")?.value || "auto";
-        const dPlan = el("wizDungeonLayout")?.value || "random";
-        const dRooms = parseInt(el("wizDungeonRooms")?.value || "12", 10);
-        const dPublic = parseInt(el("wizDungeonPublic")?.value || "2", 10);
-        if (el("dungeonPlanSelect")) el("dungeonPlanSelect").value = dPlan;
-        if (el("dungeonWallStyleSelect")) el("dungeonWallStyleSelect").value = dStyle;
-        if (el("rngDungeonRooms")) { el("rngDungeonRooms").value = String(dRooms); if (el("valDungeonRooms")) el("valDungeonRooms").textContent = String(dRooms); }
-        if (el("rngDungeonPublic")) { el("rngDungeonPublic").value = String(dPublic); if (el("valDungeonPublic")) el("valDungeonPublic").textContent = String(dPublic); }
-        const dBatch = uiState.wizGazetteer?.mode === "dungeon" ? { ...uiState.wizGazetteer, title: rawTitle || uiState.wizGazetteer.title, subtitle: rawSub || uiState.wizGazetteer.subtitle } : null;
-        engine.generateDungeon({ seed: cryptoSeed(), culture, customDungeonBatch: dBatch, wallStyle: dStyle, plan: dPlan, roomCount: dRooms, publicSpaces: dPublic });
-        setActiveCategory("dungeon");
-        setTool("select");
-      } else if (uiState.wizOrigin === "interior") {
-        const iPlan = el("wizInteriorLayout")?.value || "random";
-        if (el("interiorPlanSelect")) el("interiorPlanSelect").value = iPlan;
-        engine.generateInterior({ seed: cryptoSeed(), culture, plan: iPlan });
-        setActiveCategory("tavern");
-        setTool("select");
-      } else if (uiState.wizOrigin === "camp") {
-        const cmpPlan = el("wizCampLayout")?.value || "random";
-        if (el("campPlanSelect")) el("campPlanSelect").value = cmpPlan;
-        engine.generateWildernessCamp({ seed: cryptoSeed(), culture, plan: cmpPlan });
-        setActiveCategory("forests");
-        setTool("select");
-      } else if (uiState.wizOrigin === "sample") {
-        const gaz = uiState.wizGazetteer || new GazetteerForge(cryptoSeed(), culture).generatePreviewBatch(7);
-        engine.mapTitle = rawTitle && rawTitle !== "UNCHARTED REALM" ? rawTitle.toUpperCase() : gaz.title;
-        engine.mapSubtitle = rawSub || gaz.subtitle;
-        engine.generateWorld({ seed: 4207, archetype: "crown_spine", culture, seaLevel: 0.46, autoPopulate: true, customGazetteer: gaz });
-        setTool("select");
-      } else if (prompt) {
-        await runAiGenerationWithMonitor(prompt);
-        setTool("select");
-      } else {
-        const seed = cryptoSeed();
-        const gaz = uiState.wizGazetteer || new GazetteerForge(cryptoSeed(), culture).generatePreviewBatch(7);
-        engine.mapTitle = rawTitle && rawTitle !== "UNCHARTED REALM" && rawTitle !== "THE REALMS OF AETHELGARD" ? rawTitle.toUpperCase() : gaz.title;
-        engine.mapSubtitle = rawSub || gaz.subtitle;
-        engine.generateWorld({ seed, archetype: arch, culture, seaLevel: sea, autoPopulate: true, customGazetteer: gaz });
-        setTool("select");
-      }
-      syncUiFromEngine();
-      engine.fitToViewport();
-      updateHud();
-      el("startupModal").classList.add("hidden");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "✦ Engage Folio Engine";
-    }
-  };
-
-  setWizStep(1);
 }
 
-// ============================================================================
-// Wire Topbar, Worldgen, Layers & AI Controls
-// ============================================================================
+// Promote the preview without rolling another seed or losing names. Keep the
+// editor canvas and its event handlers, as well as the 3D viewer's engine.
+function commitDraft(draft, origin, newTab) {
+  if (newTab) window.__newProjectTab();
+  const {canvas, ctx, pathTextures, ...state} = draft;
+  const nextRevision = (engine.layerRevision || 0) + 1;
+  Object.assign(engine, state, {layerRevision:nextRevision, overlayRevision:undefined});
+  engine.history = [];
+  engine.historyIndex = -1;
+  engine.pushHistory();
+  const category = {city:"topdown", village:"rural", dungeon:"dungeon", interior:"tavern", camp:"forests"}[origin] || "all";
+  el("stampSearch").value = "";
+  uiState.activeStampId = STAMP_CATALOG.find(st => category === "all" || st.category === category)?.id || STAMP_CATALOG[0].id;
+  setActiveCategory(category);
+  switchLeftTab("stamps");
+  switchRightTab("inspector");
+  setTool(origin === "blank_sea" ? "land_raise" : origin === "blank_land" ? "land_lower" : "select");
+  engine.fitToViewport();
+  syncUiFromEngine();
+  atelierAudio.playSfx("parchment", 250);
+}
 
 function initControls() {
   document.querySelectorAll("[data-tool]").forEach((b) => {
     b.addEventListener("click", () => setTool(b.dataset.tool));
   });
-
-  el("btnNewRealm").onclick = () => {
-    el("wizTheme").value = engine.themeId;
-    uiState.wizGazetteer = null;
-    setWizStep(1);
-    el("startupModal").classList.remove("hidden");
-  };
 
   // Protected Clear & Start Over (respects Protected Save Guard vs Instant Mode; Undoable with Ctrl+Z!)
   el("btnQuickClear").onclick = () => {
@@ -2372,6 +1954,8 @@ function initControls() {
 
   el("themeSelect").addEventListener("change", (e) => {
     engine.setTheme(e.target.value);
+    engine.pushHistory();
+    renderVisualCategoryRibbon();
     renderStampGrid();
   });
 
@@ -2899,6 +2483,8 @@ function initControls() {
     };
   }
 
+  window.__syncDisplay = () => { syncObjectsToggleUi(); syncViewModeUi(); };
+
   // Cartographic Quality Audit Scorecard & 1-Click Auto-Repair (Blueprint Part VII.7)
   const refreshAuditPanel = () => {
     const list = el("auditList");
@@ -3412,7 +2998,7 @@ function initControls() {
   // Exports, Copy to Clipboard & Save/Load
   el("btnCopyPng").onclick = async () => {
     const btn = el("btnCopyPng");
-    const orig = btn.textContent;
+    const orig = [...btn.childNodes];
     btn.disabled = true;
     btn.textContent = "⏳ Copying...";
     try {
@@ -3430,7 +3016,7 @@ function initControls() {
       btn.style.borderColor = "var(--danger)";
     } finally {
       setTimeout(() => {
-        btn.textContent = orig;
+        btn.replaceChildren(...orig);
         btn.style.borderColor = "";
         btn.style.color = "";
         btn.disabled = false;
@@ -3439,10 +3025,18 @@ function initControls() {
   };
 
   // Open Gaming, VTT & 3D Export Studio Modal
+  const exportOptions = () => ({includeObjects:el("chkExportObjects").checked, viewMode:el("expViewMode").value});
+  const refreshExport = () => {
+    el("exp3dPrompt").value = build3DVisualizationPrompt(engine, exportOptions());
+    const crop = engine.getCropRect();
+    const w = Math.round((crop?.w || engine.mapW) * 2), h = Math.round((crop?.h || engine.mapH) * 2);
+    el("expBtnPng").querySelector("strong").textContent = "PNG image · " + w + " × " + h;
+  };
+  el("chkExportObjects").onchange = el("expViewMode").onchange = refreshExport;
   const openExportStudio = () => {
     if (el("chkExportObjects")) el("chkExportObjects").checked = engine.settings.showStamps;
     if (el("expViewMode")) el("expViewMode").value = engine.viewMode || "dm";
-    if (el("exp3dPrompt")) el("exp3dPrompt").value = build3DVisualizationPrompt(engine);
+    refreshExport();
     el("exportModal")?.classList.remove("hidden");
   };
   el("btnExportPng").onclick = openExportStudio;
@@ -3466,15 +3060,15 @@ function initControls() {
     atelierAudio.playVoice("export");
   };
   if (el("expBtnHeightmap")) el("expBtnHeightmap").onclick = () => {
-    exportHeightmapPNG(engine);
+    exportHeightmapPNG(engine, exportOptions());
     atelierAudio.playSfx("chime", 250);
   };
   if (el("expBtnBlender")) el("expBtnBlender").onclick = () => {
-    exportBlenderScript(engine);
+    exportBlenderScript(engine, exportOptions());
     atelierAudio.playSfx("chime", 250);
   };
   if (el("expBtnObj")) el("expBtnObj").onclick = () => {
-    exportWavefrontOBJ(engine);
+    exportWavefrontOBJ(engine, exportOptions());
     atelierAudio.playSfx("chime", 250);
   };
   if (el("expBtnJson")) el("expBtnJson").onclick = () => el("btnSaveJson").click();
@@ -3499,49 +3093,31 @@ function initControls() {
     a.click();
   };
   el("btnLoadJson").onclick = () => el("fileLoadJson").click();
-  el("fileLoadJson").onchange = (e) => {
+  el("fileLoadJson").onchange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      engine.loadProjectJSON(String(reader.result));
+    e.target.value = "";
+    try {
+      const json = await file.text();
+      const project = JSON.parse(json);
+      if (!Array.isArray(project?.heightmap) || project.heightmap.length !== engine.gridW * engine.gridH
+        || !project.heightmap.every(Number.isFinite) || !["stamps", "labels", "splines"].every(key => Array.isArray(project[key]))) {
+        throw new Error("Invalid map data");
+      }
+      const newTab = wizard.needsTab();
+      if (el("startupModal").open) wizard.close();
+      if (newTab) window.__newProjectTab();
+      engine.loadProjectJSON(json);
+      setTool("select");
       syncUiFromEngine();
       engine.fitToViewport();
       updateHud();
-    };
-    reader.readAsText(file);
+    } catch {
+      const message = "Could not open this file. Choose an Aethelgard .fmap.json project.";
+      if (el("startupModal").open) el("wizardError").textContent = message;
+      else showHudToast(message);
+    }
   };
-
-  // AI Hook (Right Panel synced with Step 01 AI Core)
-  el("lmEndpointPreset").onchange = (e) => {
-    el("lmBaseUrl").value = e.target.value;
-    if (el("wizLmEndpoint")) el("wizLmEndpoint").value = e.target.value;
-    if (el("wizLmPreset")) el("wizLmPreset").value = e.target.value;
-    aiClient.baseUrl = e.target.value;
-  };
-  el("btnTestLm").onclick = async () => {
-    el("aiStatusPill").textContent = "Testing...";
-    const res = await aiClient.testConnection(el("lmBaseUrl").value);
-    populateLmModelsUI(res.ok, res.models, AICartographerClient.pickBestModel(res.models));
-    renderTxLog();
-  };
-  el("lmModelSelect").onchange = (e) => {
-    aiClient.model = e.target.value;
-    if (el("wizLmModel")) el("wizLmModel").value = e.target.value;
-    updateAiMonitor({ status: "IDLE", step: 0, totalSteps: 5, stage: `Model selected: ${aiClient.model || "Seeded Engine"}`, model: aiClient.model || "Seeded Engine" });
-  };
-  if (el("aiChaosSide")) {
-    el("aiChaosSide").oninput = (e) => {
-      aiClient.params.chaosLevel = parseFloat(e.target.value);
-      syncAiParamInputs();
-    };
-  }
-  if (el("aiTempSide")) {
-    el("aiTempSide").oninput = (e) => {
-      aiClient.params.temperature = parseFloat(e.target.value);
-      syncAiParamInputs();
-    };
-  }
 
   document.querySelectorAll("[data-ai-preset]").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -3554,11 +3130,17 @@ function initControls() {
     btn.disabled = true;
     btn.textContent = "⏳ Charting Realm...";
     try {
-      await runAiGenerationWithMonitor(el("aiPromptInput").value);
+      const config = readProvider();
+      el("aiStatusPill").textContent = "Generating with " + config.model + "…";
+      const result = await runAiGenerationWithMonitor(config, el("aiPromptInput").value);
+      el("aiStatusPill").textContent = result.source === "provider" ? "World created." : "Provider unavailable. Created a local world instead.";
+      engine.fitToViewport();
       syncUiFromEngine();
+    } catch (error) {
+      el("aiStatusPill").textContent = error.message;
     } finally {
       btn.disabled = false;
-      btn.textContent = "✨ Craft Map via AI Cartographer";
+      btn.textContent = "✨ Generate world with AI";
     }
   };
 
@@ -3595,7 +3177,6 @@ function initControls() {
     };
   }
   if (el("btnCharlieGreet")) el("btnCharlieGreet").onclick = () => atelierAudio.playVoice("welcome");
-  if (el("btnWizCharlie")) el("btnWizCharlie").onclick = () => showWizCharlieTip(uiState.wizStep);
   if (el("btnWizCharlieClose")) el("btnWizCharlieClose").onclick = () => {
     el("wizCharlieBanner")?.classList.add("hidden");
     atelierAudio.stopVoice();
@@ -3671,7 +3252,7 @@ function initControls() {
       step: 9,
       voice: "tut_09",
       title: "9. Local AI Cartographer & Chaos",
-      desc: "Open the AI Hook tab or New Folio console to summon entire worlds from LM Studio with Chaos Injection and live tok/s telemetry!",
+      desc: "Choose AI to generate a world from a description. A local server, OpenAI or a compatible service can help. Generate works offline.",
       targetSelector: '[data-right-tab="ai"]',
       action: () => document.querySelector('[data-right-tab="ai"]')?.click(),
     },
@@ -3730,7 +3311,7 @@ function initControls() {
     el("charlieTutorialCard").classList.toggle("hidden", !uiState.tutorialActive);
     syncAudioUi();
     if (uiState.tutorialActive) {
-      el("startupModal").classList.add("hidden");
+      if (el("startupModal").open) wizard.close();
       renderTutorialStep(startStep, true);
     } else {
       clearTutHighlight();
@@ -3777,98 +3358,38 @@ function initControls() {
   syncAudioUi();
 }
 
-function populateLmModelsUI(ok, models = [], selectedModel = "") {
-  const selects = [el("lmModelSelect"), el("wizLmModel")].filter(Boolean);
-  for (const sel of selects) sel.innerHTML = "";
-
-  if (ok && models.length) {
-    el("aiStatusPill").textContent = "🟢 Connected";
-    el("aiStatusPill").style.color = "var(--ok)";
-    if (el("wizLmStatus")) {
-      el("wizLmStatus").textContent = `🟢 ${models.length} Model(s)`;
-      el("wizLmStatus").classList.add("ok");
-    }
-    if (el("lcarsAiBadge")) el("lcarsAiBadge").textContent = `AI: LIVE (${models.length})`;
-
-    const chosen = selectedModel && models.includes(selectedModel) ? selectedModel : models[0];
-    for (const sel of selects) {
-      for (const m of models) {
-        const opt = document.createElement("option");
-        opt.value = m;
-        opt.textContent = m === chosen ? `★ ${m} (Recommended)` : m;
-        sel.appendChild(opt);
-      }
-      sel.value = chosen;
-    }
-    aiClient.model = chosen;
-    if (el("wizLmDetail")) {
-      el("wizLmDetail").textContent = `Connected to ${aiClient.baseUrl}. Auto-selected "${chosen}" — you may switch to any loaded model above.`;
-    }
-    updateAiMonitor({
-      status: "IDLE",
-      step: 0,
-      totalSteps: 5,
-      stage: `LM Studio connected (${models.length} models). Ready to chart.`,
-      model: chosen,
-    });
-  } else {
-    el("aiStatusPill").textContent = "🟡 Local Engine";
-    el("aiStatusPill").style.color = "var(--brass)";
-    if (el("wizLmStatus")) {
-      el("wizLmStatus").textContent = "🟡 Offline (Local Engine)";
-      el("wizLmStatus").classList.remove("ok");
-    }
-    if (el("lcarsAiBadge")) el("lcarsAiBadge").textContent = "AI: LOCAL ENGINE";
-    for (const sel of selects) {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "(LM Studio offline — Local Seeded Engine active)";
-      sel.appendChild(opt);
-    }
-    aiClient.model = "";
-    updateAiMonitor({
-      status: "IDLE",
-      step: 0,
-      totalSteps: 5,
-      stage: "LM Studio offline — Local Seeded Gazetteer Engine ready.",
-      model: "Seeded Engine",
-    });
-  }
-}
-
 function renderTxLog() {
   const box = el("aiTxLog");
-  if (!aiClient.transactions.length) {
-    box.innerHTML = `<div class="tx-item" style="color:var(--muted);">Log cleared.</div>`;
-    return;
+  box.replaceChildren();
+  if (!aiClient.transactions.length) box.textContent = "No recent requests.";
+  for (const tx of aiClient.transactions) {
+    const row = document.createElement("div");
+    row.className = "tx-item";
+    row.textContent = tx.timestamp + " · " + tx.status + " · " + tx.detail;
+    box.append(row);
   }
-  box.innerHTML = aiClient.transactions
-    .map((tx) => {
-      const cls = tx.status === "OK" ? "tx-ok" : tx.status === "FALLBACK" ? "tx-fallback" : "tx-err";
-      return `<div class="tx-item"><strong class="${cls}">[${tx.timestamp} ${tx.status}]</strong> ${tx.action} (${tx.durationSec}s)<br/><span style="color:var(--muted);">${tx.detail}</span></div>`;
-    })
-    .join("");
 }
 
 function showBlueprintCard(source, bp) {
   const box = el("aiLoreBox");
-  const modeTag = source === "lm_studio" ? "🟢 LM Studio Live" : "🟡 Local Rule Engine (LM Studio Offline)";
-  const cities = (bp.settlements || []).map((s) => s.name).filter(Boolean).slice(0, 4).join(", ");
-  box.innerHTML = `
-    <div style="font-style:normal;font-weight:700;color:var(--brass);margin-bottom:4px;">${modeTag}</div>
-    <div style="font-style:normal;font-size:11px;margin-bottom:4px;">
-      <strong>Era:</strong> ${(bp.culture || "mixed").toUpperCase()} •
-      <strong>Style:</strong> ${bp.theme || "sovereign_atlas"} •
-      <strong>Sea:</strong> ${bp.oceanLabel || "-"}
-    </div>
-    ${cities ? `<div style="font-style:normal;font-size:11px;margin-bottom:4px;"><strong>Cities:</strong> ${cities}</div>` : ""}
-    <div>${bp.lore || ""}</div>
-  `;
+  const cities = (bp.settlements || []).map(s => s.name).filter(Boolean).slice(0, 4);
+  box.textContent = [source === "provider" ? "AI world" : "Local fallback", bp.oceanLabel, cities.join(", "), bp.lore].filter(Boolean).join(" · ");
   box.classList.remove("hidden");
 }
 
 function syncUiFromEngine() {
   el("themeSelect").value = engine.themeId;
+  for (const layer of ["Frame", "Compass", "Scale", "Rhumb", "Legend", "Stamps", "Labels", "Splines", "Ripples"]) {
+    el("lyr" + layer).checked = !!engine.settings["show" + (layer === "Scale" ? "ScaleBar" : layer === "Rhumb" ? "RhumbLines" : layer)];
+  }
+  for (const mode of ["city", "village", "dungeon", "interior", "camp"]) {
+    if (engine[mode + "Plan"]) el(mode + "PlanSelect").value = engine[mode + "Plan"];
+  }
+  window.__syncDisplay?.();
+  if (engine.settings.weatherType !== "none" || engine.hasActiveLightStamps()) window.__ensureAnimLoop?.();
+  el("rngGlobalScale").value = engine.globalObjectScale;
+  el("valGlobalScale").textContent = Math.round(engine.globalObjectScale*100) + "%";
+  renderVisualCategoryRibbon();
   el("inpMapTitle").value = engine.mapTitle;
   el("inpMapSubtitle").value = engine.mapSubtitle;
   el("wgArchetype").value = engine.archetype;
@@ -3877,7 +3398,13 @@ function syncUiFromEngine() {
   el("wgSeed").value = String(engine.seed);
   el("wgSeaLevel").value = String(engine.seaLevel);
   el("valSeaLevel").textContent = engine.seaLevel.toFixed(2);
-  if (el("dungeonWallStyleSelect") && el("dungeonWallStyleSelect").value !== "auto") el("dungeonWallStyleSelect").value = engine.dungeonWallStyle || "dark_vtt";
+  if (engine.studioMode === "dungeon") {
+    el("dungeonWallStyleSelect").value = engine.dungeonWallStyle;
+    for (const [suffix, value] of [["Rooms",engine.dungeonRoomCount], ["Public",engine.dungeonPublicSpaces]]) {
+      el("rngDungeon"+suffix).value = value;
+      el("valDungeon"+suffix).textContent = value;
+    }
+  }
   if (el("lyrLegend")) el("lyrLegend").checked = Boolean(engine.settings.showLegend);
   if (el("lyrRhumb")) el("lyrRhumb").checked = Boolean(engine.settings.showRhumbLines);
   if (el("gridSelect")) el("gridSelect").value = engine.settings.showGrid || "none";
@@ -3928,14 +3455,16 @@ function applyStudioModeContext(mode) {
 }
 
 // ============================================================================
-// Boot Studio on Clean Blank Slate with Illuminated LCARS Startup Console
+// Initialize the offline editor and map wizard
 // ============================================================================
 
 initTabs();
 initStampBrowser();
 initBiomeSwatches();
 initInspectorBindings();
-initStartupWizard();
+const readProvider = initProvider(aiClient);
+const wizard = initWizard({engine, client:aiClient, readProvider, commit:commitDraft});
+initSampling();
 initControls();
 setTool(uiState.tool);
 
@@ -3956,10 +3485,6 @@ if (el("appVersionBadge")) {
   el("appVersionBadge").textContent = APP_VERSION_LABEL;
   el("appVersionBadge").title = `Aethelgard Cartography Studio ${APP_VERSION_LABEL} (${APP_RELEASE_NAME})`;
 }
-if (el("lcarsVersionFooter")) {
-  el("lcarsVersionFooter").textContent = `${APP_VERSION_LABEL} • LOCAL-FIRST • ${STAMP_CATALOG.length} UNIQUE PAINTED OBJECTS`;
-}
-
 // P0-2: Incremental sprite-ready handler — updates ONLY arriving thumbnails + renders map once per frame!
 onPaintedSpritesReady((keys) => {
   const arrived = Array.isArray(keys) ? keys : [keys];
@@ -4005,7 +3530,7 @@ function showHudToast(msg) {
   const sel = el("themeSelect");
   if (!btn || !pop || !sel) return;
 
-  const rgbCss = (arr, fb) => (Array.isArray(arr) ? `rgb(${arr[0]},${arr[1]},${arr[2]})` : (fb || "#333"));
+
   const renderSwatches = () => {
     pop.innerHTML = "";
     const curId = sel.value || engine.themeId;
@@ -4017,15 +3542,16 @@ function showHudToast(msg) {
       card.className = "palette-card";
       card.setAttribute("role", "radio");
       card.setAttribute("aria-checked", opt.value === curId ? "true" : "false");
-      card.innerHTML = `
-        <div class="chips">
-          <i style="background:${rgbCss(t.seaDeep, "#204060")}"></i>
-          <i style="background:${rgbCss(t.seaShallow, "#6090b0")}"></i>
-          <i style="background:${rgbCss(t.parchmentBase, "#e8dcc4")}"></i>
-          <i style="background:${t.accent || t.ink || "#c89d42"}"></i>
-        </div>
-        <span>${opt.textContent}</span>
-      `;
+      const colors = document.createElement("div");
+      colors.className = "chips";
+      for (const color of swatchColors(t)) {
+        const chip = document.createElement("i");
+        chip.style.background = color;
+        colors.append(chip);
+      }
+      const caption = document.createElement("span");
+      caption.textContent = opt.textContent;
+      card.append(colors, caption);
       card.onclick = () => {
         sel.value = opt.value;
         sel.dispatchEvent(new Event("change", { bubbles: true }));
@@ -4046,7 +3572,7 @@ function showHudToast(msg) {
       renderSwatches();
       const r = btn.getBoundingClientRect();
       pop.style.top = `${Math.round(r.bottom + 8)}px`;
-      pop.style.right = `${Math.max(12, Math.round(window.innerWidth - r.right))}px`;
+      pop.style.right = `${Math.max(12, Math.min(window.innerWidth - Math.min(640,window.innerWidth * .92) - 12, Math.round(window.innerWidth - r.right)))}px`;
       pop.classList.remove("hidden");
       btn.setAttribute("aria-expanded", "true");
     } else {
@@ -4226,7 +3752,17 @@ function showHudToast(msg) {
       btn.setAttribute("aria-selected", t.id === activeTabId ? "true" : "false");
       btn.tabIndex = t.id === activeTabId ? 0 : -1;
       const icon = MODE_ICONS[t.mode] || "🗺";
-      btn.innerHTML = `<span class="folio-tab-title">${icon} ${t.title}</span>${tabs.length > 1 ? `<button class="folio-tab-close" type="button" title="Close tab" aria-label="Close ${t.title}">×</button>` : ""}`;
+      const label = document.createElement("span");
+      label.className = "folio-tab-title";
+      label.textContent = icon + " " + t.title;
+      btn.append(label);
+      if (tabs.length > 1) {
+        const close = document.createElement("button");
+        close.className = "folio-tab-close";
+        close.setAttribute("aria-label", "Close " + t.title);
+        close.textContent = "×";
+        btn.append(close);
+      }
       btn.onclick = (e) => {
         if (e.target.closest(".folio-tab-close")) return;
         switchToTab(t.id);
@@ -4262,6 +3798,8 @@ function showHudToast(msg) {
     const newId = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
     tabs.push({ id: newId, title: initialTitle, mode: "world", json: null });
     activeTabId = newId;
+    engine.history = [];
+    engine.historyIndex = -1;
     renderTabs();
     return newId;
   };
@@ -4285,6 +3823,7 @@ function showHudToast(msg) {
     renderTabs();
   };
 
+  window.__newProjectTab = createNewTabAndSwitch;
   if (addTabBtn) {
     addTabBtn.onclick = () => {
       createNewTabAndSwitch("UNCHARTED REALM");
@@ -4300,7 +3839,8 @@ function showHudToast(msg) {
   const hasMeaningfulWork = () =>
     (engine.stamps && engine.stamps.length > 0) ||
     (engine.splines && engine.splines.length > 0) ||
-    (engine.labels && engine.labels.length > 1) ||
+    engine.historyIndex > 0 || engine.plots.length > 0 ||
+    (engine.labels && engine.labels.length > 0) ||
     engine.studioMode === "dungeon" ||
     engine.studioMode === "interior";
 
@@ -4483,24 +4023,3 @@ try {
   performance.mark("aethelgard:wizard_shown");
   requestAnimationFrame(() => { try { performance.mark("aethelgard:first_paint"); } catch {} });
 } catch {}
-
-// P0-7 & P0-9: Quiet, non-blocking parallel AI probe (NEVER shows "AI RUNNING / PROCESS 1 OF 2" on launch!)
-(async () => {
-  if (el("aiStatusPill")) el("aiStatusPill").textContent = "AI connecting…";
-  updateAiMonitor({ status: "IDLE", step: 0, totalSteps: 0, stage: "AI connecting… (Local engine ready)", model: "Local engine" });
-  const res = await aiClient.autoConnectBest();
-  if (res.ok) {
-    el("lmBaseUrl").value = res.endpoint;
-    if (el("lmEndpointPreset")) el("lmEndpointPreset").value = res.endpoint;
-    if (el("wizLmEndpoint")) el("wizLmEndpoint").value = res.endpoint;
-    if (el("wizLmPreset")) el("wizLmPreset").value = res.endpoint;
-  }
-  populateLmModelsUI(res.ok, res.models, res.model);
-  renderTxLog();
-  try {
-    performance.mark("aethelgard:probe_done");
-    const mWiz = performance.measure("startup:wizard", "aethelgard:module_start", "aethelgard:wizard_shown");
-    const mProbe = performance.measure("startup:probe", "aethelgard:module_start", "aethelgard:probe_done");
-    console.info(`[Aethelgard Startup] wizard=${Math.round(mWiz.duration)}ms · probe=${Math.round(mProbe.duration)}ms`);
-  } catch {}
-})();

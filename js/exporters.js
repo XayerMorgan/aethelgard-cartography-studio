@@ -5,6 +5,7 @@
    ============================================================================ */
 
 import { STAMP_BY_ID } from "./stamps.js";
+import { buildRelief, visibleObjects } from "./relief.js";
 
 function slugify(str) {
   return (str || "aethelgard_map").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "aethelgard_map";
@@ -21,48 +22,41 @@ function triggerDownload(blobOrUrl, filename) {
   a.click();
 }
 
-// 1. High-Res PNG Export (Optional: hide objects layer; supports DM Annotated vs. Player Handout per Blueprint DGN-07)
-export function exportHighResPNG(engine, { includeObjects = true, scale = 2, viewMode = null } = {}) {
+function renderImage(engine, includeObjects, scale, viewMode) {
   const prevObj = engine.settings.showStamps;
   const prevView = engine.viewMode;
-  engine.settings.showStamps = includeObjects;
-  if (viewMode && viewMode !== prevView) engine.setViewMode(viewMode);
-  const url = engine.exportPNG(scale);
-  engine.settings.showStamps = prevObj;
-  if (viewMode && viewMode !== prevView) engine.setViewMode(prevView);
-  else engine.render();
+  try {
+    engine.settings.showStamps = includeObjects;
+    if (viewMode && viewMode !== prevView) engine.setViewMode(viewMode);
+    return engine.exportPNG(scale);
+  } finally {
+    engine.settings.showStamps = prevObj;
+    if (prevView !== engine.viewMode) engine.setViewMode(prevView);
+  }
+}
+
+export function exportHighResPNG(engine, { includeObjects = true, scale = 2, viewMode = null } = {}) {
+  const url = renderImage(engine, includeObjects, scale, viewMode);
   const suffix = `${viewMode === "player" ? "_player" : ""}${includeObjects ? "" : "_no_objects"}`;
   triggerDownload(url, `${slugify(engine.mapTitle)}${suffix}.png`);
 }
 
 // 2. Universal VTT (.dd2vtt) — Native import for Foundry VTT, Roll20, Owlbear Rodeo, Arkenforge, Fantasy Grounds
 export function exportUniversalVTT(engine, { includeObjects = true, viewMode = null } = {}) {
-  const prevObj = engine.settings.showStamps;
-  const prevView = engine.viewMode;
-  engine.settings.showStamps = includeObjects;
-  if (viewMode && viewMode !== prevView) engine.setViewMode(viewMode);
-  const dataUrl = engine.exportPNG(1); // 1600x1000 crisp VTT resolution
-  engine.settings.showStamps = prevObj;
-  if (viewMode && viewMode !== prevView) engine.setViewMode(prevView);
-  else engine.render();
-
+  const dataUrl = renderImage(engine, includeObjects, 1, viewMode);
   const base64Image = dataUrl.split(",")[1] || "";
-  const ppg = 64; // 64px per 5ft square -> 25 x 15.625 grid
-  const cols = Number((engine.mapW / ppg).toFixed(2));
-  const rows = Number((engine.mapH / ppg).toFixed(2));
-
-  // Generate subtle warm lights for dungeon/city torches or settlements
+  const ppg = Number(engine.settings.gridSize) || 48;
+  const crop = engine.getCropRect() || {x:0,y:0,w:engine.mapW,h:engine.mapH};
+  const cols = Math.round(crop.w) / ppg;
+  const rows = Math.round(crop.h) / ppg;
   const lights = [];
-  if (engine.studioMode === "dungeon") {
-    for (const lb of engine.labels.slice(0, 10)) {
-      lights.push({
-        position: { x: Number((lb.x / ppg).toFixed(2)), y: Number((Math.max(40, lb.y - 60) / ppg).toFixed(2)) },
-        range: 4.5,
-        intensity: 1.2,
-        color: "ffffb86c",
-        shadows: true,
-      });
-    }
+  for (const st of visibleObjects(engine, includeObjects)) {
+    const light = STAMP_BY_ID[st.stampId].lightSource;
+    const x = st.x - crop.x, y = st.y - crop.y;
+    if (!light || x < 0 || x >= crop.w || y < 0 || y >= crop.h) continue;
+    const rgb = light.color.match(/\d+/g).slice(0,3).map(n => Number(n).toString(16).padStart(2,"0")).join("");
+    lights.push({position:{x:x/ppg,y:y/ppg}, range:light.radius/ppg,
+      intensity:light.intensity, color:"ff"+rgb, shadows:true});
   }
 
   const uvtt = {
@@ -87,7 +81,8 @@ export function exportUniversalVTT(engine, { includeObjects = true, viewMode = n
 }
 
 // 3. Grayscale Heightmap PNG (Unity Terrain, Unreal Engine Landscape, Blender Displacement, World Machine)
-export function exportHeightmapPNG(engine) {
+export function exportHeightmapPNG(engine, {includeObjects = engine.settings.showStamps} = {}) {
+  const heights = buildRelief(engine, includeObjects);
   const c = document.createElement("canvas");
   c.width = engine.gridW * 4;
   c.height = engine.gridH * 4;
@@ -96,8 +91,8 @@ export function exportHeightmapPNG(engine) {
   tmp.height = engine.gridH;
   const tctx = tmp.getContext("2d");
   const img = tctx.createImageData(engine.gridW, engine.gridH);
-  for (let i = 0; i < engine.heightmap.length; i++) {
-    const v = Math.max(0, Math.min(255, Math.round(engine.heightmap[i] * 255)));
+  for (let i = 0; i < heights.length; i++) {
+    const v = Math.max(0, Math.min(255, Math.round(heights[i] * 255)));
     img.data[i * 4] = v;
     img.data[i * 4 + 1] = v;
     img.data[i * 4 + 2] = v;
@@ -111,10 +106,11 @@ export function exportHeightmapPNG(engine) {
 }
 
 // 4. Wavefront 3D Mesh (.obj) — Opens directly in Blender, Maya, Unity, Unreal Engine, ZBrush
-export function exportWavefrontOBJ(engine) {
-  // Downsample heightfield to clean 80x50 quad mesh (4,000 vertices, instant export & crisp terrain)
-  const cols = 80;
-  const rows = 50;
+export function exportWavefrontOBJ(engine, {includeObjects = engine.settings.showStamps} = {}) {
+  const heights = buildRelief(engine, includeObjects);
+  // One vertex per source sample, including both edges.
+  const cols = engine.gridW;
+  const rows = engine.gridH;
   const width3d = 16.0;
   const depth3d = 10.0;
   const heightScale = 2.6;
@@ -126,9 +122,7 @@ export function exportWavefrontOBJ(engine) {
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const gx = Math.min(engine.gridW - 1, Math.floor((c / (cols - 1)) * (engine.gridW - 1)));
-      const gy = Math.min(engine.gridH - 1, Math.floor((r / (rows - 1)) * (engine.gridH - 1)));
-      const h = engine.heightmap[gy * engine.gridW + gx];
+      const h = heights[r * cols + c];
       const elev = Math.max(0, h - engine.seaLevel) * heightScale;
       const x = (c / (cols - 1) - 0.5) * width3d;
       const z = (r / (rows - 1) - 0.5) * depth3d;
@@ -156,16 +150,16 @@ export function exportWavefrontOBJ(engine) {
 
   // v3.9.1: Also extrude placed 2D stamps (trees, buildings, keeps, boxes/crates) as 3D OBJ geometry!
   let vCursor = cols * rows;
-  const stamps = (engine.stamps || []).filter((st) => engine.isStampVisible(st));
+  const stamps = visibleObjects(engine, includeObjects);
   if (stamps.length) {
     lines.push(`o ${slugify(engine.mapTitle)}_objects_3d`);
     const gs = engine.globalObjectScale || 1.0;
     for (const st of stamps) {
       const def = STAMP_BY_ID[st.stampId];
-      if (!def || def.dmOnly || def.category === "ornaments") continue;
+      if (!def || def.dmOnly || ["ornaments","mountains","hills"].includes(def.category)) continue;
       const u = Math.max(0, Math.min(1, st.x / engine.mapW));
       const v = Math.max(0, Math.min(1, st.y / engine.mapH));
-      const h = engine.sampleHeight(st.x, st.y);
+      const h = heights[Math.round(v * (engine.gridH-1)) * engine.gridW + Math.round(u * (engine.gridW-1))];
       const baseY = Math.max(0, h - engine.seaLevel) * heightScale;
       const cx = (u - 0.5) * width3d;
       const cz = (v - 0.5) * depth3d;
@@ -211,7 +205,8 @@ export function exportWavefrontOBJ(engine) {
 }
 
 // 5. Blender 3D Python Scene Script (.py) — Builds terrain/sea/lighting + placed landmark empties in Blender
-export function exportBlenderScript(engine) {
+export function exportBlenderScript(engine, {includeObjects = engine.settings.showStamps} = {}) {
+  const heights = buildRelief(engine, includeObjects);
   const cols = 64;
   const rows = 40;
   const sampled = [];
@@ -220,12 +215,12 @@ export function exportBlenderScript(engine) {
     for (let c = 0; c < cols; c++) {
       const gx = Math.min(engine.gridW - 1, Math.floor((c / (cols - 1)) * (engine.gridW - 1)));
       const gy = Math.min(engine.gridH - 1, Math.floor((r / (rows - 1)) * (engine.gridH - 1)));
-      row.push(Number(engine.heightmap[gy * engine.gridW + gx].toFixed(3)));
+      row.push(Number(heights[gy * engine.gridW + gx].toFixed(3)));
     }
     sampled.push(row);
   }
 
-  const markers = engine.stamps.slice(0, 60).map((st) => {
+  const markers = visibleObjects(engine, includeObjects).slice(0, 60).map((st) => {
     const def = STAMP_BY_ID[st.stampId];
     return {
       name: (def?.name || st.stampId).replace(/"/g, ""),
@@ -238,7 +233,7 @@ export function exportBlenderScript(engine) {
 
   const py = `"""
 Aethelgard Cartography Studio — Blender 3D Scene Builder
-Map: ${engine.mapTitle} (${engine.studioMode.toUpperCase()} MODE)
+Map: ${slugify(engine.mapTitle)} (${slugify(engine.studioMode)} mode)
 Usage: In Blender, open Scripting workspace -> Open this .py file -> Run Script.
 """
 import bpy
@@ -301,11 +296,12 @@ print("Aethelgard 3D Scene built successfully:", obj.name, len(MARKERS), "landma
 }
 
 // 6. Generate Rich 3D Visualization Prompt (for Blender Cycles / Unreal Engine 5 / Nano-Banana 3D Diorama)
-export function build3DVisualizationPrompt(engine) {
+export function build3DVisualizationPrompt(engine, {includeObjects = engine.settings.showStamps, viewMode = engine.viewMode} = {}) {
   const mode = engine.studioMode || "world";
-  const labels = engine.labels.map((l) => l.text).filter(Boolean).slice(0, 8);
+  const labels = engine.settings.showLabels ? engine.labels.filter(l => viewMode !== "player" || !l.dmOnly)
+    .map(l => viewMode === "player" && l.playerText ? l.playerText : l.text).filter(Boolean).slice(0, 8) : [];
   const stampCounts = {};
-  for (const st of engine.stamps) {
+  for (const st of visibleObjects(engine, includeObjects)) {
     const def = STAMP_BY_ID[st.stampId];
     if (!def) continue;
     const short = (def.name.split(": ")[1] || def.name).trim();
@@ -319,15 +315,18 @@ export function build3DVisualizationPrompt(engine) {
 
   const themeName = engine.theme?.name || engine.themeId;
 
-  if (mode === "dungeon") {
-    return `3D isometric tabletop diorama visualization in Blender Cycles / Unreal Engine 5 of "${engine.mapTitle}" — a torchlit subterranean fantasy dungeon delve (${themeName} palette). Carved flagstone chambers and connecting stone corridors with thick rough-hewn walls, flickering warm amber torchlight pools, atmospheric volumetric dust motes, and subtle 5ft floor flagstones. Key chambers: ${labels.join(", ") || "Entry Crypt, Guard Barracks, Arcane Sanctum"}. Featured 3D props: ${topFeatures || "Carved Stone Pillars, Descending Stairs, Glowing Arcane Ritual Altar"}. Cinematic 45-degree isometric camera, rich PBR stone and brass materials, dramatic chiaroscuro rim lighting, ultra-detailed miniature game-table aesthetic.`;
-  }
-
-  if (mode === "city") {
-    return `3D aerial tilt-shift fantasy city diorama in Blender Cycles / Unreal Engine 5 of "${engine.mapTitle}" — a walled medieval sovereign port city (${themeName} palette). Octagonal fortified stone curtain walls with crenelated bastion towers, radiating cobblestone avenues converging on a grand central citadel keep and market plaza, wooden harbor piers jutting into deep coastal waters with moored sailing ships. Key wards & establishments: ${labels.join(", ") || "Royal Citadel, Merchant Ward, Harbor Quay"}. Architectural elements: ${topFeatures || "Fortified Stone Keep, Noble Manors, Red-Tile Merchant Blocks, Market Pavilions"}. Golden hour raking sunlight, soft cast shadows, painterly PBR textures, museum-grade 3D tabletop visualization.`;
-  }
-
-  return `3D relief-map tabletop diorama in Blender Cycles / Unreal Engine 5 of "${engine.mapTitle}" — an illuminated fantasy world atlas (${themeName} palette). Sculpted 3D continental topography rising cleanly from mottled cerulean-to-turquoise ocean bathymetry with coastal surf ripples and an antique gilded brass compass rose. Key regions & seas: ${labels.join(", ") || "Sovereign Heartland, Great Sea"}. Sculpted 3D miniature landmarks: ${topFeatures || "Snow-Capped Alpine Peaks, Lush Emerald Forests, Grand Walled Citadels, Sailing Ships"}. Warm directional studio key light, subtle parchment-grain shader unification, handcrafted miniature relief-map aesthetic, 8K crisp detail.`;
+  const layout = {world:engine.archetype, camp:engine.campPlan, village:engine.villagePlan, interior:engine.interiorPlan,
+    city:engine.cityPlan, dungeon:engine.dungeonPlan}[mode];
+  const terrain = engine.heightmap.every(h => h === engine.heightmap[0]) && mode === "world"
+    ? (engine.heightmap[0] < engine.seaLevel ? "open water" : "level land") : layout?.replaceAll("_"," ");
+  return [
+    `Create an isometric tabletop miniature of “${engine.mapTitle}” in the ${themeName} palette.`,
+    terrain && `Follow the ${terrain} layout of this ${mode} map.`,
+    mode === "dungeon" && `Use ${engine.dungeonWallStyle.replaceAll("_"," ")} walls and torchlit chambers.`,
+    labels.length && "Keep the placement of " + labels.join(", ") + ".",
+    topFeatures && "Model these visible objects at scale • " + topFeatures + ".",
+    "Preserve the original proportions and routes. Use directional light, soft contact shadows and hand-painted materials."
+  ].filter(Boolean).join(" ");
 }
 
 // 7. Unity C# Terrain Importer Editor Script (.cs) — Imports Heightmap PNG + Draped Map Texture into a Unity Terrain!
@@ -336,7 +335,7 @@ export function exportUnityTerrainScript(engine, { elevationScale = 1.35 } = {})
   const maxHeight = Math.round(90 * (elevationScale || 1.35));
   const cs = `// Auto-generated by Aethelgard Cartography Studio v3.9.0
 // Place in Assets/Editor/AethelgardTerrainImporter.cs in Unity,
-// then click: Tools -> Aethelgard -> Build 3D Terrain ("${engine.mapTitle}")
+// then click: Tools -> Aethelgard -> Build 3D Terrain ("${slug}")
 using UnityEngine;
 using UnityEditor;
 using System.IO;

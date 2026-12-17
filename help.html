@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cartographer's Field Guide — Aethelgard Cartography Studio</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-0: #11100e;
@@ -118,26 +115,27 @@
       justify-content: space-between;
     }
   </style>
+  <link rel="stylesheet" href="./assets/studio.css" />
 </head>
 <body>
   <div class="wrap">
     <header>
       <div>
-        <h1>CARTOGRAPHER'S FIELD GUIDE</h1>
+        <h1>CARTOGRAPHER'S FIELD GUIDE <span style="font-size:13px; padding:2px 8px; border:1px solid var(--brass); border-radius:999px; vertical-align:middle; margin-left:6px;">v3.17.0</span></h1>
         <div style="color:var(--muted);font-size:13px;">Aethelgard Cartography Studio — Local-First Fantasy Atlas Workbench (MIT License)</div>
       </div>
       <a class="back-btn" href="./index.html">◂ Return to Studio</a>
     </header>
 
     <div class="card">
-      <h2>1. Stepped Startup Console (Astrolabe Sequence)</h2>
-      <p>Click <strong>✦ New Folio</strong> anytime to launch the 4-step initiation console:</p>
-      <ul>
-        <li><strong>Step 01 • Origin:</strong> Start on a <em>Blank Open Sea</em>, <em>Blank Parchment Land</em>, a fresh <em>Procedural / AI Realm</em>, or the <em>Sample Showcase Atlas</em>. Use <strong>⚡ Instant Blank Slate</strong> on the left rail for a 1-click empty canvas.</li>
-        <li><strong>Step 02 • Style &amp; Topography:</strong> Pick from 5 original illuminated styles (<em>Sovereign Painted Atlas, World of Wonder Atlas, Chronicler's Ink &amp; Vellum, Draftsman's Architectural Ink, Obsidian Folio</em>), 9 naming cultures, and 6 landmass archetypes (including <em>World of Wonder Twin Continents &amp; Maelstrom</em>).</li>
-        <li><strong>Step 03 • Fantasy Name Forge:</strong> Roll unique syllable-synthesized names across 9 cultures before charting. Click <strong>🎲 Roll Fresh Gazetteer</strong> for a brand-new set or click any individual Sea, Realm, Peak, Wood, or Settlement chip to reroll just that name.</li>
-        <li><strong>Step 04 • Engage:</strong> Review your parameters and enter the drafting table.</li>
-      </ul>
+      <h2>1. Start a map</h2>
+      <p>Choose <strong>New map</strong> to begin. You can work offline from the first sketch through export. Choose <strong>Open project</strong> to return to a saved <code>.fmap.json</code> file.</p>
+      <ol>
+        <li><strong>Map type.</strong> Choose a world atlas, city, village, dungeon, interior or wilderness scene. For a clean canvas, choose blank land to carve water or blank sea to raise islands.</li>
+        <li><strong>Design.</strong> Change the layout, use the swatches to try different palettes or adjust the dungeon atmosphere. Choose <strong>New layout</strong> for another variation. <strong>Create map</strong> opens the preview in the editor.</li>
+        <li><strong>Names.</strong> Choose <strong>Continue</strong> to edit the title and place names first. The circular arrow changes one name. Changing the naming style replaces the full set. The frame displays the title.</li>
+      </ol>
+      <p>Use <strong>Save</strong> for an editable project. Export a PNG when you want to share a finished map.</p>
     </div>
 
     <div class="grid">
@@ -147,35 +145,34 @@
           <li><strong>Inline Text Editing:</strong> Double-click any map label (or click with <kbd>T</kbd>) to open the floating calligraphic editor. Press <kbd>Enter</kbd> to save or <kbd>Esc</kbd> to cancel.</li>
           <li><strong>Live Inspector:</strong> Choose <strong>Select (<kbd>V</kbd>)</strong> and click any <em>Label, Stamp, River/Road/Border, or Title Cartouche</em> to edit text, arch curvature, font size, scale, rotation, opacity, flip, duplicate, or delete.</li>
           <li><strong>Full Undo / Redo:</strong> <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> restores terrain sculpting, painted marsh/biome washes, stamps, splines, labels, title, and style theme (up to 30 steps).</li>
-          <li><strong>Clear &amp; Start Over:</strong> Click <strong>⟳ Clear &amp; Start Over</strong> in the top bar for an instant blank slate (undoable with <kbd>Ctrl+Z</kbd>).</li>
+          <li><strong>Clear &amp; Start Over:</strong> Click <strong>Clear</strong> in the top bar for an instant blank slate (undoable with <kbd>Ctrl+Z</kbd>).</li>
         </ul>
       </div>
 
       <div class="card">
-        <h2>3. Local-First AI Cartographer &amp; Live Monitor</h2>
+        <h2>3. Add AI if you like</h2>
+        <p>Open <strong>Create with AI</strong> on the Names page or use the editor’s <strong>AI</strong> tab. No connection is tested at startup.</p>
         <ul>
-          <li><strong>Step 01 AI Core Setup:</strong> At startup, the expanded 5-step LCARS Command Deck automatically probes LAN LM Studio (<code>192.168.4.152:1234/v1</code>) and Localhost (<code>127.0.0.1:1234/v1</code>), auto-picks the highest-ranked model, and lets you switch models or test connections right up front.</li>
-          <li><strong>Persistent On-Screen AI Telemetry Monitor:</strong> Docked along the bottom of the screen at all times — displays live <strong>Process X of Y</strong>, current stage, animated progress bar, real-time streaming <strong>tokens/sec (tok/s)</strong>, token count, elapsed seconds, and active model name.</li>
-          <li><strong>6 Original Style Models:</strong> Includes <em>Sovereign Painted Atlas</em>, <em>World of Wonder</em> (painted continents + dark coast halo + central Maelstrom), <em>Iron Crown</em> (high-contrast near-black sea &amp; pale gold land), <em>Chronicler's Ink &amp; Vellum</em>, <em>Draftsman's Architectural Ink</em>, and <em>Obsidian Folio</em>.</li>
-          <li><strong>Exports:</strong> Click <strong>📋 Copy</strong> to copy a clean <code>3200×2000</code> PNG to your clipboard, <strong>🖼 Export PNG</strong> to download, or <strong>💾 Save / 📂 Load</strong> for <code>.fmap.json</code> projects.</li>
+          <li>For LM Studio, load a chat model and start the local server. For OpenAI, enter your API key. For another compatible service, enter its API base URL and any required key.</li>
+          <li>Choose <strong>Find models</strong> or type a chat model ID. The server must support Chat Completions.</li>
+          <li><strong>Suggest names</strong> replaces names in the preview. <strong>Redesign world</strong> also changes world geography. Review the result before choosing <strong>Create map</strong>.</li>
         </ul>
+        <p>Generation sends prompts to the provider you choose and may incur charges. The studio keeps the key in memory for this session. Use <strong>Clear connection</strong> to remove it.</p>
       </div>
     </div>
 
     <div class="card" id="ai-params">
-      <h2>4. AI Model Parameters &amp; Chaos Injection Reference</h2>
-      <p style="margin-top:0;color:var(--muted);">
-        Local LLMs often produce repetitive names or layouts when called repeatedly with default settings. Use the <strong>Chaos Injection</strong> slider and sampling parameters in <strong>Step 01 (AI Core)</strong> or the right-side <strong>AI Hook</strong> tab to control variety vs. precision:
-      </p>
+      <h2>4. Advanced AI settings</h2>
+      <p>Use <strong>Creative variation</strong> to vary world prompts. The additional sampling controls are for local servers.</p>
       <table>
         <thead>
           <tr><th>Parameter</th><th>Range</th><th>What It Does &amp; When to Tweak It</th></tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>Chaos Injection</strong></td>
+            <td><strong>Creative variation</strong></td>
             <td><code>0% – 100%</code></td>
-            <td>Injects a fresh cryptographic random seed, dynamic geographic twists (e.g., drowned calderas, obsidian spires, twin straits), historical era motifs, phonetic cadence guidance, and a rolling <strong>28-name Anti-Repeat Banlist</strong> so the same model never repeats past realm/city names. Raise to <code>80–100%</code> for maximum surprise.</td>
+            <td>Adds setting, geography and naming cues to the world prompt. Try a lower setting for a more specific brief.</td>
           </tr>
           <tr>
             <td><strong>Temperature</strong></td>

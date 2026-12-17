@@ -43,9 +43,9 @@ export const MAP_THEMES = {
     name: "Chronicler's Ink & Vellum",
     parchmentBase: [241, 226, 196],
     landHigh: [222, 202, 166],
-    seaDeep: [218, 204, 176],
-    seaMid: [226, 214, 188],
-    seaShallow: [234, 224, 198],
+    seaDeep: [168, 153, 122],
+    seaMid: [191, 175, 142],
+    seaShallow: [215, 202, 173],
     ink: "#2B1D12",
     inkMuted: "rgba(43,29,18,0.42)",
     coastInk: "rgba(43,29,18,0.92)",
@@ -71,9 +71,9 @@ export const MAP_THEMES = {
     name: "Draftsman's Architectural Ink",
     parchmentBase: [244, 239, 227],
     landHigh: [230, 224, 210],
-    seaDeep: [195, 201, 204],
-    seaMid: [212, 217, 219],
-    seaShallow: [229, 232, 233],
+    seaDeep: [163, 178, 186],
+    seaMid: [184, 197, 202],
+    seaShallow: [214, 221, 222],
     ink: "#1E1D1B",
     inkMuted: "rgba(30,29,27,0.40)",
     coastInk: "rgba(24,23,21,0.94)",
@@ -153,8 +153,8 @@ export const MAP_THEMES = {
   obsidian_folio: {
     id: "obsidian_folio",
     name: "Obsidian Folio / Nightfall",
-    parchmentBase: [38, 34, 31],
-    landHigh: [56, 49, 43],
+    parchmentBase: [64, 55, 47],
+    landHigh: [94, 80, 66],
     seaDeep: [16, 22, 30],
     seaMid: [22, 31, 42],
     seaShallow: [32, 45, 58],
@@ -588,8 +588,8 @@ export const MAP_THEMES = {
   celestial_blueprint: {
     id: "celestial_blueprint",
     name: "Astral Indigo Blueprint (Prussian Paper & Ivory Ink)",
-    parchmentBase: [28, 54, 96],
-    landHigh: [42, 76, 128],
+    parchmentBase: [44, 79, 127],
+    landHigh: [65, 107, 154],
     seaDeep: [16, 34, 66],
     seaMid: [22, 46, 86],
     seaShallow: [36, 68, 116],
@@ -648,9 +648,9 @@ export const MAP_THEMES = {
     name: "16th-Century Woodcut Engraving (Pure Rag Paper & Charcoal Ink)",
     parchmentBase: [238, 232, 218],
     landHigh: [222, 215, 198],
-    seaDeep: [196, 190, 176],
-    seaMid: [208, 202, 188],
-    seaShallow: [224, 218, 204],
+    seaDeep: [157, 153, 142],
+    seaMid: [184, 179, 165],
+    seaShallow: [207, 202, 188],
     ink: "#161412",
     inkMuted: "rgba(22,20,18,0.48)",
     coastInk: "rgba(22,20,18,0.96)",
@@ -817,13 +817,7 @@ export class CartographyEngine {
     this.splines = []; // { id, type: 'river'|'road'|'border'|'sealane'|'wall_stone'|'wall_palisade'|'fence_hedge'|'avenue_buildings', points: [{x,y}], width, closed? }
     this.labels = [];  // { id, text, x, y, style: 'kingdom'|'ocean'|'region'|'city', size, curve, rotation }
     this.plots = [];   // { id, kind: 'forest'|'market'|'farm'|'town'|'lake', points: [{x,y}], seed, density, stampIds: [] }
-    this.groups = [
-      { id: "buildings", name: "Buildings & Keeps", visible: true, locked: false },
-      { id: "nature", name: "Trees & Nature", visible: true, locked: false },
-      { id: "walls", name: "Walls, Roads & Rivers", visible: true, locked: false },
-      { id: "props", name: "Props & Landmarks", visible: true, locked: false },
-      { id: "dm_markers", name: "DM Markers (DM-Only)", visible: true, locked: false },
-    ];
+    this.groups = this.defaultGroups();
     this.activeGroupId = null;
     this.addNewToActiveGroup = false;
     this.activePlot = null;
@@ -946,7 +940,7 @@ export class CartographyEngine {
   }
 
   setTheme(themeId) {
-    if (!MAP_THEMES[themeId]) return;
+    if (!Object.hasOwn(MAP_THEMES, themeId)) return;
     this.themeId = themeId;
     clearStampCache();
     this.dirtyParchment = true;
@@ -1052,9 +1046,44 @@ export class CartographyEngine {
   // 2A. Blank Parchment Slate (Start From Scratch: Open Sea or Pure Land)
   // ==========================================================================
 
+  defaultGroups() {
+    return [
+      { id: "buildings", name: "Buildings & Keeps", visible: true, locked: false },
+      { id: "nature", name: "Trees & Nature", visible: true, locked: false },
+      { id: "walls", name: "Walls, Roads & Rivers", visible: true, locked: false },
+      { id: "props", name: "Props & Landmarks", visible: true, locked: false },
+      { id: "dm_markers", name: "DM Markers (DM-Only)", visible: true, locked: false },
+    ];
+  }
+
+  resetDrawing({generate = false} = {}) {
+    if (generate && this.settings.blankCanvas) {
+      Object.assign(this.settings, {showFrame:true, showCompass:true, showScaleBar:true});
+    }
+    this.settings.blankCanvas = false;
+    this.layerRevision = (this.layerRevision || 0) + 1;
+    this.activeSpline = this.activeTerrainPoly = this.activePlot = this.lastPlotId = null;
+    this.selectedEntity = null;
+    this.plots = [];
+    this.dungeonMeta = null;
+    this.dungeonFeatures = [];
+    this.laserTrail = [];
+    this.dirtyParchment = true;
+  }
+
   createBlankSlate({ mode = "sea", title = "UNCHARTED REALM", subtitle = "Blank Cartographer's Folio" } = {}) {
+    this.resetDrawing();
+    this.groups = this.defaultGroups();
+    this.activeGroupId = null;
+    this.addNewToActiveGroup = false;
+    this.weatherParticles = [];
+    Object.assign(this.settings, {blankCanvas:true, weatherType:"none", showLabels:true, showStamps:true,
+      showSplines:true, gridLabels:"none", gridAxisRulers:false, waterTint:"", sunlightTint:"",
+      shadowTint:"", envBrightness:1, envContrast:1, envSaturation:1, timeOfDay:"noon", timeHour:12});
     this.studioMode = "world";
     this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
+    Object.assign(this.settings, {showGrid:"none", showFrame:false, showCompass:false,
+      showLegend:false, showScaleBar:false, showRhumbLines:false, cropPreset:"none"});
     const fillVal = mode === "land" ? this.seaLevel + 0.14 : Math.max(0.05, this.seaLevel - 0.24);
     this.heightmap.fill(fillVal);
     this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
@@ -1074,6 +1103,7 @@ export class CartographyEngine {
   // ==========================================================================
 
   generateWorld({ seed = this.seed, archetype = this.archetype, culture = this.culture, seaLevel = this.seaLevel, autoPopulate = true, customGazetteer = null } = {}) {
+    this.resetDrawing({generate:true});
     this.studioMode = "world";
     this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
     this.settings.showGrid = "none";
@@ -1900,6 +1930,7 @@ export class CartographyEngine {
   //        island_fortress | crossroads_burg | cliff_acropolis
   // ==========================================================================
   generateCity({ seed = cryptoSeed(), culture = "medieval", customCityBatch = null, autoPopulate = true, plan = "random" } = {}) {
+    this.resetDrawing({generate:true});
     this.studioMode = "city";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "medieval";
@@ -2928,6 +2959,7 @@ export class CartographyEngine {
   // Guaranteed >=2 Loops, >=2 Entrances, DM/Player Mode, & Miniature 5ft Prop Scaling!
   // ==========================================================================
   generateDungeon({ seed = cryptoSeed(), culture = "gothic", customDungeonBatch = null, autoPopulate = true, wallStyle = null, plan = "random", roomCount = null, publicSpaces = null } = {}) {
+    this.resetDrawing({generate:true});
     this.studioMode = "dungeon";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "gothic";
@@ -3010,11 +3042,11 @@ export class CartographyEngine {
       this.dungeonWallStyle = wallStyle;
     } else if (PLAN_DEFAULT_STYLE[activePlan]) {
       this.dungeonWallStyle = PLAN_DEFAULT_STYLE[activePlan];
-    } else if (!this.dungeonWallStyle) {
+    } else if (wallStyle === "auto" || !this.dungeonWallStyle) {
       this.dungeonWallStyle = "dark_vtt";
     }
     const style = this.dungeonWallStyle || "dark_vtt";
-    this.settings.showGrid = style === "dyson_crosshatch" ? "none" : "square";
+    this.settings.showGrid = ["dyson_crosshatch","crimson_blueprint","parchment_ink"].includes(style) ? "none" : "square";
 
     const dungBatch = customDungeonBatch && customDungeonBatch.mode === "dungeon"
       ? customDungeonBatch
@@ -3375,7 +3407,7 @@ export class CartographyEngine {
       addRoom(1088, 368, 320, 256, "circle", "storm_crucible");
     } else {
       // xandered_crypt: asymmetric crypt chambers + circular ossuary rotunda
-      const target = Math.min(12, targetRooms);
+      const target = Math.min(targetRooms > 24 ? 6 : 12, targetRooms);
       for (let tries = 0; tries < 260 && rooms.length < target; tries++) {
         const rw = rng.int(4, 8) * 32;
         const rh = rng.int(4, 6) * 32;
@@ -3412,13 +3444,13 @@ export class CartographyEngine {
 
     // Expand up to targetRooms (supports up to 36-room Mega-Dungeons with adaptive compact packing!)
     const pad = targetRooms > 24 ? 14 : targetRooms > 16 ? 20 : 30;
-    const maxWCells = targetRooms > 24 ? 4 : targetRooms > 16 ? 5 : 6;
-    const maxHCells = targetRooms > 24 ? 4 : targetRooms > 16 ? 4 : 5;
+    const maxWCells = targetRooms > 30 ? 3 : targetRooms > 24 ? 4 : targetRooms > 16 ? 5 : 6;
+    const maxHCells = targetRooms > 30 ? 3 : targetRooms > 24 ? 4 : targetRooms > 16 ? 4 : 5;
     for (let tries = 0; tries < 950 && rooms.length < targetRooms; tries++) {
       const rw = rng.int(3, maxWCells) * 32;
       const rh = rng.int(3, maxHCells) * 32;
-      const rx = rng.int(2, Math.floor((this.mapW - rw) / 32) - 2) * 32;
-      const ry = rng.int(3, Math.floor((this.mapH - rh) / 32) - 2) * 32;
+      const rx = rng.int(3, Math.floor((this.mapW - rw - 96) / 32)) * 32;
+      const ry = rng.int(4, Math.floor((this.mapH - rh - 96) / 32)) * 32;
       const shp = isCavernPlan
         ? "cavern"
         : isOrbitalPlan
@@ -3426,6 +3458,37 @@ export class CartographyEngine {
           : rng.pick(["rect", "rect", "octagon", "circle"]);
       if (!overlaps(rx, ry, rw, rh, pad)) {
         addRoom(rx, ry, rw, rh, shp, "chamber");
+      }
+    }
+
+    // Fit compact side chambers in the remaining gaps. Check the final
+    // snapped coordinates, including the space reserved for the border.
+    for (const [w,h] of [[96,96],[96,64],[64,96],[64,64]]) {
+      for (let y = 128; rooms.length < targetRooms && y + h <= this.mapH - 96; y += 32) {
+        for (let x = 96; rooms.length < targetRooms && x + w <= this.mapW - 96; x += 32) {
+          if (!overlaps(x, y, w, h, 12)) addRoom(x, y, w, h, isCavernPlan ? "cavern" : "rect", "chamber");
+        }
+      }
+    }
+
+    // A tightly packed template can exhaust even the side niches. Partition
+    // the longest remaining chamber with a one-square gap before routing.
+    while (rooms.length < targetRooms) {
+      const candidates = rooms.filter(r => Math.max(r.w, r.h) >= 160);
+      if (!candidates.length) break;
+      const span = r => Math.max(r.w, r.h);
+      const r = candidates.sort((a,b) => span(b) - span(a))[0];
+      const across = r.w >= r.h;
+      const first = Math.floor((span(r) - 32) / 64) * 32;
+      const second = span(r) - first - 32;
+      if (across) {
+        addRoom(r.x + first + 32, r.y, second, r.h, r.shape, "chamber");
+        r.w = first;
+        r.cx = r.x + first / 2;
+      } else {
+        addRoom(r.x, r.y + first + 32, r.w, second, r.shape, "chamber");
+        r.h = first;
+        r.cy = r.y + first / 2;
       }
     }
 
@@ -3528,8 +3591,8 @@ export class CartographyEngine {
       },
       cavern_sanctum: {
         subtitle: "Natural Cavern & Cut-Stone Temple Hybrid",
-        center: ["dgn_altar_blood", "light_campfire_ring", "dgn_lava_pool", "dgn_rune_pentagram", "dgn_statue_gargoyle", "dgn_chest_gold", "dgn_portal_arcane"],
-        corner: ["light_wall_torch", "light_temple_brazier", "dgn_mushroom_glow", "dgn_crystal_crimson", "dgn_brazier_iron", "dgn_rubble_pile", "dgn_bone_pile"],
+        center: ["dgn_altar_blood", "fx_stone_campfire", "dgn_lava_pool", "dgn_rune_pentagram", "dgn_statue_gargoyle", "dgn_chest_gold", "dgn_portal_arcane"],
+        corner: ["fx_wall_torch", "fx_hanging_brazier", "dgn_mushroom_glow", "dgn_crystal_crimson", "dgn_brazier_iron", "dgn_rubble_pile", "dgn_bone_pile"],
       },
       arcane_sanctum: {
         subtitle: "Arcane Observatory & Wizard Labyrinth",
@@ -3549,148 +3612,148 @@ export class CartographyEngine {
       sunken_temple: {
         subtitle: "Flooded Ziggurat & Twin Colonnade Sanctum",
         center: ["dgn_fountain_stone", "dgn_altar_blood", "dgn_statue_dragon", "dgn_mosaic_floor", "dgn_idol_demon"],
-        corner: ["light_temple_brazier", "dgn_moss_vines", "dgn_pillar_broken", "dgn_urn_canopic"],
+        corner: ["fx_hanging_brazier", "dgn_moss_vines", "dgn_pillar_broken", "dgn_urn_canopic"],
       },
       spider_warren: {
         subtitle: "Silk-Hung Arachnid Brood Warren",
         center: ["dgn_egg_clutch", "dgn_spider_cocoon", "dgn_pit_chasm", "dgn_bone_pile"],
-        corner: ["dgn_cobweb_giant", "dgn_mushroom_glow", "dgn_rubble_pile", "light_wall_torch"],
+        corner: ["dgn_cobweb_giant", "dgn_mushroom_glow", "dgn_rubble_pile", "fx_wall_torch"],
       },
       prison_panopticon: {
         subtitle: "Circular Watchtower & Radial Cellblocks",
         center: ["dgn_cage_iron", "dgn_iron_maiden", "dgn_throne_iron", "dgn_table_feast"],
-        corner: ["dgn_chains_shackles", "dgn_bunk_bed", "light_wall_torch", "dgn_weapon_rack"],
+        corner: ["dgn_chains_shackles", "dgn_bunk_bed", "fx_wall_torch", "dgn_weapon_rack"],
       },
       catacomb_grid: {
         subtitle: "Ossuary Alcoves & Reliquary Nave",
         center: ["dgn_sarcophagus_king", "dgn_coffin_open", "dgn_reliquary_case", "dgn_skeleton_throne"],
-        corner: ["dgn_candelabra_gold", "dgn_urn_canopic", "dgn_bone_pile", "light_wall_torch"],
+        corner: ["dgn_candelabra_gold", "dgn_urn_canopic", "dgn_bone_pile", "fx_wall_torch"],
       },
       volcanic_caldera_lair: {
         subtitle: "Magma-Ringed Caldera & Obsidian Lair",
         center: ["dgn_lava_pool", "dgn_hoard_coins", "dgn_statue_dragon", "dgn_altar_blood"],
-        corner: ["dgn_crystal_crimson", "light_temple_brazier", "dgn_rubble_pile", "dgn_bone_pile"],
+        corner: ["dgn_crystal_crimson", "fx_hanging_brazier", "dgn_rubble_pile", "dgn_bone_pile"],
       },
       abandoned_mine: {
         subtitle: "Haulage Shafts & Collapsed Ore Stopes",
         center: ["dgn_minecart_ore", "dgn_crates_supply", "dgn_firepit_camp", "dgn_pit_chasm"],
-        corner: ["dgn_barrels_cluster", "dgn_rubble_pile", "dgn_crystal_blue", "light_campfire_ring"],
+        corner: ["dgn_barrels_cluster", "dgn_rubble_pile", "dgn_crystal_blue", "fx_stone_campfire"],
       },
       wizards_spire: {
         subtitle: "Four-Tier Circular Wizard's Tower Floorplan",
         center: ["dgn_orrery_brass", "dgn_portal_arcane", "dgn_alchemy_table", "dgn_desk_wizard"],
-        corner: ["dgn_bookshelf_arcane", "dgn_crystal_ball", "light_arcane_lamp", "dgn_lectern_tome"],
+        corner: ["dgn_bookshelf_arcane", "dgn_crystal_ball", "fx_arcane_lamp", "dgn_lectern_tome"],
       },
       thieves_guild_cellars: {
         subtitle: "Smugglers' Cellars & Hidden Canal Vaults",
         center: ["dgn_chest_gold", "dgn_vault_safe", "dgn_table_feast", "dgn_crates_supply"],
-        corner: ["dgn_barrels_cluster", "dgn_sacks_grain", "light_street_lantern", "dgn_trap_bear"],
+        corner: ["dgn_barrels_cluster", "dgn_sacks_grain", "fx_iron_lantern", "dgn_trap_bear"],
       },
       gladiator_arena: {
         subtitle: "Subterranean Fighting Pit & Beast Pens",
         center: ["dgn_statue_knight", "dgn_cage_iron", "dgn_weapon_rack", "dgn_target_dummy"],
-        corner: ["dgn_banner_war", "light_temple_brazier", "dgn_armor_stand", "dgn_chains_shackles"],
+        corner: ["dgn_banner_war", "fx_hanging_brazier", "dgn_armor_stand", "dgn_chains_shackles"],
       },
       necropolis_mausoleum: {
         subtitle: "Processional Nave & Noble Sarcophagus Chapels",
         center: ["dgn_sarcophagus_king", "dgn_statue_gargoyle", "dgn_altar_blood", "dgn_reliquary_case"],
-        corner: ["dgn_candelabra_gold", "dgn_urn_canopic", "light_temple_brazier", "dgn_cobweb_giant"],
+        corner: ["dgn_candelabra_gold", "dgn_urn_canopic", "fx_hanging_brazier", "dgn_cobweb_giant"],
       },
       clockwork_orrery: {
         subtitle: "Concentric Brass Gears & Automaton Vaults",
         center: ["dgn_gears_brass", "dgn_orrery_brass", "dgn_forge_furnace", "dgn_bell_bronze"],
-        corner: ["dgn_lever_floor", "dgn_winch_chain", "light_arcane_lamp", "dgn_workbench_carp"],
+        corner: ["dgn_lever_floor", "dgn_winch_chain", "fx_arcane_lamp", "dgn_workbench_carp"],
       },
       ice_glacier_rift: {
         subtitle: "Crystalline Frost Caverns & Frozen Lake",
         center: ["dgn_crystal_blue", "dgn_pit_chasm", "dgn_stalagmite_rock", "dgn_fountain_stone"],
-        corner: ["dgn_crystal_blue", "light_fey_lantern", "dgn_rubble_pile", "dgn_bone_pile"],
+        corner: ["dgn_crystal_blue", "fx_emerald_wisp", "dgn_rubble_pile", "dgn_bone_pile"],
       },
       fortress_undercroft: {
         subtitle: "Bastion Star-Undercroft & Sally-Ports",
         center: ["dgn_well_dungeon", "dgn_vault_safe", "dgn_weapon_rack", "dgn_table_feast"],
-        corner: ["dgn_armor_stand", "dgn_barrels_cluster", "light_wall_torch", "dgn_banner_war"],
+        corner: ["dgn_armor_stand", "dgn_barrels_cluster", "fx_wall_torch", "dgn_banner_war"],
       },
       // v3.6.0: Nine Infernal Circles + Planar Realms + Deep Caverns
       infernal_circle_1_ashen_gate: {
         subtitle: "Circle I — Ashen Bastion & Infernal War-Plains",
-        center: ["dgn_altar_blood", "dgn_lava_pool", "dgn_banner_war", "dgn_cage_iron", "light_signal_bonfire"],
-        corner: ["light_temple_brazier", "dgn_weapon_rack", "dgn_chains_shackles", "dgn_bone_pile"],
+        center: ["dgn_altar_blood", "dgn_lava_pool", "dgn_banner_war", "dgn_cage_iron", "fx_bonfire_pyre"],
+        corner: ["fx_hanging_brazier", "dgn_weapon_rack", "dgn_chains_shackles", "dgn_bone_pile"],
       },
       infernal_circle_2_iron_citadel: {
         subtitle: "Circle II — Stygian Iron Foundry & Chain Citadel",
         center: ["dgn_forge_furnace", "dgn_iron_maiden", "dgn_cage_iron", "dgn_anvil_hammer", "dgn_lava_pool"],
-        corner: ["dgn_chains_shackles", "dgn_brazier_iron", "dgn_winch_chain", "light_temple_brazier"],
+        corner: ["dgn_chains_shackles", "dgn_brazier_iron", "dgn_winch_chain", "fx_hanging_brazier"],
       },
       infernal_circle_3_mire_pit: {
         subtitle: "Circle III — Pestilent Bog & Sunken Ziggurat",
         center: ["dgn_acid_pool", "dgn_tentacle_pit", "dgn_altar_blood", "dgn_idol_demon"],
-        corner: ["dgn_mushroom_red", "dgn_moss_vines", "dgn_bone_pile", "light_fey_lantern"],
+        corner: ["dgn_mushroom_red", "dgn_moss_vines", "dgn_bone_pile", "fx_emerald_wisp"],
       },
       infernal_circle_4_magma_furnace: {
         subtitle: "Circle IV — Obsidian Magma Furnace & Soul-Forges",
         center: ["dgn_lava_pool", "dgn_forge_furnace", "dgn_idol_demon", "dgn_rune_pentagram"],
-        corner: ["dgn_crystal_crimson", "light_temple_brazier", "dgn_rubble_pile", "light_signal_bonfire"],
+        corner: ["dgn_crystal_crimson", "fx_hanging_brazier", "dgn_rubble_pile", "fx_bonfire_pyre"],
       },
       infernal_circle_5_frozen_wastes: {
         subtitle: "Circle V — Stygian Frozen Trench & Ice Oubliettes",
         center: ["dgn_crystal_blue", "dgn_sarcophagus_king", "dgn_cage_iron", "dgn_pit_chasm"],
-        corner: ["dgn_crystal_blue", "dgn_chains_shackles", "dgn_bone_pile", "light_fey_lantern"],
+        corner: ["dgn_crystal_blue", "dgn_chains_shackles", "dgn_bone_pile", "fx_emerald_wisp"],
       },
       infernal_circle_6_flesh_labyrinth: {
         subtitle: "Circle VI — Twisted Bone & Abyssal Labyrinth",
         center: ["dgn_skeleton_throne", "dgn_altar_blood", "dgn_tentacle_pit", "dgn_egg_clutch"],
-        corner: ["dgn_bone_pile", "dgn_crystal_crimson", "dgn_cobweb_giant", "light_temple_brazier"],
+        corner: ["dgn_bone_pile", "dgn_crystal_crimson", "dgn_cobweb_giant", "fx_hanging_brazier"],
       },
       infernal_circle_7_ruined_necropolis: {
         subtitle: "Circle VII — Shattered Ash-Ruins & Fire-Scarred Cloisters",
         center: ["dgn_sarcophagus_king", "dgn_statue_gargoyle", "dgn_reliquary_case", "dgn_lava_pool"],
-        corner: ["dgn_pillar_broken", "dgn_rubble_pile", "dgn_candelabra_gold", "light_temple_brazier"],
+        corner: ["dgn_pillar_broken", "dgn_rubble_pile", "dgn_candelabra_gold", "fx_hanging_brazier"],
       },
       infernal_circle_8_glacial_palace: {
         subtitle: "Circle VIII — Crystalline Ice-Spire Palace & Prism Vaults",
         center: ["dgn_throne_iron", "dgn_crystal_blue", "dgn_fountain_stone", "dgn_magic_mirror"],
-        corner: ["dgn_crystal_blue", "dgn_candelabra_gold", "light_arcane_lamp", "dgn_statue_knight"],
+        corner: ["dgn_crystal_blue", "dgn_candelabra_gold", "fx_arcane_lamp", "dgn_statue_knight"],
       },
       infernal_circle_9_crimson_sanctum: {
         subtitle: "Circle IX — Arch-Fiend's Crimson Throne Basilica",
         center: ["dgn_throne_iron", "dgn_rune_pentagram", "dgn_idol_demon", "dgn_lava_pool", "dgn_hoard_coins"],
-        corner: ["light_temple_brazier", "dgn_crystal_crimson", "dgn_banner_war", "dgn_statue_dragon"],
+        corner: ["fx_hanging_brazier", "dgn_crystal_crimson", "dgn_banner_war", "dgn_statue_dragon"],
       },
       ethereal_mist_isles: {
         subtitle: "Border Ethereal — Floating Mist Isles & Silver Bridges",
         center: ["dgn_portal_arcane", "dgn_orrery_brass", "dgn_magic_mirror", "dgn_crystal_ball"],
-        corner: ["light_arcane_lamp", "dgn_crystal_blue", "dgn_obelisk_runic", "light_fey_lantern"],
+        corner: ["fx_arcane_lamp", "dgn_crystal_blue", "dgn_obelisk_runic", "fx_emerald_wisp"],
       },
       astral_citadel: {
         subtitle: "Astral Void Citadel & Star-Gate Bastions",
         center: ["dgn_portal_arcane", "dgn_orrery_brass", "dgn_mosaic_floor", "dgn_pedestal_crown"],
-        corner: ["light_arcane_lamp", "dgn_obelisk_runic", "dgn_bookshelf_arcane", "dgn_crystal_blue"],
+        corner: ["fx_arcane_lamp", "dgn_obelisk_runic", "dgn_bookshelf_arcane", "dgn_crystal_blue"],
       },
       fey_twilight_court: {
         subtitle: "Feywild Twilight Court & Moon-Ringed Glades",
         center: ["dgn_fountain_stone", "dgn_mushroom_glow", "dgn_portal_arcane", "dgn_table_feast"],
-        corner: ["light_fey_lantern", "dgn_moss_vines", "dgn_mushroom_glow", "dgn_candelabra_gold"],
+        corner: ["fx_emerald_wisp", "dgn_moss_vines", "dgn_mushroom_glow", "dgn_candelabra_gold"],
       },
       shadow_necropolis: {
         subtitle: "Shadowmire Plane — Mirror-Citadel & Echo Vaults",
         center: ["dgn_magic_mirror", "dgn_sarcophagus_king", "dgn_skeleton_throne", "dgn_obelisk_runic"],
-        corner: ["light_fey_lantern", "dgn_urn_canopic", "dgn_pillar_broken", "dgn_cobweb_giant"],
+        corner: ["fx_emerald_wisp", "dgn_urn_canopic", "dgn_pillar_broken", "dgn_cobweb_giant"],
       },
       crystal_geode_cavern: {
         subtitle: "Deep Underdark — Bioluminescent Crystal Geode Caverns",
         center: ["dgn_crystal_blue", "dgn_crystal_crimson", "dgn_stalagmite_rock", "dgn_fountain_stone"],
-        corner: ["dgn_mushroom_glow", "dgn_crystal_blue", "dgn_rubble_pile", "light_fey_lantern"],
+        corner: ["dgn_mushroom_glow", "dgn_crystal_blue", "dgn_rubble_pile", "fx_emerald_wisp"],
       },
       subterranean_sea_grotto: {
         subtitle: "Underground Sea & Stalactite Smuggler Grotto",
         center: ["dgn_bridge_plank", "dgn_tentacle_pit", "dgn_stalagmite_rock", "dgn_crates_supply"],
-        corner: ["dgn_mushroom_glow", "dgn_barrels_cluster", "light_campfire_ring", "dgn_moss_vines"],
+        corner: ["dgn_mushroom_glow", "dgn_barrels_cluster", "fx_stone_campfire", "dgn_moss_vines"],
       },
       elemental_crucible: {
         subtitle: "Planar Confluence — Four-Element Crucible Nexus",
         center: ["dgn_portal_arcane", "dgn_lava_pool", "dgn_crystal_blue", "dgn_orrery_brass"],
-        corner: ["light_temple_brazier", "light_arcane_lamp", "dgn_crystal_crimson", "dgn_obelisk_runic"],
+        corner: ["fx_hanging_brazier", "fx_arcane_lamp", "dgn_crystal_crimson", "dgn_obelisk_runic"],
       },
     };
     const themePool = PLAN_THEMES[activePlan] || PLAN_THEMES.xandered_crypt;
@@ -4211,6 +4274,7 @@ export class CartographyEngine {
   // Plans: random | creek_ford | coastal_fishing | linear_ribbon | hilltop_green
   // ==========================================================================
   generateVillage({ seed = cryptoSeed(), culture = "mixed", autoPopulate = true, plan = "random" } = {}) {
+    this.resetDrawing({generate:true});
     this.studioMode = "village";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "mixed";
@@ -4348,7 +4412,7 @@ export class CartographyEngine {
       }
 
       // Place a real, selectable, deletable painted bridge stamp centered on the river crossing (zero baked ovals or boxes!)
-      const bridgeDef = STAMP_BY_ID["rur_stone_bridge"] || STAMP_BY_ID["dgn_bridge_plank"];
+      const bridgeDef = STAMP_BY_ID["nb_settlement_bridge"] || STAMP_BY_ID["dgn_bridge_plank"];
       if (bridgeDef) {
         this.stamps.push({ id: `vil_bridge_${this.seed}`, stampId: bridgeDef.id, x: brX, y: gy, scale: 0.42, rotation: 0, flipX: false, opacity: 1 });
       }
@@ -4911,6 +4975,11 @@ export class CartographyEngine {
       }
     }
 
+    const tint = /^#[a-f0-9]{6}$/i.test(this.settings.waterTint)
+      ? this.settings.waterTint.slice(1).match(/../g).map(hex => parseInt(hex,16)) : null;
+    const rgb = color => color.match(/[\d.]+/g).slice(0,3).map(Number);
+    const coast = rgb(theme.coastInk);
+    const ripple = rgb(theme.rippleColor);
     const [sdR, sdG, sdB] = theme.seaDeep;
     const [smR, smG, smB] = theme.seaMid;
     const [ssR, ssG, ssB] = theme.seaShallow;
@@ -4939,6 +5008,12 @@ export class CartographyEngine {
           g = lerp(g, ssG, shallowT * 0.85);
           b = lerp(b, ssB, shallowT * 0.85);
 
+          if (tint) {
+            r = lerp(r, tint[0], 0.24);
+            g = lerp(g, tint[1], 0.24);
+            b = lerp(b, tint[2], 0.24);
+          }
+
           // Crisp soft dark outer coast halo lifting landmass cleanly off the sea
           if (d < 9.5 && (theme.id === "world_of_wonder" || theme.id === "sovereign_atlas" || theme.id === "iron_crown")) {
             const haloT = (1 - d / 9.5) * (theme.id === "world_of_wonder" ? 0.34 : 0.22);
@@ -4955,26 +5030,16 @@ export class CartographyEngine {
               (Math.abs(d - 22.5) < 0.58 ? 0.18 : 0);
             if (rip > 0) {
               const strength = rip * this.settings.rippleIntensity;
-              if (theme.id === "sovereign_atlas" || theme.id === "world_of_wonder") {
-                r = lerp(r, 238, strength * 0.55);
-                g = lerp(g, 245, strength * 0.55);
-                b = lerp(b, 246, strength * 0.55);
-              } else if (theme.id === "iron_crown") {
-                r = lerp(r, 204, strength * 0.28);
-                g = lerp(g, 184, strength * 0.28);
-                b = lerp(b, 134, strength * 0.28);
-              } else {
-                r = lerp(r, 38, strength * 0.50);
-                g = lerp(g, 26, strength * 0.50);
-                b = lerp(b, 16, strength * 0.50);
-              }
+              r = lerp(r, ripple[0], strength * 0.6);
+              g = lerp(g, ripple[1], strength * 0.6);
+              b = lerp(b, ripple[2], strength * 0.6);
             }
           }
 
           data[pi] = Math.max(0, Math.min(255, r));
           data[pi + 1] = Math.max(0, Math.min(255, g));
           data[pi + 2] = Math.max(0, Math.min(255, b));
-          data[pi + 3] = theme.id === "chronicler_vellum" ? 135 : theme.id === "iron_crown" ? 242 : 225;
+          data[pi + 3] = theme.id === "chronicler_vellum" ? 192 : theme.id === "iron_crown" ? 242 : 225;
         } else {
           const elev = Math.min(1, (h - sea) / (1 - sea));
           // Razor-sharp 1-pixel dip-pen coastline at 800x500 (~2px on 1600x1000!)
@@ -4985,14 +5050,16 @@ export class CartographyEngine {
             (y < rh - 1 && hiH[idx + rw] < sea);
 
           if (isCoast) {
-            data[pi] = theme.id === "obsidian_folio" ? 214 : 36;
-            data[pi + 1] = theme.id === "obsidian_folio" ? 181 : 24;
-            data[pi + 2] = theme.id === "obsidian_folio" ? 110 : 14;
+            data[pi] = coast[0];
+            data[pi + 1] = coast[1];
+            data[pi + 2] = coast[2];
             data[pi + 3] = 242;
           } else {
             const hx = (x < rw - 1 ? hiH[idx + 1] : h) - (x > 0 ? hiH[idx - 1] : h);
             const hy = (y < rh - 1 ? hiH[idx + rw] : h) - (y > 0 ? hiH[idx - rw] : h);
-            const shade = (-hx - hy) * 320;
+            // Northwest hillshade with a soft shoulder on very steep slopes.
+            const slope = Math.hypot(hx, hy);
+            const shade = Math.tanh((-hx - hy) * 12) * 32 - Math.min(8, slope * 75);
             const coastGlow = elev < 0.05 ? (1 - elev / 0.05) * 15 : 0;
             const r = lerp(pbR, lhR, elev * 0.85) + shade + coastGlow;
             const g = lerp(pbG, lhG, elev * 0.85) + shade * 0.9 + coastGlow * 0.85;
@@ -5012,7 +5079,7 @@ export class CartographyEngine {
     ctx.clearRect(0, 0, this.mapW, this.mapH);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(tmp, 0, 0, this.mapW, this.mapH);
-
+    this.cachedWaterTint = this.settings.waterTint;
     this.dirtyTerrain = false;
   }
 
@@ -5213,7 +5280,7 @@ export class CartographyEngine {
 
   render() {
     if (this.dirtyParchment) this.buildParchmentTexture();
-    if (this.dirtyTerrain) this.rebuildTerrainLayer();
+    if (this.dirtyTerrain || this.cachedWaterTint !== this.settings.waterTint) this.rebuildTerrainLayer();
 
     const ctx = this.ctx;
     const cw = this.canvas.width;
@@ -5221,7 +5288,7 @@ export class CartographyEngine {
 
     // Dark sunken desk backdrop around map
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#0D0C0A";
+    ctx.fillStyle = "#091317";
     ctx.fillRect(0, 0, cw, ch);
 
     ctx.save();
@@ -5253,16 +5320,6 @@ export class CartographyEngine {
 
     // Layer 2: Heightfield Ocean + Bathymetry + Coastal Ripples + Ink Shoreline
     ctx.drawImage(this.terrainCanvas, 0, 0);
-
-    // Optional Custom Water Tint
-    if (this.settings.waterTint) {
-      ctx.save();
-      ctx.globalCompositeOperation = "color";
-      ctx.globalAlpha = 0.24;
-      ctx.fillStyle = this.settings.waterTint;
-      ctx.fillRect(0, 0, this.mapW, this.mapH);
-      ctx.restore();
-    }
 
     // Layer 2B: City Builder / Dungeon Builder Architectural Substrate
     if (this.studioMode !== "world") {
@@ -6425,12 +6482,13 @@ export class CartographyEngine {
           if (!lineText) return;
           const yOff = startY + li * lineH;
           const radius = baseRadius - yOff;
-          const charWidths = [...lineText].map((ch) => ctx.measureText(ch).width + (isOcean ? 4 : 2));
+          const glyphs = [...lineText];
+          const charWidths = glyphs.map((ch) => ctx.measureText(ch).width + (isOcean ? 4 : 2));
           const totalW = charWidths.reduce((a, b) => a + b, 0);
           const totalAngle = totalW / radius;
           let curAngle = -totalAngle * 0.5;
 
-          for (let i = 0; i < lineText.length; i++) {
+          for (let i = 0; i < glyphs.length; i++) {
             const cw = charWidths[i];
             const a = curAngle + (cw * 0.5) / radius;
             ctx.save();
@@ -6439,9 +6497,9 @@ export class CartographyEngine {
             ctx.translate(0, -radius);
             ctx.lineWidth = Math.max(4, lb.size * 0.34);
             ctx.strokeStyle = halo;
-            ctx.strokeText(lineText[i], 0, 0);
+            ctx.strokeText(glyphs[i], 0, 0);
             ctx.fillStyle = fill;
-            ctx.fillText(lineText[i], 0, 0);
+            ctx.fillText(glyphs[i], 0, 0);
             ctx.restore();
             curAngle += cw / radius;
           }
@@ -6625,7 +6683,7 @@ export class CartographyEngine {
       const cy = 86;
       const cw = 360;
       const ch = 74;
-      ctx.fillStyle = t.id === "obsidian_folio" ? "rgba(24,20,17,0.92)" : "rgba(245,235,212,0.92)";
+      ctx.fillStyle = `rgba(${t.parchmentBase.join(",")},0.96)`;
       ctx.strokeStyle = t.ink;
       ctx.lineWidth = 2;
       ctx.fillRect(cx - cw * 0.5, cy - ch * 0.5, cw, ch);
@@ -6715,13 +6773,16 @@ export class CartographyEngine {
   drawScaleBar(ctx, x, y) {
     const t = this.theme;
     ctx.save();
-    ctx.fillStyle = t.id === "obsidian_folio" ? "rgba(24,20,17,0.85)" : "rgba(245,236,214,0.85)";
+    ctx.fillStyle = `rgba(${t.parchmentBase.join(",")},0.94)`;
     ctx.strokeStyle = t.ink;
     ctx.lineWidth = 1.2;
     ctx.fillRect(x - 14, y - 22, 232, 44);
     ctx.strokeRect(x - 14, y - 22, 232, 44);
 
-    const segW = 45;
+    const tactical = ["dungeon", "camp", "interior"].includes(this.studioMode);
+    const size = Math.max(28, Math.min(96, this.settings.gridSize || 48));
+    const squares = Math.max(2, 2 * Math.floor(100 / size));
+    const segW = tactical ? size * squares / 4 : 45;
     for (let i = 0; i < 4; i++) {
       ctx.fillStyle = i % 2 === 0 ? t.ink : "#F5ECD7";
       ctx.fillRect(x + i * segW, y, segW, 7);
@@ -6730,10 +6791,10 @@ export class CartographyEngine {
     ctx.fillStyle = t.ink;
     ctx.font = "700 10px 'Cinzel', Georgia, serif";
     ctx.textAlign = "center";
-    if (this.studioMode === "dungeon") {
+    if (tactical) {
       ctx.fillText("0", x, y - 7);
-      ctx.fillText("15", x + segW * 2, y - 7);
-      ctx.fillText("30 FT (5FT/SQ)", x + segW * 4 - 12, y - 7);
+      ctx.fillText(String(squares * 2.5), x + segW * 2, y - 7);
+      ctx.fillText(squares * 5 + " FT", x + segW * 4 - 6, y - 7);
     } else if (this.studioMode === "city" || this.studioMode === "village") {
       ctx.fillText("0", x, y - 7);
       ctx.fillText("100", x + segW * 2, y - 7);
@@ -6755,7 +6816,8 @@ export class CartographyEngine {
     // Collect distinct stamp categories actually present on the canvas
     for (const st of this.stamps) {
       const def = STAMP_BY_ID[st.stampId];
-      if (!def || seen.has(def.category)) continue;
+      if (!def || !this.settings.showStamps || !this.isStampVisible(st) || seen.has(def.category)
+        || (this.viewMode === "player" && (st.dmOnly || def.dmOnly))) continue;
       seen.add(def.category);
       const labelMap = {
         mountains: "Mountain Peaks",
@@ -6773,8 +6835,8 @@ export class CartographyEngine {
       if (items.length >= 5) break;
     }
 
-    if (this.splines.some((s) => s.type === "river")) items.push({ kind: "river", color: t.riverColor, text: "River & Tributaries" });
-    if (this.splines.some((s) => s.type === "road")) items.push({ kind: "road", color: t.roadColor, text: "Imperial Road / Lane" });
+    if (this.settings.showSplines && this.splines.some((s) => s.type === "river")) items.push({ kind: "river", color: t.riverColor, text: "River & Tributaries" });
+    if (this.settings.showSplines && this.splines.some((s) => s.type === "road")) items.push({ kind: "road", color: t.roadColor, text: "Imperial Road / Lane" });
     if (this.studioMode === "dungeon") {
       items.push({ kind: "door", color: "#C9A26B", text: "Door / Portcullis" });
       if (this.viewMode === "dm") {
@@ -6789,7 +6851,7 @@ export class CartographyEngine {
     const topY = bottomY - boxH;
 
     ctx.save();
-    ctx.fillStyle = t.id === "obsidian_folio" ? "rgba(24,20,17,0.90)" : "rgba(245,236,214,0.92)";
+    ctx.fillStyle = `rgba(${t.parchmentBase.join(",")},0.96)`;
     ctx.strokeStyle = t.ink;
     ctx.lineWidth = 1.5;
     ctx.fillRect(x, topY, boxW, boxH);
@@ -6829,7 +6891,22 @@ export class CartographyEngine {
   // ==========================================================================
 
   pushHistory() {
+    // Share an immutable overlay between edits to the same layout.
+    const overlay = this.studioMode !== "world" && this.studioMode !== "dungeon";
+    if (overlay && this.overlayRevision !== this.layerRevision) {
+      this.savedOverlay = this.modeOverlayCtx.getImageData(0, 0, this.mapW, this.mapH);
+      this.overlayRevision = this.layerRevision;
+    }
     const snap = {
+      overlay: overlay ? this.savedOverlay : null,
+      dungeonMeta: this.dungeonMeta,
+      globalObjectScale: this.globalObjectScale,
+      plans: {dungeonRoomCount:this.dungeonRoomCount, dungeonPublicSpaces:this.dungeonPublicSpaces,
+        cityPlan:this.cityPlan, villagePlan:this.villagePlan, dungeonPlan:this.dungeonPlan,
+        interiorPlan:this.interiorPlan, campPlan:this.campPlan},
+      dungeonWallStyle: this.dungeonWallStyle,
+      settings: {...this.settings},
+      seed: this.seed, culture: this.culture, archetype: this.archetype,
       heightmap: new Float32Array(this.heightmap),
       biomeImageData: this.biomeCtx.getImageData(0, 0, this.mapW, this.mapH),
       stamps: JSON.parse(JSON.stringify(this.stamps)),
@@ -6874,6 +6951,21 @@ export class CartographyEngine {
   }
 
   restoreSnapshot(snap) {
+    this.resetDrawing();
+    this.globalObjectScale = snap.globalObjectScale ?? 1;
+    this.seed = snap.seed;
+    this.culture = snap.culture;
+    this.archetype = snap.archetype;
+    Object.assign(this.settings, snap.settings);
+    Object.assign(this, snap.plans);
+    this.dungeonMeta = snap.dungeonMeta;
+    this.dungeonWallStyle = snap.dungeonWallStyle;
+    this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
+    if (snap.overlay) {
+      this.savedOverlay = snap.overlay;
+      this.overlayRevision = this.layerRevision;
+      this.modeOverlayCtx.putImageData(snap.overlay, 0, 0);
+    }
     this.heightmap = new Float32Array(snap.heightmap);
     if (snap.biomeImageData) {
       this.biomeCtx.putImageData(snap.biomeImageData, 0, 0);
@@ -6891,6 +6983,7 @@ export class CartographyEngine {
     if (typeof snap.mapSubtitle === "string") this.mapSubtitle = snap.mapSubtitle;
     if (snap.compass) this.compass = { ...snap.compass };
     if (snap.studioMode) this.studioMode = snap.studioMode;
+    if (this.dungeonMeta) this.renderDungeonArchitecture();
     if (snap.themeId && snap.themeId !== this.themeId) {
       this.themeId = snap.themeId;
       clearStampCache();
@@ -6901,17 +6994,34 @@ export class CartographyEngine {
     this.render();
   }
 
+  // Invert the same anchor, rotation and flip used by drawStamps.
+  stampLocalPoint(st, mapX, mapY) {
+    const angle = (st.rotation || 0) * Math.PI / 180;
+    const dx = mapX - st.x, dy = mapY - st.y;
+    return {
+      x: (dx * Math.cos(angle) + dy * Math.sin(angle)) * (st.flipX ? -1 : 1),
+      y: dy * Math.cos(angle) - dx * Math.sin(angle),
+    };
+  }
+
+  containsStamp(st, def, mapX, mapY) {
+    if (!this.settings.showStamps || st.opacity === 0) return false;
+    const pt = this.stampLocalPoint(st, mapX, mapY);
+    const scale = st.scale * this.globalObjectScale;
+    return Math.abs(pt.x) <= def.baseWidth * scale / 2
+      && pt.y >= -def.baseHeight * scale * 0.72 && pt.y <= def.baseHeight * scale * 0.28;
+  }
+
   hitTestResizeHandle(mapX, mapY) {
     if (!this.selectedEntity || this.selectedEntity.kind !== "stamp") return null;
     const st = this.stamps.find((s) => s.id === this.selectedEntity.id);
     if (!st) return null;
     const def = STAMP_BY_ID[st.stampId];
     if (!def) return null;
-    const dw = def.baseWidth * st.scale;
-    const dh = def.baseHeight * st.scale;
-    const hx = st.x + dw * 0.5;
-    const hy = st.y + dh * 0.28;
-    if (Math.hypot(mapX - hx, mapY - hy) <= 18 / Math.max(0.3, this.camera.zoom)) {
+    if (!this.settings.showStamps || !this.isStampVisible(st) || this.isStampLocked(st)) return null;
+    const scale = st.scale * this.globalObjectScale;
+    const pt = this.stampLocalPoint(st, mapX, mapY);
+    if (Math.hypot(pt.x - def.baseWidth * scale * 0.5, pt.y - def.baseHeight * scale * 0.28) <= 18 / Math.max(0.3, this.camera.zoom)) {
       return st;
     }
     return null;
@@ -6934,6 +7044,7 @@ export class CartographyEngine {
     // 2. Check labels (topmost first, supports multi-line labels!)
     for (let i = this.labels.length - 1; i >= 0; i--) {
       const lb = this.labels[i];
+      if (!this.settings.showLabels || (this.viewMode === "player" && lb.dmOnly)) continue;
       const lines = (lb.text || "").split(/\r?\n/);
       const maxLen = Math.max(...lines.map((s) => s.length), 3);
       const halfW = maxLen * lb.size * 0.38 + 22;
@@ -6961,14 +7072,12 @@ export class CartographyEngine {
       const def = STAMP_BY_ID[st.stampId];
       if (!def) continue;
       if (isPlayerView && (st.dmOnly || def.dmOnly)) continue;
-      const rx = def.baseWidth * st.scale * 0.44;
-      const ry = def.baseHeight * st.scale * 0.46;
-      if (Math.abs(mapX - st.x) < rx && Math.abs(mapY - (st.y - ry * 0.4)) < ry) {
+      if (this.containsStamp(st, def, mapX, mapY)) {
         return { kind: "stamp", id: st.id, entity: st };
       }
     }
     // 4. Check splines (rivers, roads, borders)
-    for (let i = this.splines.length - 1; i >= 0; i--) {
+    for (let i = this.splines.length - 1; this.settings.showSplines && i >= 0; i--) {
       const sp = this.splines[i];
       for (let j = 0; j < sp.points.length - 1; j++) {
         const a = sp.points[j];
@@ -7018,15 +7127,16 @@ export class CartographyEngine {
     this.selectedEntity = null;
     this.brushPreview.visible = false;
     this._isExporting = true;
-    this.render();
-    this._isExporting = false;
-
-    this.canvas = prevCanvas;
-    this.ctx = prevCtx;
-    this.camera = prevCam;
-    this.selectedEntity = prevSel;
-    this.brushPreview.visible = prevBrush;
-    this.render();
+    try {
+      this.render();
+    } finally {
+      this._isExporting = false;
+      this.canvas = prevCanvas;
+      this.ctx = prevCtx;
+      this.camera = prevCam;
+      this.selectedEntity = prevSel;
+      this.brushPreview.visible = prevBrush;
+    }
 
     return out;
   }
@@ -7049,6 +7159,8 @@ export class CartographyEngine {
     return JSON.stringify({
       version: 2,
       appVersion: APP_VERSION,
+      globalObjectScale: this.globalObjectScale,
+      compass: this.compass,
       app: "Aethelgard Cartography Studio",
       studioMode: this.studioMode || "world",
       themeId: this.themeId,
@@ -7058,6 +7170,8 @@ export class CartographyEngine {
       cityPlan: this.cityPlan || "random",
       villagePlan: this.villagePlan || "random",
       dungeonPlan: this.dungeonPlan || "random",
+      dungeonRoomCount: this.dungeonRoomCount,
+      dungeonPublicSpaces: this.dungeonPublicSpaces,
       dungeonWallStyle: this.dungeonWallStyle || "dark_vtt",
       dungeonMeta: this.dungeonMeta || null,
       interiorPlan: this.interiorPlan || "random",
@@ -7080,8 +7194,14 @@ export class CartographyEngine {
 
   loadProjectJSON(jsonStr) {
     const data = JSON.parse(jsonStr);
+    this.resetDrawing();
+    const revision = this.layerRevision;
+    this.history = [];
+    this.historyIndex = -1;
+    this.globalObjectScale = data.globalObjectScale || 1;
+    this.compass = data.compass || {x:this.mapW-124, y:this.mapH-124, scale:1, rotation:0};
     this.studioMode = data.studioMode || "world";
-    this.themeId = data.themeId || "sovereign_atlas";
+    this.themeId = Object.hasOwn(MAP_THEMES, data.themeId) ? data.themeId : "sovereign_atlas";
     this.seed = data.seed || 4207;
     if (data.culture) this.culture = data.culture;
     this.archetype = data.archetype || "crown_spine";
@@ -7090,10 +7210,12 @@ export class CartographyEngine {
     if (data.dungeonPlan) this.dungeonPlan = data.dungeonPlan;
     if (data.dungeonWallStyle) this.dungeonWallStyle = data.dungeonWallStyle;
     this.dungeonMeta = data.dungeonMeta || null;
+    this.dungeonRoomCount = data.dungeonRoomCount ?? this.dungeonMeta?.rooms?.length ?? 12;
+    this.dungeonPublicSpaces = data.dungeonPublicSpaces ?? 2;
     if (data.interiorPlan) this.interiorPlan = data.interiorPlan;
     if (data.campPlan) this.campPlan = data.campPlan;
     this.seaLevel = data.seaLevel ?? 0.46;
-    this.mapTitle = data.mapTitle || "UNTITLED REALM";
+    this.mapTitle = data.mapTitle ?? "UNTITLED REALM";
     this.mapSubtitle = data.mapSubtitle || "";
     if (data.settings) Object.assign(this.settings, data.settings);
     if (Array.isArray(data.heightmap) && data.heightmap.length === this.gridW * this.gridH) {
@@ -7103,7 +7225,9 @@ export class CartographyEngine {
     this.splines = data.splines || [];
     this.labels = data.labels || [];
     this.plots = data.plots || [];
-    if (Array.isArray(data.groups) && data.groups.length) this.groups = data.groups;
+    this.groups = Array.isArray(data.groups) && data.groups.length ? data.groups : this.defaultGroups();
+    this.activeGroupId = null;
+    this.addNewToActiveGroup = false;
     this.dungeonFeatures = Array.isArray(data.dungeonFeatures) ? data.dungeonFeatures : [];
     clearStampCache();
     this.dirtyParchment = true;
@@ -7112,21 +7236,27 @@ export class CartographyEngine {
     this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
     if (this.studioMode === "dungeon" && this.dungeonMeta) {
       this.renderDungeonArchitecture();
-    } else if (data.modeOverlayDataUrl) {
+    } else if (data.modeOverlayDataUrl?.startsWith("data:image/png")) {
       const ovImg = new Image();
       ovImg.onload = () => {
+        if (this.layerRevision !== revision) return;
         this.modeOverlayCtx.clearRect(0, 0, this.mapW, this.mapH);
         this.modeOverlayCtx.drawImage(ovImg, 0, 0);
+        this.savedOverlay = this.modeOverlayCtx.getImageData(0, 0, this.mapW, this.mapH);
+        for (const snap of this.history) snap.overlay = this.savedOverlay;
         this.render();
       };
       ovImg.src = data.modeOverlayDataUrl;
     }
 
-    if (data.biomeDataUrl) {
+    this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
+    if (data.biomeDataUrl?.startsWith("data:image/png")) {
       const img = new Image();
       img.onload = () => {
+        if (this.layerRevision !== revision) return;
         this.biomeCtx.clearRect(0, 0, this.mapW, this.mapH);
         this.biomeCtx.drawImage(img, 0, 0);
+        if (this.history[0]) this.history[0].biomeImageData = this.biomeCtx.getImageData(0, 0, this.mapW, this.mapH);
         this.render();
       };
       img.src = data.biomeDataUrl;
@@ -7238,7 +7368,7 @@ export class CartographyEngine {
 
     const pools = {
       forest: {
-        ids: ["nb_forest_pine", "nb_forest_oak", "for_mossy_glade", "for_autumn_maple", "for_tuscan_cypress", "for_bamboo_grove"],
+        ids: ["nb_forest_pine", "for_white_birch", "for_mossy_glade", "for_autumn_maple", "for_tuscan_cypress", "for_bamboo_thicket"],
         scale: [0.30, 0.44], minDist: 42, groupId: "nature", avoidWater: true,
       },
       market: {
@@ -7254,7 +7384,7 @@ export class CartographyEngine {
         scale: [0.27, 0.37], minDist: 46, groupId: "buildings", avoidWater: true,
       },
       lake: {
-        ids: ["nau_fishing_trawler", "nb_longship", "for_reed_marsh"],
+        ids: ["nau_fishing_trawler", "nb_longship", "for_cattail_marsh"],
         scale: [0.24, 0.34], minDist: 88, groupId: "props", avoidWater: false,
       },
     };
@@ -8075,6 +8205,7 @@ export class CartographyEngine {
   // ==========================================================================
 
   generateInterior({ seed = cryptoSeed(), culture = "medieval", plan = "random" } = {}) {
+    this.resetDrawing({generate:true});
     this.studioMode = "interior";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "medieval";
@@ -8119,7 +8250,7 @@ export class CartographyEngine {
         rooms: [
           { name: "ORRERY ROTUNDA", x: 580, y: 260, w: 440, h: 340, floor: "marble", props: ["dgn_orrery_brass", "dgn_portal_arcane"] },
           { name: "SCRIPTORIUM LIBRARY", x: 240, y: 260, w: 340, h: 440, floor: "wood", props: ["dgn_bookshelf_arcane", "dgn_desk_wizard"] },
-          { name: "SUMMONING ANNEX", x: 1020, y: 260, w: 340, h: 440, floor: "stone", props: ["dgn_rune_pentagram", "light_arcane_lamp"] },
+          { name: "SUMMONING ANNEX", x: 1020, y: 260, w: 340, h: 440, floor: "stone", props: ["dgn_rune_pentagram", "fx_arcane_lamp"] },
           { name: "APPRENTICE QUARTERS", x: 580, y: 600, w: 440, h: 200, floor: "wood", props: ["dgn_bunk_bed", "dgn_alchemy_table"] },
         ],
       },
@@ -8148,7 +8279,7 @@ export class CartographyEngine {
         lawn: "#9AA28C",
         rooms: [
           { name: "FRONT SHOP & COUNTER", x: 300, y: 560, w: 420, h: 220, floor: "wood", props: ["dgn_crates_supply"] },
-          { name: "FALSE-WALL DEN", x: 300, y: 260, w: 420, h: 300, floor: "stone", props: ["dgn_table_feast", "light_street_lantern"] },
+          { name: "FALSE-WALL DEN", x: 300, y: 260, w: 420, h: 300, floor: "stone", props: ["dgn_table_feast", "fx_iron_lantern"] },
           { name: "STOLEN TREASURY VAULT", x: 720, y: 260, w: 300, h: 240, floor: "stone", props: ["dgn_vault_safe", "dgn_chest_gold"] },
           { name: "CANAL ESCAPE DOCK", x: 1020, y: 260, w: 280, h: 520, floor: "marble", props: ["dgn_barrels_cluster", "dgn_sacks_grain"] },
         ],
@@ -8225,7 +8356,7 @@ export class CartographyEngine {
         title: "IMPERIAL ROMAN THERMAE & BATHS",
         lawn: "#B4BE9A",
         rooms: [
-          { name: "CALDARIUM (HOT BATH)", x: 280, y: 240, w: 340, h: 480, floor: "marble", props: ["dgn_fountain_stone", "light_temple_brazier"] },
+          { name: "CALDARIUM (HOT BATH)", x: 280, y: 240, w: 340, h: 480, floor: "marble", props: ["dgn_fountain_stone", "fx_hanging_brazier"] },
           { name: "TEPIDARIUM (WARM HALL)", x: 620, y: 240, w: 360, h: 480, floor: "marble", props: ["dgn_mosaic_floor"] },
           { name: "FRIGIDARIUM (COLD POOL)", x: 980, y: 240, w: 340, h: 480, floor: "marble", props: ["dgn_well_dungeon"] },
         ],
@@ -8282,7 +8413,7 @@ export class CartographyEngine {
         lawn: "#B2B49E",
         rooms: [
           { name: "GRAND PROCESSIONAL NAVE", x: 460, y: 420, w: 680, h: 360, floor: "marble", props: ["dgn_mosaic_floor", "dgn_candelabra_gold"] },
-          { name: "HIGH ALTAR APSE", x: 560, y: 160, w: 480, h: 260, floor: "carpet", props: ["dgn_altar_blood", "light_temple_brazier"] },
+          { name: "HIGH ALTAR APSE", x: 560, y: 160, w: 480, h: 260, floor: "carpet", props: ["dgn_altar_blood", "fx_hanging_brazier"] },
           { name: "WEST VESTRY", x: 220, y: 260, w: 240, h: 380, floor: "wood", props: ["dgn_lectern_tome"] },
           { name: "EAST RELIQUARY VAULT", x: 1140, y: 260, w: 240, h: 380, floor: "stone", props: ["dgn_reliquary_case", "dgn_chest_gold"] },
         ],
@@ -8388,7 +8519,7 @@ export class CartographyEngine {
 
     if (activePlan !== "ship_galleon_decks") {
       for (const [tx, ty] of [[1460, 180], [1460, 820], [100, 840], [100, 220]]) {
-        addProp(["nb_forest_oak", "nb_forest_pine", "for_mossy_glade"], tx, ty, rng.range(0.50, 0.65));
+        addProp(["for_white_birch", "nb_forest_pine", "for_mossy_glade"], tx, ty, rng.range(0.50, 0.65));
       }
     }
 
@@ -8402,6 +8533,7 @@ export class CartographyEngine {
   }
 
   generateWildernessCamp({ seed = cryptoSeed(), culture = "mixed", plan = "random" } = {}) {
+    this.resetDrawing({generate:true});
     this.studioMode = "camp";
     this.seed = Number(seed) || cryptoSeed();
     this.culture = culture || "mixed";
@@ -8417,26 +8549,26 @@ export class CartographyEngine {
     this.heightmap.fill(0.65);
 
     const CAMP_THEMES = {
-      woodland_clearing: { title: "WOODLAND ENCAMPMENT", bg: "#C5D4A4", clear: "rgba(196,174,142,0.92)", creek: true, road: false, wall: false, trees: ["nb_forest_pine", "nb_forest_oak", "for_mossy_glade"], center: ["light_campfire_ring", "dgn_firepit_camp"] },
-      bandit_ambush_road: { title: "BANDIT AMBUSH ROAD", bg: "#B8C894", clear: "rgba(186,166,134,0.85)", creek: false, road: true, wall: false, trees: ["nb_forest_pine", "nb_forest_oak"], center: ["dgn_cart_supply", "light_campfire_ring"] },
-      river_crossing_ford: { title: "RIVER FORD WATCHFIRE", bg: "#BFD09E", clear: "rgba(196,180,148,0.88)", creek: true, road: true, wall: false, trees: ["nb_forest_oak", "for_mossy_glade"], center: ["light_campfire_ring"] },
-      ancient_ruin_bivouac: { title: "STANDING STONES BIVOUAC", bg: "#BFC49E", clear: "rgba(198,190,168,0.90)", creek: false, road: false, wall: false, trees: ["nb_forest_oak", "nb_ruin_tower"], center: ["light_campfire_ring", "dgn_obelisk_runic"] },
-      mountain_pass_camp: { title: "ALPINE RIDGE BIVOUAC", bg: "#C4BEB2", clear: "rgba(186,178,166,0.92)", creek: false, road: true, wall: false, trees: ["nb_forest_pine", "dgn_stalagmite_rock"], center: ["light_campfire_ring", "light_signal_bonfire"] },
-      desert_caravan_circle: { title: "OASIS CARAVAN CIRCLE", bg: "#E4CC98", clear: "rgba(218,192,138,0.90)", creek: false, road: true, wall: false, trees: ["for_palm_oasis", "dgn_crates_supply"], center: ["light_campfire_ring", "dgn_well_dungeon"] },
-      siege_war_camp: { title: "FORTIFIED SIEGE WAR-CAMP", bg: "#BFC698", clear: "rgba(190,170,136,0.94)", creek: false, road: true, wall: true, trees: ["nb_forest_pine"], center: ["light_signal_bonfire", "dgn_banner_war"] },
-      swamp_hummock: { title: "MISTY CYPRESS HUMMOCK", bg: "#8CA07A", clear: "rgba(148,144,114,0.88)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "dgn_moss_vines"], center: ["light_campfire_ring", "light_fey_lantern"] },
-      coastal_smuggler_cove: { title: "SMUGGLERS' SEA COVE", bg: "#D4C69C", clear: "rgba(218,204,166,0.92)", creek: true, road: false, wall: false, trees: ["nb_forest_pine", "dgn_barrels_cluster"], center: ["light_campfire_ring", "dgn_crates_supply"] },
-      frozen_tundra_camp: { title: "FROZEN TUNDRA SHELTER", bg: "#DCE6EE", clear: "rgba(216,226,236,0.90)", creek: false, road: false, wall: false, trees: ["nb_forest_pine"], center: ["light_signal_bonfire", "light_campfire_ring"] },
-      autumn_shrine_glade: { title: "CRIMSON MAPLE SHRINE GLADE", bg: "#D4B888", clear: "rgba(218,186,142,0.88)", creek: true, road: false, wall: false, trees: ["for_autumn_maple", "nb_forest_oak"], center: ["light_temple_brazier", "dgn_fountain_stone"] },
-      volcanic_ash_camp: { title: "OBSIDIAN ASH OUTCROP", bg: "#68605C", clear: "rgba(92,82,76,0.92)", creek: false, road: false, wall: false, trees: ["dgn_rubble_pile", "dgn_crystal_crimson"], center: ["dgn_lava_pool", "light_signal_bonfire"] },
-      bridge_toll_outpost: { title: "BRIDGEHEAD TOLL OUTPOST", bg: "#BFCBA0", clear: "rgba(194,178,144,0.88)", creek: true, road: true, wall: true, trees: ["nb_forest_oak"], center: ["light_campfire_ring", "dgn_barrels_cluster"] },
-      pilgrim_waystation: { title: "PILGRIM WAYSIDE CHAPEL", bg: "#C8D2A4", clear: "rgba(208,192,158,0.90)", creek: false, road: true, wall: false, trees: ["nb_forest_oak", "for_autumn_maple"], center: ["dgn_well_dungeon", "light_street_lantern"] },
-      logging_camp_clearing: { title: "TIMBER LOGGING CLEARING", bg: "#B8C892", clear: "rgba(192,168,132,0.94)", creek: true, road: true, wall: false, trees: ["nb_forest_pine", "nb_forest_oak"], center: ["light_campfire_ring", "dgn_workbench_carp"] },
-      fey_mushroom_ring: { title: "MOONLIT FEY MUSHROOM RING", bg: "#9CB498", clear: "rgba(164,192,172,0.88)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "dgn_mushroom_glow"], center: ["light_fey_lantern", "dgn_fountain_stone"] },
-      graveyard_vigil: { title: "OLD GRAVEYARD WATCHFIRE", bg: "#A4AA96", clear: "rgba(168,164,150,0.90)", creek: false, road: true, wall: true, trees: ["nb_forest_pine", "dgn_coffin_open"], center: ["light_campfire_ring", "dgn_sarcophagus_king"] },
-      waterfall_grotto_camp: { title: "WATERFALL GROTTO BIVOUAC", bg: "#AFC89E", clear: "rgba(186,178,150,0.90)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "nb_forest_pine"], center: ["light_campfire_ring", "dgn_crystal_blue"] },
-      nomad_steppe_yurts: { title: "STEPPE NOMAD YURT CIRCLE", bg: "#D4C88E", clear: "rgba(216,202,152,0.90)", creek: false, road: false, wall: false, trees: ["rur_sheep_pasture", "nb_forest_oak"], center: ["light_signal_bonfire", "light_campfire_ring"] },
-      shipwreck_beach_camp: { title: "SHIPWRECK SHOALS SURVIVOR CAMP", bg: "#DFC99B", clear: "rgba(222,204,162,0.92)", creek: true, road: false, wall: false, trees: ["dgn_barrels_cluster", "dgn_crates_supply"], center: ["light_signal_bonfire", "light_campfire_ring"] },
+      woodland_clearing: { title: "WOODLAND ENCAMPMENT", bg: "#C5D4A4", clear: "rgba(196,174,142,0.92)", creek: true, road: false, wall: false, trees: ["nb_forest_pine", "for_white_birch", "for_mossy_glade"], center: ["fx_stone_campfire", "dgn_firepit_camp"] },
+      bandit_ambush_road: { title: "BANDIT AMBUSH ROAD", bg: "#B8C894", clear: "rgba(186,166,134,0.85)", creek: false, road: true, wall: false, trees: ["nb_forest_pine", "for_white_birch"], center: ["dgn_cart_supply", "fx_stone_campfire"] },
+      river_crossing_ford: { title: "RIVER FORD WATCHFIRE", bg: "#BFD09E", clear: "rgba(196,180,148,0.88)", creek: true, road: true, wall: false, trees: ["for_white_birch", "for_mossy_glade"], center: ["fx_stone_campfire"] },
+      ancient_ruin_bivouac: { title: "STANDING STONES BIVOUAC", bg: "#BFC49E", clear: "rgba(198,190,168,0.90)", creek: false, road: false, wall: false, trees: ["for_white_birch", "nb_ruin_keep"], center: ["fx_stone_campfire", "dgn_obelisk_runic"] },
+      mountain_pass_camp: { title: "ALPINE RIDGE BIVOUAC", bg: "#C4BEB2", clear: "rgba(186,178,166,0.92)", creek: false, road: true, wall: false, trees: ["nb_forest_pine", "dgn_stalagmite_rock"], center: ["fx_stone_campfire", "fx_bonfire_pyre"] },
+      desert_caravan_circle: { title: "OASIS CARAVAN CIRCLE", bg: "#E4CC98", clear: "rgba(218,192,138,0.90)", creek: false, road: true, wall: false, trees: ["nb_forest_oasis", "dgn_crates_supply"], center: ["fx_stone_campfire", "dgn_well_dungeon"] },
+      siege_war_camp: { title: "FORTIFIED SIEGE WAR-CAMP", bg: "#BFC698", clear: "rgba(190,170,136,0.94)", creek: false, road: true, wall: true, trees: ["nb_forest_pine"], center: ["fx_bonfire_pyre", "dgn_banner_war"] },
+      swamp_hummock: { title: "MISTY CYPRESS HUMMOCK", bg: "#8CA07A", clear: "rgba(148,144,114,0.88)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "dgn_moss_vines"], center: ["fx_stone_campfire", "fx_emerald_wisp"] },
+      coastal_smuggler_cove: { title: "SMUGGLERS' SEA COVE", bg: "#D4C69C", clear: "rgba(218,204,166,0.92)", creek: true, road: false, wall: false, trees: ["nb_forest_pine", "dgn_barrels_cluster"], center: ["fx_stone_campfire", "dgn_crates_supply"] },
+      frozen_tundra_camp: { title: "FROZEN TUNDRA SHELTER", bg: "#DCE6EE", clear: "rgba(216,226,236,0.90)", creek: false, road: false, wall: false, trees: ["nb_forest_pine"], center: ["fx_bonfire_pyre", "fx_stone_campfire"] },
+      autumn_shrine_glade: { title: "CRIMSON MAPLE SHRINE GLADE", bg: "#D4B888", clear: "rgba(218,186,142,0.88)", creek: true, road: false, wall: false, trees: ["for_autumn_maple", "for_white_birch"], center: ["fx_hanging_brazier", "dgn_fountain_stone"] },
+      volcanic_ash_camp: { title: "OBSIDIAN ASH OUTCROP", bg: "#68605C", clear: "rgba(92,82,76,0.92)", creek: false, road: false, wall: false, trees: ["dgn_rubble_pile", "dgn_crystal_crimson"], center: ["dgn_lava_pool", "fx_bonfire_pyre"] },
+      bridge_toll_outpost: { title: "BRIDGEHEAD TOLL OUTPOST", bg: "#BFCBA0", clear: "rgba(194,178,144,0.88)", creek: true, road: true, wall: true, trees: ["for_white_birch"], center: ["fx_stone_campfire", "dgn_barrels_cluster"] },
+      pilgrim_waystation: { title: "PILGRIM WAYSIDE CHAPEL", bg: "#C8D2A4", clear: "rgba(208,192,158,0.90)", creek: false, road: true, wall: false, trees: ["for_white_birch", "for_autumn_maple"], center: ["dgn_well_dungeon", "fx_iron_lantern"] },
+      logging_camp_clearing: { title: "TIMBER LOGGING CLEARING", bg: "#B8C892", clear: "rgba(192,168,132,0.94)", creek: true, road: true, wall: false, trees: ["nb_forest_pine", "for_white_birch"], center: ["fx_stone_campfire", "dgn_workbench_carp"] },
+      fey_mushroom_ring: { title: "MOONLIT FEY MUSHROOM RING", bg: "#9CB498", clear: "rgba(164,192,172,0.88)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "dgn_mushroom_glow"], center: ["fx_emerald_wisp", "dgn_fountain_stone"] },
+      graveyard_vigil: { title: "OLD GRAVEYARD WATCHFIRE", bg: "#A4AA96", clear: "rgba(168,164,150,0.90)", creek: false, road: true, wall: true, trees: ["nb_forest_pine", "dgn_coffin_open"], center: ["fx_stone_campfire", "dgn_sarcophagus_king"] },
+      waterfall_grotto_camp: { title: "WATERFALL GROTTO BIVOUAC", bg: "#AFC89E", clear: "rgba(186,178,150,0.90)", creek: true, road: false, wall: false, trees: ["for_mossy_glade", "nb_forest_pine"], center: ["fx_stone_campfire", "dgn_crystal_blue"] },
+      nomad_steppe_yurts: { title: "STEPPE NOMAD YURT CIRCLE", bg: "#D4C88E", clear: "rgba(216,202,152,0.90)", creek: false, road: false, wall: false, trees: ["rur_sheep_pasture", "for_white_birch"], center: ["fx_bonfire_pyre", "fx_stone_campfire"] },
+      shipwreck_beach_camp: { title: "SHIPWRECK SHOALS SURVIVOR CAMP", bg: "#DFC99B", clear: "rgba(222,204,162,0.92)", creek: true, road: false, wall: false, trees: ["dgn_barrels_cluster", "dgn_crates_supply"], center: ["fx_bonfire_pyre", "fx_stone_campfire"] },
     };
     const rng = new SeededRNG(this.seed);
     const CAMP_PLANS = Object.keys(CAMP_THEMES);
@@ -8448,8 +8580,11 @@ export class CartographyEngine {
     octx.clearRect(0, 0, this.mapW, this.mapH);
     octx.save();
 
+    // A translucent wash keeps the paper and palette visible underneath.
+    octx.globalAlpha = 0.7;
     octx.fillStyle = ct.bg;
     octx.fillRect(0, 0, this.mapW, this.mapH);
+    octx.globalAlpha = 1;
 
     const clX = this.mapW * rng.range(0.38, 0.56);
     const clY = this.mapH * rng.range(0.44, 0.56);
@@ -8504,7 +8639,7 @@ export class CartographyEngine {
 
     const dens = Math.max(0.25, Math.min(1.0, this.settings.objectDensity ?? 0.62));
     const treePool = ct.trees.map((id) => STAMP_BY_ID[id]).filter(Boolean);
-    const fallbackTrees = ["nb_forest_pine", "nb_forest_oak"].map((id) => STAMP_BY_ID[id]).filter(Boolean);
+    const fallbackTrees = ["nb_forest_pine", "for_white_birch"].map((id) => STAMP_BY_ID[id]).filter(Boolean);
     const activeTrees = treePool.length ? treePool : fallbackTrees;
     const maxTries = Math.round(200 * dens);
     for (let t = 0; t < maxTries; t++) {
@@ -8634,6 +8769,7 @@ export class CartographyEngine {
     const isPlayerView = this.viewMode === "player";
     for (let i = this.labels.length - 1; i >= 0; i--) {
       const lb = this.labels[i];
+      if (!this.settings.showLabels || (this.viewMode === "player" && lb.dmOnly)) continue;
       if (isPlayerView && lb.dmOnly) continue;
       const lines = (lb.text || "").split(/\r?\n/);
       const maxLen = Math.max(...lines.map((s) => s.length), 3);
@@ -8649,13 +8785,11 @@ export class CartographyEngine {
       const def = STAMP_BY_ID[st.stampId];
       if (!def) continue;
       if (isPlayerView && (st.dmOnly || def.dmOnly)) continue;
-      const rx = def.baseWidth * st.scale * 0.44;
-      const ry = def.baseHeight * st.scale * 0.46;
-      if (Math.abs(mapX - st.x) < rx && Math.abs(mapY - (st.y - ry * 0.4)) < ry) {
+      if (this.containsStamp(st, def, mapX, mapY)) {
         hits.push({ kind: "stamp", id: st.id, label: `⛰ ${def.name.slice(0, 22)}`, entity: st });
       }
     }
-    for (let i = this.splines.length - 1; i >= 0; i--) {
+    for (let i = this.splines.length - 1; this.settings.showSplines && i >= 0; i--) {
       const sp = this.splines[i];
       for (let j = 0; j < sp.points.length - 1; j++) {
         const a = sp.points[j], b = sp.points[j + 1];
