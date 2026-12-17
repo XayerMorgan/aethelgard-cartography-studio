@@ -10,11 +10,12 @@ for (const img of ["Aethelgard_Cartography_Studio.exe", "Aethelgard Cartography 
 
 const distDir = path.join(__dirname, "..", "dist");
 if (fs.existsSync(distDir)) {
-  for (const file of fs.readdirSync(distDir)) {
-    if (/^Aethelgard_Cartography_Studio.*\.exe$/i.test(file)) {
-      try {
-        fs.unlinkSync(path.join(distDir, file));
-      } catch {}
+  for (const entry of fs.readdirSync(distDir)) {
+    const full = path.join(distDir, entry);
+    if (/^Aethelgard_Cartography_Studio.*\.(exe|blockmap)$/i.test(entry) || /^builder-.*\.ya?ml$/i.test(entry)) {
+      try { fs.unlinkSync(full); } catch {}
+    } else if (entry === "win-unpacked" || /^review-/i.test(entry)) {
+      try { fs.rmSync(full, { recursive: true, force: true }); } catch {}
     }
   }
 }

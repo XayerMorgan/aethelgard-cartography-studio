@@ -16,9 +16,9 @@ A 100% local-first **HTML5 Canvas & Electron Fantasy Mapmaking Studio** for worl
 
 ## Getting Started
 
-- **Windows Portable App / Launcher:** Open the portable `.exe` from **[Releases](../../releases)** or double-click `run_mapmaker.bat`.
+- **Windows Setup Installer (Recommended):** Download and run **`Aethelgard_Cartography_Studio_Setup_3.17.0.exe`** from **[Releases](../../releases)** (adds Start Menu & Desktop shortcuts plus Windows Uninstaller), or double-click `run_mapmaker.bat` from source.
 - **Python Local Dev Server:** Run `python server.py` and open [http://127.0.0.1:8766](http://127.0.0.1:8766).
-- **Electron Development & Tests:** Run `npm ci` then `npm start`. Run `npm test` (`node scripts/check-studio.mjs`, Node 22.12+) to verify all 419 stencils, 24 palettes, 141 layouts, 36 dungeon plans, and offline/mocked AI wizard paths.
+- **Electron Development, Tests & Installer Build:** Run `npm ci` then `npm start`. Run `npm test` (`node scripts/check-studio.mjs`, Node 22.12+) to verify all 419 stencils, 24 palettes, 141 layouts, 36 dungeon plans, and offline/mocked AI wizard paths. Run `npm run dist:win` to build a clean Windows Setup Installer in `dist/`.
 - See the built-in **[Cartographer's Field Guide](./help.html)** for complete tool, shortcut, and DM marker documentation.
 
 ## Optional AI
