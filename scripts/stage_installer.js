@@ -7,7 +7,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8
 const setupName = `Aethelgard_Cartography_Studio_Setup_${pkg.version}.exe`;
 const setupPath = path.join(distDir, setupName);
 
-// Remove unpacked/intermediate electron-builder artifacts so dist/ stays clean
+// Remove unpacked/intermediate electron-builder artifacts so dist/ holds ONLY the installer
 for (const entry of fs.readdirSync(distDir)) {
   if (entry === setupName) continue;
   const full = path.join(distDir, entry);
