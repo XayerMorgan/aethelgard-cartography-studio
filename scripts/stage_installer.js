@@ -23,16 +23,5 @@ if (!fs.existsSync(setupPath)) {
   process.exit(1);
 }
 
-// Stage latest installer in the shared top-level Installers/ folder
-const sharedInstallers = path.join(rootDir, "..", "Installers");
-fs.mkdirSync(sharedInstallers, { recursive: true });
-for (const old of fs.readdirSync(sharedInstallers)) {
-  if (/^Aethelgard_Cartography_Studio_Setup_.*\.exe$/i.test(old) && old !== setupName) {
-    try { fs.unlinkSync(path.join(sharedInstallers, old)); } catch {}
-  }
-}
-const staged = path.join(sharedInstallers, setupName);
-fs.copyFileSync(setupPath, staged);
 const mb = (fs.statSync(setupPath).size / (1024 * 1024)).toFixed(1);
 console.log(`Installer ready: ${setupPath} (${mb} MB)`);
-console.log(`Staged copy:     ${staged}`);
